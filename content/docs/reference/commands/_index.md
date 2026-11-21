@@ -34,6 +34,7 @@ To preserve the previous defaults when upgrading, set `vm_cpu: 2` and `vm_mem: 4
 | Delete | [destroy](lifecycle/#barn-destroy), [purge](lifecycle/#barn-purge) |
 | Access Linux guests | [ssh](access/#barn-ssh), [exec](access/#barn-exec), [logs](access/#barn-logs), [provision](access/#barn-provision), [ssh-config](access/#barn-ssh-config) |
 | Publish host names | [hosts install](access/#barn-hosts-install), [hosts uninstall](access/#barn-hosts-uninstall) |
+| Synchronize clocks (unreleased) | [time status, sync, auto](time/) |
 | Refresh catalog | [update](image/#barn-update), [image sync](image/#barn-image-sync), [image reset](image/#barn-image-reset) |
 | Manage Linux images | [image list](image/#barn-image-list), [info](image/#barn-image-info), [pull](image/#barn-image-pull), [import](image/#barn-image-import), [prune](image/#barn-image-prune) |
 | Maintain a repository | [repo scan](repo/#barn-repo-scan), [build](repo/#barn-repo-build), [verify](repo/#barn-repo-verify) |

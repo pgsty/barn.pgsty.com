@@ -34,6 +34,7 @@ no_list: true
 | 删除部署 | [destroy](lifecycle/#barn-destroy)、[purge](lifecycle/#barn-purge) |
 | 访问 Linux 客机 | [ssh](access/#barn-ssh)、[exec](access/#barn-exec)、[logs](access/#barn-logs)、[provision](access/#barn-provision)、[ssh-config](access/#barn-ssh-config) |
 | 发布宿主名称 | [hosts install](access/#barn-hosts-install)、[hosts uninstall](access/#barn-hosts-uninstall) |
+| 校准时钟（未发布） | [time status、sync、auto](time/) |
 | 刷新目录 | [update](image/#barn-update)、[image sync](image/#barn-image-sync)、[image reset](image/#barn-image-reset) |
 | 管理 Linux 镜像 | [image list](image/#barn-image-list)、[info](image/#barn-image-info)、[pull](image/#barn-image-pull)、[import](image/#barn-image-import)、[prune](image/#barn-image-prune) |
 | 维护镜像仓库 | [repo scan](repo/#barn-repo-scan)、[build](repo/#barn-repo-build)、[verify](repo/#barn-repo-verify) |
