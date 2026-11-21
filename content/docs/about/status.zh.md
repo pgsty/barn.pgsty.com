@@ -33,7 +33,7 @@ Barn 1.2.0 内置镜像目录 revision `2026110502` 提供 **9 个发行版系�
 
 - 每位用户管理一套 Linux 部署，使用私有 RFC1918 `/24` 网段；节点数量只受网段可用地址与宿主资源限制。
 - 跨架构客机使用 QEMU TCG 软件模拟；Rocky Linux 8 `arm64` 因采用与 Apple HVF 不兼容的 64 KiB 页大小内核，在 Apple Silicon 上同样自动使用 TCG。
-- CentOS 7（`el7`）为 `deprecated`（已弃用）兼容镜像，仅支持在 `linux/amd64` 宿主上原生运行。
+- CentOS 7（`el7`）为已停服的 `deprecated` 兼容镜像，仅支持在 `linux/amd64` 宿主上原生运行。在 Barn 1.2.0 之后的 `main` 分支中，Rocky Linux 8（`el8`）与 Ubuntu 22.04 LTS（`u22`）也已标记为 `deprecated`（逐步淘汰），仍可用于兼容性测试。
 - `vm_shares`（QEMU Virtio-9p）支持 Linux 与 macOS 宿主，要求 QEMU 与客机内核支持 9p。若客机内核不支持 9p，仍可使用 SSH/SCP/rsync。
 
 ## macOS 客机 {#macos-guests}

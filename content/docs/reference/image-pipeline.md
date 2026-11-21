@@ -25,14 +25,15 @@ Host requirements:
 | `base` | Account, sudo, SSH, and cloud-init normalization only | None (package flags rejected) |
 | `el8` | Base normalization plus Python 3, SSH drop-in include, legacy network cleanup, `chronyd`, and SELinux relabeling | Locked RPM dependency set |
 | `el9` | Base normalization plus legacy network cleanup and SELinux relabeling | None (package flags rejected) |
+| `el10` | Base normalization plus signed `kernel-modules` and `kernel-modules-extra` matching `kernel-core`, Docker bridge/iptables/overlay module verification, and SELinux relabeling (`main` following 1.2.0) | Locked RPM dependency set |
 | `d12`, `d13` | Base normalization plus offline XFS userspace tools and `en_US.UTF-8` / `C.UTF-8` locale setup | Locked DEB dependency set |
 {.wide .expand}
 
-`validate` mode accepts only `--profile base`. In `offline` mode, `el8`, `d12`, and `d13` require both `--package-lock` and `--package-cache` matching the profile and architecture. For official catalog targets, use `build-official.py` to drive these inputs automatically.
+`validate` mode accepts only `--profile base`. In `offline` mode, `el8`, `el10`, `d12`, and `d13` require both `--package-lock` and `--package-cache` matching the profile and architecture. For official catalog targets, use `build-official.py` to drive these inputs automatically.
 
 ## Official candidate matrix {#official-candidate-matrix}
 
-`packaging/image-pipeline/build-official.py` builds the eight offline-normalized official targets—Debian 12/13 (`d12`, `d13`) and Rocky Linux 8/9 (`el8`, `el9`) on `amd64` and `arm64`—using the upstream URLs, package locks, release versions, SHA-256 digests, and `SOURCE_DATE_EPOCH` pinned in `official-v1.json` (the catalog's Ubuntu artifacts come from the same recipe run directly by `pipeline.py`; Ubuntu cloud images already ship `xfsprogs`, so they need no offline package lock).
+On `main` (following Barn 1.2.0), `packaging/image-pipeline/build-official.py` builds the ten offline-normalized official targets—Debian 12/13 (`d12`, `d13`) and Rocky Linux 8/9/10 (`el8`, `el9`, `el10`) on `amd64` and `arm64`—using the upstream URLs, package locks, release versions, SHA-256 digests, and `SOURCE_DATE_EPOCH` pinned in `official-v1.json` (the catalog's Ubuntu artifacts come from the same recipe run directly by `pipeline.py`; Ubuntu cloud images already ship `xfsprogs`, so they need no offline package lock).
 
 ```bash
 ./packaging/image-pipeline/build-official.py --list
@@ -47,9 +48,9 @@ Host requirements:
 Usage notes:
 
 - Create `--source-cache`, `--package-cache`, and `--output` beforehand and pass canonical absolute paths. With `--fetch`, the wrapper downloads any missing pinned HTTPS inputs and verifies their SHA-256 digests before running `virt-customize --no-network`; without `--fetch`, all locked inputs must already be present in the cache directories.
-- Omit `--target` to build all eight targets, or repeat `--target` to build a subset. `--list` prints the exact releases pinned in your checkout.
+- Omit `--target` to build all ten targets, or repeat `--target` to build a subset. `--list` prints the exact releases pinned in your checkout.
 
-Once all eight target bundles have been built, assemble them into a candidate static repository by passing the **parent directory** (or repeating `--assemble-from` across multiple parent directories) that contains the bundle directories:
+Once all ten target bundles have been built, assemble them into a candidate static repository by passing the **parent directory** (or repeating `--assemble-from` across multiple parent directories) that contains the bundle directories:
 
 ```bash
 ./packaging/image-pipeline/build-official.py \
@@ -57,7 +58,7 @@ Once all eight target bundles have been built, assemble them into a candidate st
   --output /absolute/new-candidate-repository
 ```
 
-`--assemble-from` requires exactly one bundle for each of the eight targets and writes to a new `--output` path that does not yet exist, invoking `barn repo build` and `barn repo verify` (using `barn` on `PATH` or `--barn /absolute/path/to/barn`). The assembled repository maps its channels to `candidate` (for example `d13:candidate`) with status `testing` so you can run live VM acceptance checks before promoting images to `stable` and `supported`.
+`--assemble-from` requires exactly one bundle for each of the ten targets and writes to a new `--output` path that does not yet exist, invoking `barn repo build` and `barn repo verify` (using `barn` on `PATH` or `--barn /absolute/path/to/barn`). The assembled repository maps its channels to `candidate` (for example `d13:candidate`) with status `testing` so you can run live VM acceptance checks before promoting images to `stable` and `supported`.
 
 ## Validate a single downloaded image {#validate-a-single-downloaded-image}
 

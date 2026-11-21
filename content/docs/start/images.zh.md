@@ -59,7 +59,7 @@ barn up -I u24 -A amd64
 - **Apple Silicon 上的 `el8`（`arm64`）** 会自动启用 QEMU TCG 软件模拟，因为上游 RHEL/Rocky 8 `arm64` 内核要求 64 KiB 页粒度，而 macOS HVF 硬件加速不支持该页大小。跨架构模拟器与固件要求见[运行时排查](../troubleshooting/#native-acceleration-or-compatibility-runtime-is-unavailable)。
 
 > [!NOTE]
-> 内置镜像目录中，除仅供兼容旧环境使用的 EOL `el7` 标记为 `deprecated` 外，其余全部版本均为 `supported`。
+> `el7` 标记为 `deprecated`（已停服兼容镜像）。在 Barn 1.2.0 之后的 `main` 分支中，`el8` 与 `u22` 也已标记为 `deprecated`（逐步淘汰；1.2.0 正式版为 `supported`）；`el9`、`el10`、`d12`、`d13`、`u24` 与 `u26` 保持 `supported` 状态。
 
 ## 使用镜像站 {#use-a-mirror}
 

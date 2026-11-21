@@ -8,7 +8,7 @@ icon: fa-solid fa-compact-disc
 Barn 通过静态镜像目录与不可变 `qcow2` 产物解析 Linux 客机镜像。官方仓库与 HTTP 仓库必须提供 Ed25519/minisign 目录签名，用户显式指定的本地目录仓库与 HTTPS 仓库则允许不签名。日常可通过 `barn update` 激活新版镜像目录而无需升级 `barn` 二进制；受信任的签名公钥与 `qcow2` 安全检查规则则由二进制本身固定。
 
 > [!WARNING]
-> `el7`（CentOS Linux 7.9）属于 `deprecated`（已弃用）兼容镜像；内置目录中的其余版本均为 `supported`。
+> `el7`（CentOS Linux 7.9）属于已停服的 `deprecated` 兼容镜像。在 Barn 1.2.0 之后的 `main` 分支中，`el8`（Rocky Linux 8）与 `u22`（Ubuntu 22.04 LTS）也已标记为 `deprecated`（逐步淘汰；1.2.0 正式版仍显示 `supported`）；新建实验环境建议优先选择 `el9`、`el10`、`d12`、`d13`、`u24` 或 `u26`。
 
 ## 别名与拉取顺序 {#aliases-and-pull-order}
 
@@ -39,11 +39,12 @@ Barn 1.2.0 内置镜像目录 `2026110502`，包含 Debian 13 镜像 `20261103.2
 | 别名 | 发行版 | 架构 | 引导方式 | 状态 |
 |---|---|---|---:|---|
 | `el7` | CentOS Linux 7.9 / 2211 | `amd64` | BIOS | `deprecated` |
-| `el8` | Rocky Linux 8.10 | `amd64`、`arm64` | UEFI | `supported` |
+| `el8` | Rocky Linux 8.10 | `amd64`、`arm64` | UEFI | `deprecated`（`main`；1.2.0 为 `supported`） |
 | `el9` | Rocky Linux 9.8 | `amd64`、`arm64` | UEFI | `supported` |
 | `el10` | Rocky Linux 10.2 | `amd64`、`arm64` | UEFI | `supported` |
 | `d12`、`d13` | Debian 12 / 13 | `amd64`、`arm64` | UEFI | `supported` |
-| `u22`、`u24`、`u26` | Ubuntu 22.04 / 24.04 / 26.04 LTS | `amd64`、`arm64` | UEFI | `supported` |
+| `u22` | Ubuntu 22.04 LTS | `amd64`、`arm64` | UEFI | `deprecated`（`main`；1.2.0 为 `supported`） |
+| `u24`、`u26` | Ubuntu 24.04 / 26.04 LTS | `amd64`、`arm64` | UEFI | `supported` |
 {.wide .expand}
 
 ```bash

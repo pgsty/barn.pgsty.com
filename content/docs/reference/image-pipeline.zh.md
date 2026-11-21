@@ -25,14 +25,15 @@ icon: fa-solid fa-diagram-project
 | `base` | 仅执行账号、sudo、SSH 与 cloud-init 身份归一化 | 无（拒绝传入软件包参数） |
 | `el8` | 基础归一化 + 安装 Python 3、加载 SSH 配置片段、清理旧网络配置、配置 `chronyd` 与恢复 SELinux 标签 | 锁定的 RPM 依赖包集合 |
 | `el9` | 基础归一化 + 清理旧网络配置与恢复 SELinux 标签 | 无（拒绝传入软件包参数） |
+| `el10` | 基础归一化 + 安装与 `kernel-core` 匹配的签名 `kernel-modules` 和 `kernel-modules-extra`、校验 Docker 所需的 bridge/iptables/overlay 模块并恢复 SELinux 标签（1.2.0 之后的 `main`） | 锁定的 RPM 依赖包集合 |
 | `d12`、`d13` | 基础归一化 + 离线安装 XFS 用户态工具并生成 `en_US.UTF-8` / `C.UTF-8` 区域设置 | 锁定的 DEB 依赖包集合 |
 {.wide .expand}
 
-`validate` 模式仅支持 `--profile base`。在 `offline` 模式下使用 `el8`、`d12` 或 `d13` 时，必须同时传入与方案及架构匹配的 `--package-lock` 和 `--package-cache`。构建官方镜像时，直接使用下方的 `build-official.py` 封装脚本即可自动传入锁定的软件包集合。
+`validate` 模式仅支持 `--profile base`。在 `offline` 模式下使用 `el8`、`el10`、`d12` 或 `d13` 时，必须同时传入与方案及架构匹配的 `--package-lock` 和 `--package-cache`。构建官方镜像时，直接使用下方的 `build-official.py` 封装脚本即可自动传入锁定的软件包集合。
 
 ## 官方候选镜像矩阵 {#official-candidate-matrix}
 
-`packaging/image-pipeline/build-official.py` 封装了八个官方离线归一化目标——Debian 12/13（`d12`、`d13`）与 Rocky Linux 8/9（`el8`、`el9`）各自的 `amd64` 与 `arm64` 变体，所有上游 `qcow2` URL、RPM/DEB 依赖包、发布版本号、SHA-256 摘要与 `SOURCE_DATE_EPOCH` 均锁定在 `official-v1.json` 中（目录中的 Ubuntu 制品由 `pipeline.py` 直接按同一配方构建；Ubuntu 云镜像自带 `xfsprogs`，无需离线依赖包锁定）。
+在 Barn 1.2.0 之后的 `main` 分支上，`packaging/image-pipeline/build-official.py` 封装了十个官方离线归一化目标——Debian 12/13（`d12`、`d13`）与 Rocky Linux 8/9/10（`el8`、`el9`、`el10`）各自的 `amd64` 与 `arm64` 变体，所有上游 `qcow2` URL、RPM/DEB 依赖包、发布版本号、SHA-256 摘要与 `SOURCE_DATE_EPOCH` 均锁定在 `official-v1.json` 中（目录中的 Ubuntu 制品由 `pipeline.py` 直接按同一配方构建；Ubuntu 云镜像自带 `xfsprogs`，无需离线依赖包锁定）。
 
 ```bash
 ./packaging/image-pipeline/build-official.py --list
@@ -47,9 +48,9 @@ icon: fa-solid fa-diagram-project
 使用说明：
 
 - 运行前请预先创建好 `--source-cache`、`--package-cache` 与 `--output` 目录，并传入规范化的绝对路径。加上 `--fetch` 时，脚本会从锁定的 HTTPS URL 下载缺失输入并在调用 `virt-customize --no-network` 前校验 SHA-256；不加 `--fetch` 时，所有锁定输入必须已存在于两个缓存目录中。
-- 省略 `--target` 会构建全部八个目标，重复指定 `--target` 可构建指定子集。`--list` 会列出当前源码锁定的精确版本。
+- 省略 `--target` 会构建全部十个目标，重复指定 `--target` 可构建指定子集。`--list` 会列出当前源码锁定的精确版本。
 
-八个目标全部构建完成后，将 **包含各产物包目录的父目录** 传给 `--assemble-from`（若分散在多个父目录可重复传入 `--assemble-from`），即可组装出静态候选仓库：
+十个目标全部构建完成后，将 **包含各产物包目录的父目录** 传给 `--assemble-from`（若分散在多个父目录可重复传入 `--assemble-from`），即可组装出静态候选仓库：
 
 ```bash
 ./packaging/image-pipeline/build-official.py \
@@ -57,7 +58,7 @@ icon: fa-solid fa-diagram-project
   --output /absolute/new-candidate-repository
 ```
 
-组装操作要求八个目标各有且仅有一个产物包，输出目标路径 `--output` 必须尚不存在，并会调用 `PATH` 中的 `barn`（或 `--barn /absolute/path/to/barn`）执行 `barn repo build` 与 `barn repo verify`。生成的候选仓库默认使用 `candidate` 通道（例如 `d13:candidate`）和 `testing` 状态，便于在提升为 `stable` / `supported` 之前执行真机冒烟测试。
+组装操作要求十个目标各有且仅有一个产物包，输出目标路径 `--output` 必须尚不存在，并会调用 `PATH` 中的 `barn`（或 `--barn /absolute/path/to/barn`）执行 `barn repo build` 与 `barn repo verify`。生成的候选仓库默认使用 `candidate` 通道（例如 `d13:candidate`）和 `testing` 状态，便于在提升为 `stable` / `supported` 之前执行真机冒烟测试。
 
 ## 校验单个已下载镜像 {#validate-a-single-downloaded-image}
 

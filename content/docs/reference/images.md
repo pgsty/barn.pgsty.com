@@ -8,7 +8,7 @@ icon: fa-solid fa-compact-disc
 Barn resolves Linux guest images from a static catalog and immutable `qcow2` artifacts. Official and HTTP repositories require Ed25519/minisign catalog signatures, while explicitly selected local directory and HTTPS repositories may be unsigned. You can activate newer image catalogs with `barn update` without replacing the `barn` binary; the binary defines the trusted signing public keys and `qcow2` safety rules.
 
 > [!WARNING]
-> `el7` (CentOS Linux 7.9) is a `deprecated` compatibility image. Every other version in the embedded catalog is `supported`.
+> `el7` (CentOS Linux 7.9) is an EOL `deprecated` compatibility image. On `main` following Barn 1.2.0, `el8` (Rocky Linux 8) and `u22` (Ubuntu 22.04 LTS) are also marked `deprecated` as support is phased out (`supported` in released 1.2.0); prefer `el9`, `el10`, `d12`, `d13`, `u24`, or `u26` for new labs.
 
 ## Aliases and pull order {#aliases-and-pull-order}
 
@@ -39,11 +39,12 @@ Distribution notes:
 | Alias | Distribution | Architectures | Boot | Status |
 |---|---|---|---:|---|
 | `el7` | CentOS Linux 7.9 / 2211 | `amd64` | BIOS | `deprecated` |
-| `el8` | Rocky Linux 8.10 | `amd64`, `arm64` | UEFI | `supported` |
+| `el8` | Rocky Linux 8.10 | `amd64`, `arm64` | UEFI | `deprecated` (`main`; `supported` in 1.2.0) |
 | `el9` | Rocky Linux 9.8 | `amd64`, `arm64` | UEFI | `supported` |
 | `el10` | Rocky Linux 10.2 | `amd64`, `arm64` | UEFI | `supported` |
 | `d12`, `d13` | Debian 12 / 13 | `amd64`, `arm64` | UEFI | `supported` |
-| `u22`, `u24`, `u26` | Ubuntu 22.04 / 24.04 / 26.04 LTS | `amd64`, `arm64` | UEFI | `supported` |
+| `u22` | Ubuntu 22.04 LTS | `amd64`, `arm64` | UEFI | `deprecated` (`main`; `supported` in 1.2.0) |
+| `u24`, `u26` | Ubuntu 24.04 / 26.04 LTS | `amd64`, `arm64` | UEFI | `supported` |
 {.wide .expand}
 
 ```bash

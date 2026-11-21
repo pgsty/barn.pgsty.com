@@ -33,7 +33,7 @@ The catalog embedded in Barn 1.2.0, revision `2026110502`, provides **9 distribu
 
 - Each user manages one Linux lab in a private RFC1918 `/24`; the node count is limited only by the subnet's usable addresses and host resources.
 - Foreign-architecture guests run under QEMU TCG software emulation. Rocky Linux 8 `arm64` also uses TCG on Apple Silicon because its 64 KiB page-size kernel is incompatible with Apple HVF.
-- CentOS 7 (`el7`) is a `deprecated` compatibility image restricted to native `linux/amd64`.
+- CentOS 7 (`el7`) is an EOL `deprecated` compatibility image restricted to native `linux/amd64`. On `main` following Barn 1.2.0, Rocky Linux 8 (`el8`) and Ubuntu 22.04 LTS (`u22`) are also marked `deprecated` as support is phased out; they remain runnable for compatibility testing.
 - `vm_shares` (QEMU Virtio-9p) supports Linux and macOS hosts when QEMU and the guest kernel support 9p. SSH/SCP/rsync remain alternatives when a guest kernel lacks 9p.
 
 ## macOS guests {#macos-guests}

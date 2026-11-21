@@ -59,7 +59,7 @@ barn up -I u24 -A amd64
 - **`el8` on `arm64`** automatically runs under QEMU TCG software emulation on Apple Silicon because the stock RHEL/Rocky 8 `arm64` kernel requires a 64 KiB page granule that macOS HVF does not support. See [Runtime rules](../troubleshooting/#native-acceleration-or-compatibility-runtime-is-unavailable) for foreign-architecture emulator requirements.
 
 > [!NOTE]
-> All image versions in the embedded catalog carry `supported` status except the EOL `el7` compatibility build, which is marked `deprecated`.
+> `el7` is marked `deprecated` (EOL). On `main` following Barn 1.2.0, `el8` and `u22` are also marked `deprecated` as support is phased out (`supported` in released 1.2.0); `el9`, `el10`, `d12`, `d13`, `u24`, and `u26` carry `supported` status.
 
 ## Use a mirror {#use-a-mirror}
 
