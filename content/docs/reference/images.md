@@ -16,18 +16,20 @@ Barn 1.2.0 embeds image catalog `2026110502`, including Debian 13 image `2026110
 
 The table below lists the `stable` channel targets in embedded catalog `2026110502`. Run `barn update` followed by `barn image list` to inspect the latest catalog published on your selected repository, and see [Platforms and Limits](../../about/status/) for host support details.
 
-| Family | Embedded `stable` | Accepted aliases |
-|---|---|---|
-| `d12` | `20261026.2643.1` | `debian12`, `bookworm` |
-| `d13` | `20261103.2651.1` | `debian13`, `debian`, `trixie` |
-| `el7` | `7.9.20221112.0` | `c7`, `centos7`, `centos79` |
-| `el8` | `8.10.20240528.3` | `rocky8` |
-| `el9` | `9.8.20260525.2` | `rocky9`, `rocky` |
-| `el10` | `10.2.20260525.0` | `rocky10` |
-| `u22` | `20261020.0.1` | `ubuntu22`, `ubuntu2204`, `jammy` |
-| `u24` | `20261017.0.1` | `ubuntu`, `ubuntu24`, `ubuntu2404`, `noble` |
-| `u26` | `20261016.0.1` | `ubuntu26`, `ubuntu2604`, `resolute` |
+| Family | Embedded `stable` | Family aliases (`main`) | Architecture aliases (`main`: `arm64` / `amd64`) |
+|---|---|---|---|
+| `d12` | `20261026.2643.1` | `debian12`, `bookworm` | `d12a` / `d12x`, `d12i` |
+| `d13` | `20261103.2651.1` | `d`, `debian`, `debian13`, `trixie` | `d13a`, `da` / `d13x`, `d13i`, `dx`, `di` |
+| `el7` | `7.9.20221112.0` | `c7`, `centos7`, `centos79` | — / `el7x`, `el7i`, `c7x`, `c7i` |
+| `el8` | `8.10.20240528.3` | `rocky8` | `el8a` / `el8x`, `el8i` |
+| `el9` | `9.8.20260525.2` | `rocky9` (`rocky` in 1.2.0) | `el9a` / `el9x`, `el9i` |
+| `el10` | `10.2.20260525.0` | `e`, `el`, `rocky`, `rocky10` | `el10a`, `ea`, `ela` / `el10x`, `el10i`, `ex`, `ei`, `elx`, `eli` |
+| `u22` | `20261020.0.1` | `ubuntu22`, `ubuntu2204`, `jammy` | `u22a` / `u22x`, `u22i` |
+| `u24` | `20261017.0.1` | `ubuntu24`, `ubuntu2404`, `noble` (`ubuntu` in 1.2.0) | `u24a` / `u24x`, `u24i` |
+| `u26` | `20261016.0.1` | `u`, `ubuntu`, `ubuntu26`, `ubuntu2604`, `resolute` | `u26a`, `ua` / `u26x`, `u26i`, `ux`, `ui` |
 {.wide .expand}
+
+On `main` following Barn 1.2.0, unversioned family shorthands point to the newest mainstream family (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`; in released 1.2.0, `rocky` mapped to `el9`, `ubuntu` mapped to `u24`, and single-letter or architecture-suffixed aliases were not yet present). Appending `a` selects `arm64`, and appending `x` or `i` selects `amd64`—accepted everywhere an image reference is read (`image info/pull`, `--image/-I`, and `vm_image`, including `:channel` or `@version`). Conflicting explicit architectures fail closed; when `vm_image` is omitted, the catalog default remains `u24`.
 
 Distribution notes:
 
@@ -57,14 +59,14 @@ barn image pull d13 --arch arm64
 barn update
 ```
 
-`barn image list` prints every version and architecture in the active catalog along with registered `local-*` aliases. `barn image info` defaults to the host architecture (like `image pull`) and can inspect uncached catalog metadata without QEMU; if a local cache file is present, `info` also runs `qemu-img` verification on it. Neither `list` nor `info` downloads image files.
+`barn image list` prints every version and architecture in the active catalog along with registered `local-*` aliases. `barn image info` defaults to the host architecture (like `image pull`, unless an architecture-suffixed alias is given) and can inspect uncached catalog metadata without QEMU; if a local cache file is present, `info` also runs `qemu-img` verification on it. Neither `list` nor `info` downloads image files.
 
 Catalog `status` values indicate support tier (`supported`, `testing`, `deprecated`, or `unknown`); non-`supported` images still boot normally and emit a status warning.
 
 When pulling an image, Barn executes four steps:
 
 1. **Load the active catalog** — Reads the selected repository's active local catalog once for the command (either the binary's embedded catalog or the revision last activated for that repository by `barn update` or `barn image sync`).
-2. **Resolve the selector and architecture** — Resolves `image[:channel]` or `image@version-prefix` (defaulting to `u24:stable` on the official catalog) and the target architecture. Standalone `image pull` defaults to the host; lifecycle commands use `vm_arch`, also defaulting to the host when unset. `--arch/-A` overrides either choice; see [configuration precedence](../configuration/#image-and-architecture).
+2. **Resolve the selector and architecture** — Resolves `image[:channel]` or `image@version-prefix` (defaulting to `u24:stable` on the official catalog) and the target architecture. Bare aliases in standalone `image pull` default to the host, while architecture-suffixed aliases select `arm64` or `amd64` directly; lifecycle commands use `vm_arch` (or an architecture-suffixed alias), also defaulting to the host when unset. `--arch/-A` overrides non-pinned choices and rejects conflicting pinned aliases; see [configuration precedence](../configuration/#image-and-architecture).
 3. **Verify the local cache** — Reuses an existing cached file immediately if its byte size, SHA-256 digest, and `qemu-img` structural checks all pass.
 4. **Download with resume and digest checks** — Downloads the artifact from the selected repository with automatic retries and HTTP range resumption, verifying the final size, SHA-256, and `qcow2` header before moving it into the cache. The two official mirrors (`https://repo.pigsty.io/barn` and `https://repo.pigsty.cc/barn`) can fall back to each other during artifact downloads, while custom `--repo` sources download exclusively from the specified root. Upstream URLs recorded in the catalog serve as provenance metadata only.
 {.steps}

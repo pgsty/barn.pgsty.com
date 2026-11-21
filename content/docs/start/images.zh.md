@@ -51,7 +51,7 @@ barn plan -I u24 -A amd64
 barn up -I u24 -A amd64
 ```
 
-`-I u24` 替代所选节点的 `vm_image` 与 `vm_version`，不改变架构。这些覆盖不会改写清单；要长期保留，请设置 `vm_image` 与 `all.vars.vm_arch`，移除被替代的 `vm_version`，或用 `barn init -I u24 -A amd64` 生成新清单。已有节点改镜像或架构仍需 `recreate`，架构变更必须覆盖全部已有节点。完整规则见[配置参考](../../reference/configuration/#image-and-architecture)。
+`-I u24` 替代所选节点的 `vm_image` 与 `vm_version`，不改变架构。在 Barn 1.2.0 之后的 `main` 分支中，短家族别名（`e`/`el` → `el10`、`u` → `u26`、`d` → `d13`）及带架构后缀别名（`a` 表示 `arm64`、`x`/`i` 表示 `amd64`，如 `-I el10a` 或 `vm_image: u24x`）可同时指定镜像家族并自动推导目标架构，与显式 `-A`/`vm_arch` 冲突时报错。这些覆盖不会改写清单；要长期保留，请设置 `vm_image` 与 `all.vars.vm_arch`，移除被替代的 `vm_version`，或用 `barn init -I u24 -A amd64`（`main` 上也可直接写 `barn init -I u24x`）生成新清单。已有节点改镜像或架构仍需 `recreate`，架构变更必须覆盖全部已有节点。完整规则见[配置参考](../../reference/configuration/#image-and-architecture)。
 
 `barn image list` 会列出所有架构；独立的 `info` 和 `pull` 默认按宿主架构查询，不读取清单的 `vm_arch`，可用 `--arch/-A` 指定（旧 `-a` 仍兼容）。镜像缺少目标架构变体时会报错，不会改选其他架构。当前 Barn 接受的客机架构只有 `amd64` 与 `arm64`：
 

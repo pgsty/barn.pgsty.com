@@ -16,18 +16,20 @@ Barn 1.2.0 内置镜像目录 `2026110502`，包含 Debian 13 镜像 `20261103.2
 
 下表列出内置镜像目录 `2026110502` 中各系列的 `stable` 版本快照。运行 `barn update` 后再执行 `barn image list` 可查看所选仓库当前的实时目录；宿主平台兼容性详见[平台与限制](../../about/status/)。
 
-| 镜像系列 | 内置 `stable` | 可用别名 |
-|---|---|---|
-| `d12` | `20261026.2643.1` | `debian12`、`bookworm` |
-| `d13` | `20261103.2651.1` | `debian13`、`debian`、`trixie` |
-| `el7` | `7.9.20221112.0` | `c7`、`centos7`、`centos79` |
-| `el8` | `8.10.20240528.3` | `rocky8` |
-| `el9` | `9.8.20260525.2` | `rocky9`、`rocky` |
-| `el10` | `10.2.20260525.0` | `rocky10` |
-| `u22` | `20261020.0.1` | `ubuntu22`、`ubuntu2204`、`jammy` |
-| `u24` | `20261017.0.1` | `ubuntu`、`ubuntu24`、`ubuntu2404`、`noble` |
-| `u26` | `20261016.0.1` | `ubuntu26`、`ubuntu2604`、`resolute` |
+| 镜像系列 | 内置 `stable` | 系列别名（`main`） | 架构别名（`main`：`arm64` / `amd64`） |
+|---|---|---|---|
+| `d12` | `20261026.2643.1` | `debian12`、`bookworm` | `d12a` / `d12x`、`d12i` |
+| `d13` | `20261103.2651.1` | `d`、`debian`、`debian13`、`trixie` | `d13a`、`da` / `d13x`、`d13i`、`dx`、`di` |
+| `el7` | `7.9.20221112.0` | `c7`、`centos7`、`centos79` | — / `el7x`、`el7i`、`c7x`、`c7i` |
+| `el8` | `8.10.20240528.3` | `rocky8` | `el8a` / `el8x`、`el8i` |
+| `el9` | `9.8.20260525.2` | `rocky9`（1.2.0 中含 `rocky`） | `el9a` / `el9x`、`el9i` |
+| `el10` | `10.2.20260525.0` | `e`、`el`、`rocky`、`rocky10` | `el10a`、`ea`、`ela` / `el10x`、`el10i`、`ex`、`ei`、`elx`、`eli` |
+| `u22` | `20261020.0.1` | `ubuntu22`、`ubuntu2204`、`jammy` | `u22a` / `u22x`、`u22i` |
+| `u24` | `20261017.0.1` | `ubuntu24`、`ubuntu2404`、`noble`（1.2.0 中含 `ubuntu`） | `u24a` / `u24x`、`u24i` |
+| `u26` | `20261016.0.1` | `u`、`ubuntu`、`ubuntu26`、`ubuntu2604`、`resolute` | `u26a`、`ua` / `u26x`、`u26i`、`ux`、`ui` |
 {.wide .expand}
+
+在 Barn 1.2.0 之后的 `main` 分支中，不带版本号的家族别名统一指向最新主流家族（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`；已发布的 1.2.0 中 `rocky` 指向 `el9`、`ubuntu` 指向 `u24`，且尚无单字母及架构后缀别名）。后缀 `a` 固定选择 `arm64`，后缀 `x` 或 `i` 固定选择 `amd64`，在 `image info/pull`、`--image/-I` 与 `vm_image`（含 `:channel` 或 `@version`）中均生效；若与显式架构冲突则直接报错，省略镜像时默认仍保持 `u24`。
 
 发行版说明：
 
@@ -57,14 +59,14 @@ barn image pull d13 --arch arm64
 barn update
 ```
 
-`barn image list` 会列出当前激活目录中的全部版本、架构以及已注册的 `local-*` 本地别名。`barn image info` 与 `image pull` 一样默认采用本机架构；未缓存时无需安装 QEMU 即可查看目录元数据，已缓存时则会调用 `qemu-img` 校验本地缓存文件。`list` 与 `info` 都不会发起镜像下载。
+`barn image list` 会列出当前激活目录中的全部版本、架构以及已注册的 `local-*` 本地别名。`barn image info` 与 `image pull` 一样，在不带架构后缀时默认采用本机架构；未缓存时无需安装 QEMU 即可查看目录元数据，已缓存时则会调用 `qemu-img` 校验本地缓存文件。`list` 与 `info` 都不会发起镜像下载。
 
 目录中的 `status` 字段标识支持等级（`supported`、`testing`、`deprecated` 或 `unknown`）；非 `supported` 状态的镜像依然可以正常启动，并会在输出中附带状态警告。
 
 拉取镜像时，Barn 依次执行以下四步：
 
 1. **读取本地活动目录** — 为本次命令加载一次所选仓库的本地活动镜像目录（即二进制内置目录，或最近一次通过 `barn update` / `barn image sync` 为该仓库激活的目录）。
-2. **解析选择器与架构** — 解析 `image[:channel]` 或 `image@version-prefix`（官方目录缺省为 `u24:stable`）及目标架构。独立执行 `image pull` 默认取宿主架构；生命周期命令遵循 `vm_arch`，未设置时也取宿主架构。Barn 的 `--arch/-A` 可覆盖上述选择，优先级见[配置参考](../configuration/#image-and-architecture)。
+2. **解析选择器与架构** — 解析 `image[:channel]` 或 `image@version-prefix`（官方目录缺省为 `u24:stable`）及目标架构。独立执行 `image pull` 时，普通别名默认取宿主架构，带架构后缀别名则直接锁定 `arm64` 或 `amd64`；生命周期命令遵循 `vm_arch`（或架构后缀别名），未设置时也取宿主架构。`--arch/-A` 可覆盖未锁定的选择，与架构后缀冲突时报错；优先级见[配置参考](../configuration/#image-and-architecture)。
 3. **校验本地缓存** — 若本地已存在对应缓存文件，且文件大小、SHA-256 摘要与 `qemu-img` 结构检查全部通过，则直接复用。
 4. **断点续传与落盘校验** — 若未命中缓存，则从所选仓库下载对应产物（支持自动重试与断点续传），待文件大小、SHA-256 与 `qcow2` 格式全部校验通过后移入缓存。两个官方源（`https://repo.pigsty.io/barn` 与 `https://repo.pigsty.cc/barn`）在下载镜像文件时支持自动互备回退，自定义 `--repo` 仓库则严格只从指定源下载；目录中记录的上游 URL 仅用于构建溯源。
 {.steps}
