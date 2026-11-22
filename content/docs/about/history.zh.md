@@ -6,7 +6,15 @@ icon: fa-solid fa-clock-rotate-left
 ---
 
 > [!NOTE]
-> 本页汇集截至 2026-11-22 的源码、打包、虚拟机与公开安装验证记录，每条注明实测的源码或发行版本。当前宿主支持与版本行为请查阅[平台与限制](../status/)及[发布说明](/zh/blog/release/)。
+> 本页汇集截至 2026-11-23 的源码、打包、虚拟机与公开安装验证记录，每条注明实测的源码或发行版本。当前宿主支持与版本行为请查阅[平台与限制](../status/)及[发布说明](/zh/blog/release/)。
+
+## Barn 1.3.0 正式制品本地核验 — 2026-11-23 {#release-1-3-0-build}
+
+发布提交 `ef58e770e43e7d80e060c077bb80cf1943c6bf6b` 通过了 `make check` 和 `make mac-native-test`。`make release-local` 生成了四个平台归档、四个 Linux 软件包、八份 SPDX 清单、安装脚本、Homebrew 配方、发布元数据和 `checksums.txt`。校验清单中的 19 项全部通过。Apple 接受了公证提交 `8ced9387-3265-41ec-ac15-d515c3a7912f`。从最终 Darwin arm64 归档解出的应用通过 `stapler validate`，Gatekeeper 返回 `Notarized Developer ID`。[发布源码](https://github.com/pgsty/barn/commit/ef58e770e43e7d80e060c077bb80cf1943c6bf6b)
+
+在 Apple Silicon 上，安装脚本使用本地制品完成了全新安装、重复安装，以及从已发布的 1.2.0 归档原地升级。升级后仍可运行旧版，测试数据也完好。生成的 Homebrew 配方在隔离目录安装同一归档后通过全部 11 项断言。两个官方源与局域网源分别在全新数据目录中激活了签名镜像目录 `2026112101`，内容与内置目录逐字节相同。局域网源的 29 个镜像文件均通过 SHA-256 校验。
+
+在 Linux amd64 KVM 宿主上，正式 CLI 用 `el10x` 启动了 Rocky Linux 10.3。客机加载了镜像配方要求的六个内核模块，成功创建网桥、veth 和 nftables NAT 链，并通过 `barn time status` 与 `barn time sync` 检查。关机再启动后，磁盘上的测试数据仍在，随后销毁了测试部署。[Rocky 镜像核验](https://github.com/pgsty/barn/blob/v1.3.0/packaging/image-pipeline/normalize-guest.sh)
 
 ## Barn 1.3.0 打标签前的检查 — 2026-11-22 {#release-1-3-0-preparation}
 

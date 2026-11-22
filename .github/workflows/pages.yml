@@ -32,7 +32,8 @@ jobs:
       - name: Install Hugo Extended
         uses: peaceiris/actions-hugo@v3
         with:
-          hugo-version: latest
+          # OINK v1.5.1 uses LibSass, which Hugo removed in 0.170.
+          hugo-version: "0.169.0"
           extended: true
 
       - name: Resolve Hugo modules

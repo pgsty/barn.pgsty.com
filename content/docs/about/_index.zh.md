@@ -9,7 +9,7 @@ cascade:
   type: docs
 ---
 
-Barn（**Bootstrap And Run Nodes**）是面向本地数据库实验、Linux 开发与 macOS 测试的 Apache-2.0 开源虚拟机管理工具。当前稳定版为 **1.3.0**，发布于 **2026-11-22**，提供 macOS 与 Linux 的 arm64、amd64 二进制发行包，详见[下载与安装](../start/installation/#release-downloads)。
+Barn（**Bootstrap And Run Nodes**）是面向本地数据库实验、Linux 开发与 macOS 测试的 Apache-2.0 开源虚拟机管理工具。当前稳定版为 **1.3.0**，提供 macOS 与 Linux 的 arm64、amd64 二进制发行包，详见[下载与安装](../start/installation/#release-downloads)。
 
 - [平台与限制](status/) — Barn 1.3.0 的宿主环境要求、客机兼容矩阵与存储规则
 - [设计说明](design/) — 单清单 Linux 实验环境与独立 `barn mac` 虚拟机的架构设计

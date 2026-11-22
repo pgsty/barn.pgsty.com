@@ -17,11 +17,11 @@
   <a href="https://barn.pgsty.com/zh/">中文</a>
 </p>
 
-This repository contains the bilingual documentation and blog site for Barn, published in English at `/` and Simplified Chinese at `/zh/`. The site builds with the latest Hugo Extended release and the [OINK `v1.5.1`](https://oink.pgsty.com/) theme.
+This repository contains the bilingual documentation and blog site for Barn, published in English at `/` and Simplified Chinese at `/zh/`. The site builds with Hugo Extended 0.169.0 and the [OINK `v1.5.1`](https://oink.pgsty.com/) theme.
 
 Paper is the default visual preset. Readers can switch between Paper, Slate, Ink, and Terminal independently of light or dark mode from the Appearance menu.
 
-Current guides and command references cover **Barn 1.3.0**, released on 2026-11-22. It adds Linux guest clock synchronization (`barn time`), shorthand family and architecture-suffixed image aliases, signed catalog `2026112101`, macOS 27.2.1 base selection, and macOS network setup/repair fixes under Internet Sharing. New Linux VMs default to 1 vCPU and 2 GiB RAM. The Apple Silicon archive and Homebrew formula include the signed, notarized `Barn.app` alongside the CLI and helper; installation and use require no Go or Xcode. See the [1.3.0 release notes](content/blog/release/1.3.0.md), [command reference](content/docs/reference/commands/_index.md), and [validation history](content/docs/about/history.md).
+Current guides and command references cover **Barn 1.3.0**. It adds Linux guest clock synchronization (`barn time`), shorthand family and architecture-suffixed image aliases, signed catalog `2026112101`, macOS 27.2.1 base selection, and macOS network setup/repair fixes under Internet Sharing. New Linux VMs default to 1 vCPU and 2 GiB RAM. The Apple Silicon archive and Homebrew formula include the signed, notarized `Barn.app` alongside the CLI and helper; installation and use require no Go or Xcode. See the [1.3.0 release notes](content/blog/release/1.3.0.md), [command reference](content/docs/reference/commands/_index.md), and [validation history](content/docs/about/history.md).
 
 Earlier release notes and validation records in [content/blog/release/](content/blog/release/) and [content/docs/about/history.md](content/docs/about/history.md) retain their original version numbers and test evidence.
 
@@ -56,7 +56,7 @@ make build
 make check
 ```
 
-`make build` and `make check` clear `HUGO_MODULE_REPLACEMENTS` and disable Go/Hugo workspaces (`GOWORK=off`, `HUGO_MODULE_WORKSPACE=off`), then run the current Hugo Extended release in production mode followed by `bin/check_internal_links.py public`. Keep build warnings visible and do not enable `--panicOnWarning` or `HUGO_PANICONWARNING`; the upstream LibSass deprecation notice is expected on current Hugo Extended releases.
+`make build` and `make check` clear `HUGO_MODULE_REPLACEMENTS`, disable Go/Hugo workspaces (`GOWORK=off`, `HUGO_MODULE_WORKSPACE=off`), and build with Hugo Extended 0.169.0 in production mode. `make check` also runs `bin/check_internal_links.py public`. This OINK version uses LibSass, which Hugo removed in 0.170. Keep the LibSass deprecation warning visible during the build.
 
 When auditing CLI behavior or configuration examples against the `v1.3.0` source tag or the source commit named by a release note, point `BARN_HOME` at a temporary directory for `validate` and `plan` so you do not touch an active local lab.
 

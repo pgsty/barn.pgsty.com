@@ -69,7 +69,7 @@ Allow roughly **65 GiB of free disk space** for the Apple restore image and base
 
 ## Download Barn 1.3.0 {#release-downloads}
 
-The stable release was published on **2026-11-22**. Select the host operating system and CPU architecture:
+Choose a download for your host operating system and CPU architecture.
 
 | Host OS | Architecture | Archive | Debian / Ubuntu | RHEL / Fedora |
 |---|---|---|---|---|

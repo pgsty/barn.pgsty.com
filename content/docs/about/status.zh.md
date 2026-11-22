@@ -12,7 +12,7 @@ Barn 专为 **本地开发与测试** 设计。在搭建实验环境前，可通
 
 当前文档对应稳定版 **Barn 1.3.0**（安装方式与版本变更详见[安装指南](../../start/installation/)与 [1.3.0 发布说明](/zh/blog/release/1.3.0/)）。可通过 `barn version` 查看本地安装版本；Linux 镜像目录通过 `barn update` 独立更新。
 
-- **稳定版渠道**：[Barn 1.3.0](https://github.com/pgsty/barn/releases/tag/v1.3.0)（2026-11-22）是当前的 GitHub 正式版，`releases/latest`、不带 `BARN_VERSION` 的下载安装器与 Homebrew 配方都会选择此版本，DEB 与 RPM 软件包从发布页下载；需要固定版本时设置 `BARN_VERSION=1.3.0`。
+- **稳定版渠道**：[Barn 1.3.0](https://github.com/pgsty/barn/releases/tag/v1.3.0)（2026-11-23）是当前的 GitHub 正式版，`releases/latest`、不带 `BARN_VERSION` 的下载安装器与 Homebrew 配方都会选择此版本，DEB 与 RPM 软件包从发布页下载；需要固定版本时设置 `BARN_VERSION=1.3.0`。
 - **macOS 原生组件**：Darwin arm64 归档与 Apple Silicon Homebrew 安装均包含经过签名、公证的 `Barn.app` 及配套 CLI/helper，无需安装 Go 或 Xcode，详见 [macOS 客机指南](../../start/macos/#install)。
 - **1.3.0 变更**：新增 `barn time` 手动、启动时与可选定时 Linux 客机校时，新增家族短别名与架构后缀镜像别名（`e`/`el`/`rocky`、`u`/`ubuntu`、`d`/`debian`、`el10a`、`u24x`），内置签名目录 `2026112101`（标记 `el8`/`u22` 为 `deprecated` 并补齐 Rocky 10 内核模块），更新默认 macOS 基础镜像为 `27.2.1`（`26B131`），并修复 macOS 网络安装与修复路径。Linux 默认规格仍为 1 vCPU / 2 GiB（自 1.2.0 起生效；已应用 VM 的资源保留至显式修改为止）。
 - **历史验证记录**：历次真机验收与测试记录归档在[验证历史](../history/)与 [Barn 1.1.0 本机完整验收](../local-acceptance-1.1.0/)中。

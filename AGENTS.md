@@ -11,7 +11,7 @@
 
 ## 构建与检查
 
-- OINK 版本以 `go.mod` 为准（当前 `v1.5.1`）；使用最新 Hugo Extended。CI 使用 latest 通道；部署平台必须填字面版本时，当前为 `0.169.0`。
+- OINK 版本以 `go.mod` 为准（当前 `v1.5.1`）；CI 与生产使用 Hugo Extended `0.169.0`。OINK `v1.5.1` 依赖 LibSass，Hugo 从 `0.170` 起移除了这个编译器。
 - `make check` 校验模块、使用锁定主题构建生产站点并检查内链、锚点和资源；它会清除主题替换并关闭 Go/Hugo workspace。`make dev`、`make check-local` 用于联调相邻 `../oink`。
 - 保留并审查构建警告；上游 LibSass 弃用提示可接受，不启用 `--panicOnWarning` / `HUGO_PANICONWARNING`，不要求额外 Sass 编译器。
 - CLI/YAML 示例对照源码和帮助校验；需要执行 Barn 时使用临时 `BARN_HOME`。本地构建、提交、推送、部署与公开验收分别报告，修改文档不自动发布站点。

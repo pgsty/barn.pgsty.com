@@ -4,7 +4,7 @@ linkTitle: 命令参考
 description: 逐项介绍 Barn 全部命令的语法、局部选项、默认值、使用示例与版本范围。
 weight: 5
 date: 2026-11-11
-lastmod: 2026-11-22
+lastmod: 2026-11-23
 icon: fa-solid fa-terminal
 no_list: true
 ---
@@ -13,7 +13,7 @@ no_list: true
 
 ## 版本基线 {#versions}
 
-本参考对应 **2026-11-22** 发布的 **Barn 1.3.0**（[`v1.3.0`](https://github.com/pgsty/barn/tree/v1.3.0)）。中英文页面均已对照 CLI 帮助核对，覆盖 62 个操作命令与 176 项局部选项。
+本参考对应 **Barn 1.3.0**（[`v1.3.0`](https://github.com/pgsty/barn/tree/v1.3.0)）。中英文页面均已对照 CLI 帮助核对，覆盖 62 个操作命令与 176 项局部选项。
 
 | 标记 | 可用范围 | 行为 |
 |---|---|---|

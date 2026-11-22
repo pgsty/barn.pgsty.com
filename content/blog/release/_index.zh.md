@@ -13,6 +13,6 @@ cascade:
   toc_taxonomies: false
 ---
 
-**[Barn 1.3.0](1.3.0/)**（2026-11-22）是当前稳定版。此前的 `0.x` 版本均作为 GitHub pre-release 发布。安装命令与归档校验方法请参阅[安装 Barn](/zh/docs/start/installation/)。
+**[Barn 1.3.0](1.3.0/)**（2026-11-23）是当前稳定版。此前的 `0.x` 版本均作为 GitHub pre-release 发布。安装命令与归档校验方法请参阅[安装 Barn](/zh/docs/start/installation/)。
 
 本归档收录了从早期 `2026-08-24` 开发快照至 `v1.3.0` 的全部版本说明与阶段性验收记录。

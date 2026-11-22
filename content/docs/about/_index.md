@@ -9,7 +9,7 @@ cascade:
   type: docs
 ---
 
-Barn (**Bootstrap And Run Nodes**) is an Apache-2.0 virtual machine manager for local database labs, Linux development, and macOS testing. The current stable release is **1.3.0**, published on **2026-11-22**, with binaries for macOS and Linux on arm64 and amd64. See [downloads and installation](../start/installation/#release-downloads).
+Barn (**Bootstrap And Run Nodes**) is an Apache-2.0 virtual machine manager for local database labs, Linux development, and macOS testing. The current stable release is **1.3.0**, with binaries for macOS and Linux on arm64 and amd64. See [downloads and installation](../start/installation/#release-downloads).
 
 - [Platforms and Limits](status/) — Host requirements, guest compatibility matrix, and storage rules in Barn 1.3.0
 - [Design](design/) — Architecture of the single-inventory Linux lab and independent `barn mac` VMs

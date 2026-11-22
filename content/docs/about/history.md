@@ -6,7 +6,15 @@ icon: fa-solid fa-clock-rotate-left
 ---
 
 > [!NOTE]
-> This page collects source, packaging, VM, and public-installation evidence through 2026-11-22. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/blog/release/).
+> This page collects source, packaging, VM, and public-installation evidence through 2026-11-23. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/blog/release/).
+
+## Barn 1.3.0 local release verification — 2026-11-23 {#release-1-3-0-build}
+
+The release build at `ef58e770e43e7d80e060c077bb80cf1943c6bf6b` passed `make check` and `make mac-native-test`. `make release-local` produced four platform archives, four Linux packages, eight SPDX files, the installer, the Homebrew formula, release metadata, and `checksums.txt`. All 19 entries in the checksum file verified. Apple accepted notarization submission `8ced9387-3265-41ec-ac15-d515c3a7912f`. The app extracted from the final Darwin arm64 archive passed `stapler validate`, and Gatekeeper reported `Notarized Developer ID`. [Release source](https://github.com/pgsty/barn/commit/ef58e770e43e7d80e060c077bb80cf1943c6bf6b)
+
+On Apple Silicon the installer passed first installation, repeated installation, and upgrade from the published 1.2.0 archive using local copies of the assets. The upgrade retained the earlier executable and the data marker. The generated Homebrew formula installed the same archive in an isolated prefix and passed all 11 assertions. Both official mirrors and the LAN mirror activated signed catalog `2026112101` in fresh data roots. Its bytes matched the embedded catalog. All 29 image files on the LAN mirror matched their listed SHA-256 digests.
+
+On a Linux amd64 KVM host, the packaged CLI booted `el10x` as Rocky Linux 10.3. The guest loaded the six kernel modules in the image recipe, created a bridge with a veth pair and an nftables NAT chain, and passed `barn time status` and `barn time sync`. Its data marker survived stop and start. The test deployment was then destroyed. [Rocky image verification](https://github.com/pgsty/barn/blob/v1.3.0/packaging/image-pipeline/normalize-guest.sh)
 
 ## Barn 1.3.0 pre-tag checks — 2026-11-22 {#release-1-3-0-preparation}
 

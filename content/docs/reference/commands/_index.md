@@ -4,7 +4,7 @@ linkTitle: Commands
 description: Every Barn command with syntax, all local options, defaults, examples, and version availability.
 weight: 5
 date: 2026-11-11
-lastmod: 2026-11-22
+lastmod: 2026-11-23
 icon: fa-solid fa-terminal
 no_list: true
 ---
@@ -13,7 +13,7 @@ Find a command below for its arguments, complete local option table, examples, a
 
 ## Version baseline {#versions}
 
-This reference covers **Barn 1.3.0**, released on **2026-11-22** ([`v1.3.0`](https://github.com/pgsty/barn/tree/v1.3.0)). Its 62 operation commands and 176 local option entries were checked against the CLI help output in both languages.
+This reference covers **Barn 1.3.0** ([`v1.3.0`](https://github.com/pgsty/barn/tree/v1.3.0)). Its 62 operation commands and 176 local option entries were checked against the CLI help output in both languages.
 
 | Label | Availability | Behavior |
 |---|---|---|
