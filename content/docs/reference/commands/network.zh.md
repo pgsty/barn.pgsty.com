@@ -35,6 +35,8 @@ barn --json network status --cidr 10.10.10.0/24
 barn network install [flags]
 ```
 
+在 1.3.0 候选版中，如果 macOS 共享服务已启动，但 vmnet 配置中既没有自定义子网地址，也没有掩码，Barn 可以继续安装网络。若系统拒绝读取配置，在同一终端运行 `sudo -v` 后重试。地址与掩码只配置了一项时仍需检查。如果子网与现有网卡、路由或节点地址冲突，安装仍会停止。
+
 检查或安装宿主网络后端：macOS 使用 `socket_vmnet`，Linux 通过活动网络管理器配置 `barn0`。终端先展示提权计划并询问；结构化或非交互调用默认仅预览，`--yes` 才执行。新 Mac 建议先用 `setup` 获取锁定的 socket_vmnet 压缩包。
 
 `--archive`、`--interface-id` 仅适用于 macOS，`host/shared` 是 macOS vmnet 模式，Linux 不接受 `shared`。已有网络必须匹配所选配置，变更子网或模式前先检查状态。
