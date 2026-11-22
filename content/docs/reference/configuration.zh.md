@@ -186,7 +186,7 @@ BARN_SCALE=2 barn validate -f barn.yml -S 1
 
 `vm_arch` 是整套部署共用的属性，请在 `all.vars` 中统一定义。每个托管节点必须解析为同一架构，不能用节点变量或节点选择器混合架构。
 
-使用不带架构后缀的家族名时，`--image/-I` 优先于 `BARN_IMAGE` 和所选节点的 `vm_image`/`vm_version`，不改变架构。在 Barn 1.2.0 之后的 `main` 分支中，`--image/-I`、`BARN_IMAGE` 或清单 `vm_image` 支持带架构后缀别名（`a` 表示 `arm64`、`x`/`i` 表示 `amd64`，如 `el10a`、`u24x`、`d12i`、`ea`、`ua`、`da`），在未设置显式冲突架构时自动推导整套部署的客机架构；若与 `--arch/-A`、`BARN_ARCH`、具体 `vm_arch` 或同部署其他节点冲突则直接报错。未传该参数时，非空的 `BARN_IMAGE` 覆盖清单镜像。镜像目录必须提供目标架构的变体，否则报错；Barn 不会因为镜像缺少该变体而切换架构。
+使用不带架构后缀的家族名时，`--image/-I` 优先于 `BARN_IMAGE` 和所选节点的 `vm_image`/`vm_version`，不改变架构。在 Barn 1.2.0 之后的 `main` 分支中，`--image/-I`、`BARN_IMAGE` 或清单 `vm_image` 支持带架构后缀别名（`a` 表示 `arm64`、`x`/`i` 表示 `amd64`，如 `el10a`、`u24x`、`d12i`、`ea`、`ua`、`da`），自动推导客机架构。在所有命令（含 `image info/pull`）中，显式传入 `--arch/-A` 或 `BARN_ARCH`（包括 `native`）与架构后缀冲突时均直接报错；在 YAML 清单中，模板默认写入的 `vm_arch: native` 会让位于带架构后缀的 `vm_image`，而具体的 `vm_arch`（`amd64`/`arm64`）或同部署混用架构仍会报错。未传该参数时，非空的 `BARN_IMAGE` 覆盖清单镜像。镜像目录必须提供目标架构的变体，否则报错；Barn 不会因为镜像缺少该变体而切换架构。
 
 ```bash
 barn plan -I u24                 # 使用 Ubuntu 24.04，架构仍遵循环境变量、清单或宿主默认值

@@ -14,6 +14,8 @@ icon: fa-solid fa-clock-rotate-left
 
 快照使用候选提交构建，版本号按前一个标签 `v1.2.0` 推导为 `1.2.1-next`。检查覆盖四个平台归档、四个 Linux 安装包、八份 SPDX 清单和最终的 19 项校验和。Darwin arm64 归档包含使用 ad-hoc 签名的 `Barn.app`。安装器从本地快照读取产物，通过了全新安装、重复安装，以及从已发布的 1.2.0 安装副本升级的检查。正式签名、公证和公网下载验收在打标签发版时进行。[macOS 发布流程](../mac-release/)
 
+随后的发布前复核进一步将受保护共享配置的延迟检查扩展到了 macOS 网络修复路径（重启 `socket_vmnet` 前以 root 核验两个键，并在未修改宿主时准确区分状态），统一了 `image info/pull` 与生命周期命令对显式 `--arch native` 冲突的处理，并将 `golang.org/x/crypto` 升至 0.59.0、`golang.org/x/net` 升至 0.63.0、`actions/setup-go` 升至 v7.1.0。更新后的候选提交通过了 `make check`（含零漏洞 `govulncheck` 与 11 模块许可证校验）、`make mac-native-test`、`make catalog-check` 及双官方源的全新 `BARN_HOME` `barn update` 验证；更新后的打包快照与远端 CI 将在推送 `main` 后运行。[更新后的候选提交](https://github.com/pgsty/barn/commit/f379f88a30f8fe68443b61a3e596c9499bb26a24)
+
 ## macOS 27.2.1 客机镜像 — 2026-11-22 {#macos-27-2-1}
 
 在运行 macOS 27.2.1 的 Apple Silicon 宿主上，Apple 恢复服务返回构建号 `26B131`。IPSW 共 25,595,954,706 字节，完整文件与 Apple 公布的 SHA-256 `233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f` 一致。恢复安装到 100 GiB 基础镜像耗时 438 秒。源码版首次使用时默认选择该镜像。Barn 1.2.0 运行 `barn mac image update` 也成功复用了新基底，原有虚拟机仍处于停止状态，实例 ID 和 `26A428` 基底均与更新前一致。参见 [Mac 镜像版本管理](../../start/macos/#macos-versions-and-disk-space)。

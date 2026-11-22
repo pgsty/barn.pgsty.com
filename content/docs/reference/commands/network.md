@@ -35,13 +35,15 @@ barn --json network status --cidr 10.10.10.0/24
 barn network install [flags]
 ```
 
-On the 1.3.0 candidate, macOS network setup accepts an active sharing service
-whose vmnet preferences have neither a custom subnet address nor a mask.
-If the preview cannot read the preferences, it reports that the approved
-installer will check them before writing any network files. A conflict with
-a live interface, route, or node address blocks installation at preview time.
-An unreadable or partially configured subnet during the approved check also
-stops installation.
+On the 1.3.0 candidate, macOS network installation and repair accept an active
+sharing service whose vmnet preferences have neither a custom subnet address
+nor a mask. If the preview cannot read the preferences, it reports the deferred
+check for both fresh installation and repair of an existing matching network;
+once approved, Barn checks both keys before writing network files or restarting
+`socket_vmnet`. A conflict with a live interface, route, or node address blocks
+installation or repair at preview time. An unreadable, conflicting, or
+partially configured subnet during the approved check also stops the operation
+without changing the host.
 
 Inspect or install the host-wide backend: `socket_vmnet` on macOS or `barn0` through the active Linux network manager. On a terminal it shows a privileged plan and asks; structured/noninteractive calls only preview unless `--yes` is supplied. On a fresh Mac, use `setup` to obtain the pinned socket_vmnet archive first.
 

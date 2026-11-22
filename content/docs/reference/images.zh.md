@@ -29,7 +29,7 @@ Barn 1.2.0 内置镜像目录 `2026110502`。官方仓库现已发布目录 `202
 | `u26` | `20261108.0.1` | `u`、`ubuntu`、`ubuntu26`、`ubuntu2604`、`resolute` | `u26a`、`ua` / `u26x`、`u26i`、`ux`、`ui` |
 {.wide .expand}
 
-在 Barn 1.2.0 之后的 `main` 分支中，不带版本号的家族别名统一指向最新主流家族（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`；已发布的 1.2.0 中 `rocky` 指向 `el9`、`ubuntu` 指向 `u24`，且尚无单字母及架构后缀别名）。后缀 `a` 固定选择 `arm64`，后缀 `x` 或 `i` 固定选择 `amd64`，在 `image info/pull`、`--image/-I` 与 `vm_image`（含 `:channel` 或 `@version`）中均生效；若与显式架构冲突则直接报错，省略镜像时默认仍保持 `u24`。
+在 Barn 1.2.0 之后的 `main` 分支中，不带版本号的家族别名统一指向最新主流家族（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`；已发布的 1.2.0 中 `rocky` 指向 `el9`、`ubuntu` 指向 `u24`，且尚无单字母及架构后缀别名）。后缀 `a` 固定选择 `arm64`，后缀 `x` 或 `i` 固定选择 `amd64`，在 `image info/pull`、`--image/-I` 与 `vm_image`（含 `:channel` 或 `@version`）中均生效；显式 `--arch/-A` 或 `BARN_ARCH`（含 `native`）与后缀冲突时在所有命令中统一报错，YAML 清单默认的 `vm_arch: native` 则让位于架构后缀别名，省略镜像时默认仍保持 `u24`。
 
 发行版说明：
 

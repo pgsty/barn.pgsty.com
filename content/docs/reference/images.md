@@ -29,7 +29,7 @@ The table below lists the `stable` channel targets in published catalog `2026112
 | `u26` | `20261108.0.1` | `u`, `ubuntu`, `ubuntu26`, `ubuntu2604`, `resolute` | `u26a`, `ua` / `u26x`, `u26i`, `ux`, `ui` |
 {.wide .expand}
 
-On `main` following Barn 1.2.0, unversioned family shorthands point to the newest mainstream family (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`; in released 1.2.0, `rocky` mapped to `el9`, `ubuntu` mapped to `u24`, and single-letter or architecture-suffixed aliases were not yet present). Appending `a` selects `arm64`, and appending `x` or `i` selects `amd64`—accepted everywhere an image reference is read (`image info/pull`, `--image/-I`, and `vm_image`, including `:channel` or `@version`). Conflicting explicit architectures fail closed; when `vm_image` is omitted, the catalog default remains `u24`.
+On `main` following Barn 1.2.0, unversioned family shorthands point to the newest mainstream family (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`; in released 1.2.0, `rocky` mapped to `el9`, `ubuntu` mapped to `u24`, and single-letter or architecture-suffixed aliases were not yet present). Appending `a` selects `arm64`, and appending `x` or `i` selects `amd64`—accepted everywhere an image reference is read (`image info/pull`, `--image/-I`, and `vm_image`, including `:channel` or `@version`). Conflicting explicit `--arch/-A` or `BARN_ARCH` values (including `native`) fail closed across all commands, while an inventory's default `vm_arch: native` defers to an architecture-suffixed `vm_image`; when `vm_image` is omitted, the catalog default remains `u24`.
 
 Distribution notes:
 
