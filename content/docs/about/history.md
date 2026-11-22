@@ -8,6 +8,12 @@ icon: fa-solid fa-clock-rotate-left
 > [!NOTE]
 > This page collects source, packaging, VM, and public-installation evidence through 2026-11-22. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/blog/release/).
 
+## Barn 1.3.0 pre-tag checks — 2026-11-22 {#release-1-3-0-preparation}
+
+The 1.3.0 candidate passed `make check`, `make mac-native-test`, and `make release-snapshot` on Apple Silicon. Both official mirrors served signed catalog `2026112101` with the same bytes as the candidate, and all 17 stable artifacts matched their signed sizes. A macOS regression test exercised the system `plutil` with an unset subnet address and a configured mask. Separate preview tests checked that a protected plist could be deferred for a free subnet and that a live overlap still blocked setup. [Candidate source](https://github.com/pgsty/barn/commit/4822bcb1850cae5b4cc419eda16102bf9dee7656)
+
+The snapshot was built as `1.2.1-next` from the preceding `v1.2.0` tag and the candidate commit. Verification covered four platform archives, four Linux packages, eight SPDX documents, and 19 final checksums. The Darwin arm64 archive included the ad-hoc signed `Barn.app`. With downloads served from the local snapshot, the installer passed fresh installation, repeat installation, and upgrade from a copy of the published 1.2.0 installation. Formal signing, notarization, and public download checks belong to the tagged release. [Mac release procedure](../mac-release/)
+
 ## macOS 27.2.1 guest image — 2026-11-22 {#macos-27-2-1}
 
 On an Apple Silicon host running macOS 27.2.1, Apple's restore service offered build `26B131`. The 25,595,954,706-byte IPSW matched Apple's SHA-256 `233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f`. Restoring it to a 100 GiB base took 438 seconds. The source build selects this image on first use. Barn 1.2.0 also reused the new base with `barn mac image update`, while the existing stopped VM kept its original instance ID and `26A428` base. [Mac image selection](../../start/macos/#macos-versions-and-disk-space)
