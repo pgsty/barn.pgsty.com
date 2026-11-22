@@ -8,25 +8,25 @@ icon: fa-solid fa-compact-disc
 Barn 通过静态镜像目录与不可变 `qcow2` 产物解析 Linux 客机镜像。官方仓库与 HTTP 仓库必须提供 Ed25519/minisign 目录签名，用户显式指定的本地目录仓库与 HTTPS 仓库则允许不签名。日常可通过 `barn update` 激活新版镜像目录而无需升级 `barn` 二进制；受信任的签名公钥与 `qcow2` 安全检查规则则由二进制本身固定。
 
 > [!WARNING]
-> `el7`（CentOS Linux 7.9）属于已停服的 `deprecated` 兼容镜像。在 Barn 1.2.0 之后的 `main` 分支中，`el8`（Rocky Linux 8）与 `u22`（Ubuntu 22.04 LTS）也已标记为 `deprecated`（逐步淘汰；1.2.0 正式版仍显示 `supported`）；新建实验环境建议优先选择 `el9`、`el10`、`d12`、`d13`、`u24` 或 `u26`。
+> `el7`（CentOS Linux 7.9）属于已停服的 `deprecated` 兼容镜像。目录 `2026112101` 也将 `el8`（Rocky Linux 8）与 `u22`（Ubuntu 22.04 LTS）标记为 `deprecated`，逐步淘汰支持。Barn 1.2.0 在执行 `barn update` 激活新目录之前仍显示 `supported`。新建实验环境建议优先选择 `el9`、`el10`、`d12`、`d13`、`u24` 或 `u26`。
 
 ## 别名与拉取顺序 {#aliases-and-pull-order}
 
-Barn 1.2.0 内置镜像目录 `2026110502`，包含 Debian 13 镜像 `20261103.2651.1`。目录涵盖 9 个发行版系列，每个系列一个 `stable` 版本，共 17 个镜像产物：`el7` 仅提供 `amd64`，其余系列均同时提供 `amd64` 与 `arm64`。缺省请求为宿主原生架构的 `u24:stable`（Ubuntu 24.04 LTS）。
+Barn 1.2.0 内置镜像目录 `2026110502`。官方仓库现已发布目录 `2026112101`，`main` 的内置目录也已同步；执行 `barn update` 即可激活。新目录涵盖九个发行版系列，`stable` 通道选择 17 个产物，连同保留的历史版本共有 29 个产物。`el7` 仅提供 `amd64`，其余系列均同时提供 `amd64` 与 `arm64`。缺省请求为宿主原生架构的 `u24:stable`（Ubuntu 24.04 LTS）。
 
-下表列出内置镜像目录 `2026110502` 中各系列的 `stable` 版本快照。运行 `barn update` 后再执行 `barn image list` 可查看所选仓库当前的实时目录；宿主平台兼容性详见[平台与限制](../../about/status/)。
+下表列出已发布目录 `2026112101` 中各系列的 `stable` 版本。上游版本与验收结果见 [2026-11-21 更新记录](/zh/blog/design/image-refresh-20261121/)，宿主平台兼容性详见[平台与限制](../../about/status/)。
 
-| 镜像系列 | 内置 `stable` | 系列别名（`main`） | 架构别名（`main`：`arm64` / `amd64`） |
+| 镜像系列 | 已发布 `stable` | 系列别名（`main`） | 架构别名（`main`：`arm64` / `amd64`） |
 |---|---|---|---|
-| `d12` | `20261026.2643.1` | `debian12`、`bookworm` | `d12a` / `d12x`、`d12i` |
-| `d13` | `20261103.2651.1` | `d`、`debian`、`debian13`、`trixie` | `d13a`、`da` / `d13x`、`d13i`、`dx`、`di` |
+| `d12` | `20261117.2665.1` | `debian12`、`bookworm` | `d12a` / `d12x`、`d12i` |
+| `d13` | `20261116.2664.1` | `d`、`debian`、`debian13`、`trixie` | `d13a`、`da` / `d13x`、`d13i`、`dx`、`di` |
 | `el7` | `7.9.20221112.0` | `c7`、`centos7`、`centos79` | — / `el7x`、`el7i`、`c7x`、`c7i` |
 | `el8` | `8.10.20240528.3` | `rocky8` | `el8a` / `el8x`、`el8i` |
-| `el9` | `9.8.20260525.2` | `rocky9`（1.2.0 中含 `rocky`） | `el9a` / `el9x`、`el9i` |
-| `el10` | `10.2.20260525.0` | `e`、`el`、`rocky`、`rocky10` | `el10a`、`ea`、`ela` / `el10x`、`el10i`、`ex`、`ei`、`elx`、`eli` |
-| `u22` | `20261020.0.1` | `ubuntu22`、`ubuntu2204`、`jammy` | `u22a` / `u22x`、`u22i` |
+| `el9` | `9.9.20261112.1` | `rocky9`（1.2.0 中含 `rocky`） | `el9a` / `el9x`、`el9i` |
+| `el10` | `10.3.20261112.1` | `e`、`el`、`rocky`、`rocky10` | `el10a`、`ea`、`ela` / `el10x`、`el10i`、`ex`、`ei`、`elx`、`eli` |
+| `u22` | `20261109.0.1` | `ubuntu22`、`ubuntu2204`、`jammy` | `u22a` / `u22x`、`u22i` |
 | `u24` | `20261017.0.1` | `ubuntu24`、`ubuntu2404`、`noble`（1.2.0 中含 `ubuntu`） | `u24a` / `u24x`、`u24i` |
-| `u26` | `20261016.0.1` | `u`、`ubuntu`、`ubuntu26`、`ubuntu2604`、`resolute` | `u26a`、`ua` / `u26x`、`u26i`、`ux`、`ui` |
+| `u26` | `20261108.0.1` | `u`、`ubuntu`、`ubuntu26`、`ubuntu2604`、`resolute` | `u26a`、`ua` / `u26x`、`u26i`、`ux`、`ui` |
 {.wide .expand}
 
 在 Barn 1.2.0 之后的 `main` 分支中，不带版本号的家族别名统一指向最新主流家族（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`；已发布的 1.2.0 中 `rocky` 指向 `el9`、`ubuntu` 指向 `u24`，且尚无单字母及架构后缀别名）。后缀 `a` 固定选择 `arm64`，后缀 `x` 或 `i` 固定选择 `amd64`，在 `image info/pull`、`--image/-I` 与 `vm_image`（含 `:channel` 或 `@version`）中均生效；若与显式架构冲突则直接报错，省略镜像时默认仍保持 `u24`。
@@ -34,29 +34,29 @@ Barn 1.2.0 内置镜像目录 `2026110502`，包含 Debian 13 镜像 `20261103.2
 发行版说明：
 
 - `u22`、`u24`、`u26` 分别对应 Ubuntu 22.04、24.04、26.04 LTS，`d12` 与 `d13` 对应 Debian 12 与 13。它们由 Barn 镜像配方基于发行版官方云镜像构建：镜像内置 `dba` 用户（UID/GID 88），已带 XFS 用户态工具，并提供 `en_US.UTF-8` 区域设置，默认区域设置保持为 `C.UTF-8`。
-- `el7` 为 CentOS Linux 7.9（`amd64` BIOS），`el8`、`el9`、`el10` 为 Rocky Linux（`amd64` 与 `arm64` UEFI）。`el8` 与 `el9` 同样经过该配方处理（`dba`，UID/GID 88）；`el10` 与 `el7` 直接使用发行版未经修改的云镜像。
+- `el7` 为 CentOS Linux 7.9（`amd64` BIOS），`el8`、`el9`、`el10` 为 Rocky Linux（`amd64` 与 `arm64` UEFI）。三个 Rocky 系列均经过 Barn 配方处理（`dba`，UID/GID 88）；当前 `el10` 镜像还包含 Docker 默认网桥、iptables 防火墙与 overlay 文件系统所需的签名内核模块。`el7` 继续使用发行版未经修改的云镜像。
 - 所有镜像都在首次启动时由 `cloud-init` 完成账号与网络配置。
 - 运行 `barn update` 只会更新新节点的 `:stable` 或版本前缀解析结果，已运行的虚拟机和显式锁定 `@version` 的节点继续使用原有基础镜像。若现有清单使用的通道或版本前缀在新目录中指向了新版本，后续执行 `barn plan` 或 `barn up` 会报告镜像漂移，需显式运行 `barn recreate` 才会替换节点。
 
 | 别名 | 发行版 | 架构 | 引导方式 | 状态 |
 |---|---|---|---:|---|
 | `el7` | CentOS Linux 7.9 / 2211 | `amd64` | BIOS | `deprecated` |
-| `el8` | Rocky Linux 8.10 | `amd64`、`arm64` | UEFI | `deprecated`（`main`；1.2.0 为 `supported`） |
-| `el9` | Rocky Linux 9.8 | `amd64`、`arm64` | UEFI | `supported` |
-| `el10` | Rocky Linux 10.2 | `amd64`、`arm64` | UEFI | `supported` |
+| `el8` | Rocky Linux 8.10 | `amd64`、`arm64` | UEFI | `deprecated` |
+| `el9` | Rocky Linux 9.9 | `amd64`、`arm64` | UEFI | `supported` |
+| `el10` | Rocky Linux 10.3 | `amd64`、`arm64` | UEFI | `supported` |
 | `d12`、`d13` | Debian 12 / 13 | `amd64`、`arm64` | UEFI | `supported` |
-| `u22` | Ubuntu 22.04 LTS | `amd64`、`arm64` | UEFI | `deprecated`（`main`；1.2.0 为 `supported`） |
+| `u22` | Ubuntu 22.04 LTS | `amd64`、`arm64` | UEFI | `deprecated` |
 | `u24`、`u26` | Ubuntu 24.04 / 26.04 LTS | `amd64`、`arm64` | UEFI | `supported` |
 {.wide .expand}
 
 ```bash
+barn update
 barn image list
 barn image info d13
 barn image info d13:stable
-barn image info el9@9.8
-barn image pull d13@20261103.2651.1
+barn image info el9@9.9
+barn image pull d13@20261116.2664.1
 barn image pull d13 --arch arm64
-barn update
 ```
 
 `barn image list` 会列出当前激活目录中的全部版本、架构以及已注册的 `local-*` 本地别名。`barn image info` 与 `image pull` 一样，在不带架构后缀时默认采用本机架构；未缓存时无需安装 QEMU 即可查看目录元数据，已缓存时则会调用 `qemu-img` 校验本地缓存文件。`list` 与 `info` 都不会发起镜像下载。
@@ -145,11 +145,11 @@ images:
 
 - 仓库根目录接受相对路径、`~/` 与目录符号链接，根目录和 `images/` 可以共享可写。`repo.yaml` 可为指向不超过 4 MiB 非空普通文件的符号链接。镜像条目仍须为普通文件，输出 `catalog.json` 的符号链接不会被覆盖。
 - 引导方式按 `variant` → `family` → `defaults.boot` 继承；状态按 `variant` → `version` → `unknown` 继承。每个系列都必须定义指向已有精确版本的默认通道；系列名与别名全局唯一且不能以 `local-` 开头。由于[清单别名归一化](../configuration/#vm-variables)会先查二进制内置目录，请勿将 `ubuntu`、`debian`、`rocky` 等内置别名改指其他系列。
-- 通道与按点号分段的数值前缀（如 `el9@9.8`、`el9@9`）会解析为精确版本或匹配的最高版本，最终落定为不可变的三元组标识 `(image, exact version, arch)`：
+- 通道与按点号分段的数值前缀（如 `el9@9.9`、`el9@9`）会解析为精确版本或匹配的最高版本，最终落定为不可变的三元组标识 `(image, exact version, arch)`：
   ```text
   d13:stable + native
-    -> d13@20261103.2651.1 + arm64
-    -> images/d13-20261103.2651.1-arm64.qcow2
+    -> d13@20261116.2664.1 + arm64
+    -> images/d13-20261116.2664.1-arm64.qcow2
   ```
 - **`barn repo scan`** 为只读检查，不依赖 `qemu-img`；即使存在 `missing`（缺失）或 `unsafe`（命名/类型不安全）的文件也会返回退出码 `0`，自动化脚本需检查输出中的 `missing` 与 `unsafe` 数组是否为空。
 - **`barn repo build`** 与 **`barn repo verify`** 依赖本机 `qemu-img`。`build` 校验 `repo.yaml` 并完整检查每个 `qcow2` 文件后原子替换 `catalog.json`（存在 `missing` 或 `unsafe` 文件时拒绝构建，`untracked` 未声明文件则仅报告而不写入目录）；`verify` 要求现有 `catalog.json` 与重新生成的结果逐字节一致。每次修改目录内容都必须递增 `revision`，发布时先上传不可变的 `.qcow2` 文件，最后同步更新 `catalog.json` 与 `catalog.json.minisig`。
@@ -164,7 +164,7 @@ local-images.json # 已注册的 local-* 本地镜像别名索引
 local/
   <sha256>.qcow2 # 按内容摘要索引的本地导入 qcow2 镜像
 d13/
-  d13-20261103.2651.1-arm64.qcow2 # 按系列分目录存放的只读缓存镜像
+  d13-20261116.2664.1-arm64.qcow2 # 按系列分目录存放的只读缓存镜像
 u24/
   u24-20261017.0.1-arm64.qcow2
 ```

@@ -8,25 +8,25 @@ icon: fa-solid fa-compact-disc
 Barn resolves Linux guest images from a static catalog and immutable `qcow2` artifacts. Official and HTTP repositories require Ed25519/minisign catalog signatures, while explicitly selected local directory and HTTPS repositories may be unsigned. You can activate newer image catalogs with `barn update` without replacing the `barn` binary; the binary defines the trusted signing public keys and `qcow2` safety rules.
 
 > [!WARNING]
-> `el7` (CentOS Linux 7.9) is an EOL `deprecated` compatibility image. On `main` following Barn 1.2.0, `el8` (Rocky Linux 8) and `u22` (Ubuntu 22.04 LTS) are also marked `deprecated` as support is phased out (`supported` in released 1.2.0); prefer `el9`, `el10`, `d12`, `d13`, `u24`, or `u26` for new labs.
+> `el7` (CentOS Linux 7.9) is an EOL `deprecated` compatibility image. Catalog `2026112101` also marks `el8` (Rocky Linux 8) and `u22` (Ubuntu 22.04 LTS) as `deprecated` as support is phased out. Barn 1.2.0 shows them as `supported` until `barn update` activates the new catalog. Prefer `el9`, `el10`, `d12`, `d13`, `u24`, or `u26` for new labs.
 
 ## Aliases and pull order {#aliases-and-pull-order}
 
-Barn 1.2.0 embeds image catalog `2026110502`, including Debian 13 image `20261103.2651.1`. It covers 9 distribution families with one `stable` version each, for 17 image artifacts: `el7` is `amd64`-only, and every other family provides both `amd64` and `arm64`. When no image is specified, Barn selects `u24:stable` (Ubuntu 24.04 LTS) on the host's native architecture.
+Barn 1.2.0 embeds image catalog `2026110502`. The official repository now publishes catalog `2026112101`, also embedded on `main`; run `barn update` to activate it. Its nine distribution families select 17 `stable` artifacts, with 29 artifacts in total including retained versions. `el7` is `amd64`-only, and every other family provides both `amd64` and `arm64`. When no image is specified, Barn selects `u24:stable` (Ubuntu 24.04 LTS) on the host's native architecture.
 
-The table below lists the `stable` channel targets in embedded catalog `2026110502`. Run `barn update` followed by `barn image list` to inspect the latest catalog published on your selected repository, and see [Platforms and Limits](../../about/status/) for host support details.
+The table below lists the `stable` channel targets in published catalog `2026112101`. See the [2026-11-21 refresh record](/blog/design/image-refresh-20261121/) for upstream versions and acceptance results, and [Platforms and Limits](../../about/status/) for host support details.
 
-| Family | Embedded `stable` | Family aliases (`main`) | Architecture aliases (`main`: `arm64` / `amd64`) |
+| Family | Published `stable` | Family aliases (`main`) | Architecture aliases (`main`: `arm64` / `amd64`) |
 |---|---|---|---|
-| `d12` | `20261026.2643.1` | `debian12`, `bookworm` | `d12a` / `d12x`, `d12i` |
-| `d13` | `20261103.2651.1` | `d`, `debian`, `debian13`, `trixie` | `d13a`, `da` / `d13x`, `d13i`, `dx`, `di` |
+| `d12` | `20261117.2665.1` | `debian12`, `bookworm` | `d12a` / `d12x`, `d12i` |
+| `d13` | `20261116.2664.1` | `d`, `debian`, `debian13`, `trixie` | `d13a`, `da` / `d13x`, `d13i`, `dx`, `di` |
 | `el7` | `7.9.20221112.0` | `c7`, `centos7`, `centos79` | — / `el7x`, `el7i`, `c7x`, `c7i` |
 | `el8` | `8.10.20240528.3` | `rocky8` | `el8a` / `el8x`, `el8i` |
-| `el9` | `9.8.20260525.2` | `rocky9` (`rocky` in 1.2.0) | `el9a` / `el9x`, `el9i` |
-| `el10` | `10.2.20260525.0` | `e`, `el`, `rocky`, `rocky10` | `el10a`, `ea`, `ela` / `el10x`, `el10i`, `ex`, `ei`, `elx`, `eli` |
-| `u22` | `20261020.0.1` | `ubuntu22`, `ubuntu2204`, `jammy` | `u22a` / `u22x`, `u22i` |
+| `el9` | `9.9.20261112.1` | `rocky9` (`rocky` in 1.2.0) | `el9a` / `el9x`, `el9i` |
+| `el10` | `10.3.20261112.1` | `e`, `el`, `rocky`, `rocky10` | `el10a`, `ea`, `ela` / `el10x`, `el10i`, `ex`, `ei`, `elx`, `eli` |
+| `u22` | `20261109.0.1` | `ubuntu22`, `ubuntu2204`, `jammy` | `u22a` / `u22x`, `u22i` |
 | `u24` | `20261017.0.1` | `ubuntu24`, `ubuntu2404`, `noble` (`ubuntu` in 1.2.0) | `u24a` / `u24x`, `u24i` |
-| `u26` | `20261016.0.1` | `u`, `ubuntu`, `ubuntu26`, `ubuntu2604`, `resolute` | `u26a`, `ua` / `u26x`, `u26i`, `ux`, `ui` |
+| `u26` | `20261108.0.1` | `u`, `ubuntu`, `ubuntu26`, `ubuntu2604`, `resolute` | `u26a`, `ua` / `u26x`, `u26i`, `ux`, `ui` |
 {.wide .expand}
 
 On `main` following Barn 1.2.0, unversioned family shorthands point to the newest mainstream family (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`; in released 1.2.0, `rocky` mapped to `el9`, `ubuntu` mapped to `u24`, and single-letter or architecture-suffixed aliases were not yet present). Appending `a` selects `arm64`, and appending `x` or `i` selects `amd64`—accepted everywhere an image reference is read (`image info/pull`, `--image/-I`, and `vm_image`, including `:channel` or `@version`). Conflicting explicit architectures fail closed; when `vm_image` is omitted, the catalog default remains `u24`.
@@ -34,29 +34,29 @@ On `main` following Barn 1.2.0, unversioned family shorthands point to the newes
 Distribution notes:
 
 - `u22`, `u24`, and `u26` are Ubuntu 22.04, 24.04, and 26.04 LTS; `d12` and `d13` are Debian 12 and 13. Barn's image recipe builds them from the distributions' cloud images: the image ships a `dba` user (UID/GID 88), XFS userspace tools are present, and `en_US.UTF-8` is available while `C.UTF-8` stays the default locale.
-- `el7` is CentOS Linux 7.9 (`amd64` BIOS), and `el8`, `el9`, and `el10` are Rocky Linux (`amd64` and `arm64` UEFI). `el8` and `el9` go through the same recipe (`dba`, UID/GID 88); `el10` and `el7` are the distributions' unmodified cloud images.
+- `el7` is CentOS Linux 7.9 (`amd64` BIOS), and `el8`, `el9`, and `el10` are Rocky Linux (`amd64` and `arm64` UEFI). All three Rocky families go through Barn's recipe (`dba`, UID/GID 88). The current `el10` images also include signed kernel modules required by Docker's default bridge networking, iptables firewall rules, and overlay filesystem. `el7` remains the distribution's unmodified cloud image.
 - `cloud-init` configures accounts and networking on first boot for every image.
 - Running `barn update` updates what `:stable` or a numeric prefix resolves to for new nodes without altering running VMs or pinned `@version` selectors. If an existing inventory uses a channel or prefix whose target changed in the updated catalog, `barn plan` and `barn up` report the image drift and require `barn recreate` before replacing any node.
 
 | Alias | Distribution | Architectures | Boot | Status |
 |---|---|---|---:|---|
 | `el7` | CentOS Linux 7.9 / 2211 | `amd64` | BIOS | `deprecated` |
-| `el8` | Rocky Linux 8.10 | `amd64`, `arm64` | UEFI | `deprecated` (`main`; `supported` in 1.2.0) |
-| `el9` | Rocky Linux 9.8 | `amd64`, `arm64` | UEFI | `supported` |
-| `el10` | Rocky Linux 10.2 | `amd64`, `arm64` | UEFI | `supported` |
+| `el8` | Rocky Linux 8.10 | `amd64`, `arm64` | UEFI | `deprecated` |
+| `el9` | Rocky Linux 9.9 | `amd64`, `arm64` | UEFI | `supported` |
+| `el10` | Rocky Linux 10.3 | `amd64`, `arm64` | UEFI | `supported` |
 | `d12`, `d13` | Debian 12 / 13 | `amd64`, `arm64` | UEFI | `supported` |
-| `u22` | Ubuntu 22.04 LTS | `amd64`, `arm64` | UEFI | `deprecated` (`main`; `supported` in 1.2.0) |
+| `u22` | Ubuntu 22.04 LTS | `amd64`, `arm64` | UEFI | `deprecated` |
 | `u24`, `u26` | Ubuntu 24.04 / 26.04 LTS | `amd64`, `arm64` | UEFI | `supported` |
 {.wide .expand}
 
 ```bash
+barn update
 barn image list
 barn image info d13
 barn image info d13:stable
-barn image info el9@9.8
-barn image pull d13@20261103.2651.1
+barn image info el9@9.9
+barn image pull d13@20261116.2664.1
 barn image pull d13 --arch arm64
-barn update
 ```
 
 `barn image list` prints every version and architecture in the active catalog along with registered `local-*` aliases. `barn image info` defaults to the host architecture (like `image pull`, unless an architecture-suffixed alias is given) and can inspect uncached catalog metadata without QEMU; if a local cache file is present, `info` also runs `qemu-img` verification on it. Neither `list` nor `info` downloads image files.
@@ -145,11 +145,11 @@ Repository management rules (`barn repo scan|build|verify /absolute/repo`):
 
 - Repository roots accept relative paths, `~/`, and directory symlinks. The root and `images/` may be shared writable directories. `repo.yaml` may link to a non-empty regular file up to 4 MiB. Artifact entries remain regular files; `catalog.json` output symlinks are not overwritten.
 - Boot mode inherits along `variant` → `family` → `defaults.boot`; status inherits along `variant` → `version` → `unknown`. Every family must define the default channel pointing to an existing version, and family/alias names must be unique and cannot start with `local-`. Avoid reassigning built-in aliases (`ubuntu`, `debian`, `rocky`, etc.) to different families, because [inventory parsing](../configuration/#vm-variables) normalizes built-in aliases via the embedded catalog first.
-- Channels and dot-separated numeric prefixes (`el9@9.8`, `el9@9`) resolve to an exact version key when present or the highest matching numeric version, yielding an immutable artifact identity `(image, exact version, arch)`:
+- Channels and dot-separated numeric prefixes (`el9@9.9`, `el9@9`) resolve to an exact version key when present or the highest matching numeric version, yielding an immutable artifact identity `(image, exact version, arch)`:
   ```text
   d13:stable + native
-    -> d13@20261103.2651.1 + arm64
-    -> images/d13-20261103.2651.1-arm64.qcow2
+    -> d13@20261116.2664.1 + arm64
+    -> images/d13-20261116.2664.1-arm64.qcow2
   ```
 - **`barn repo scan`** is read-only and does not require `qemu-img`; it exits `0` while reporting any `missing`, `unsafe`, or `untracked` files in its output arrays (automation must check that `missing` and `unsafe` are empty).
 - **`barn repo build`** and **`barn repo verify`** require `qemu-img`. `build` validates `repo.yaml`, inspects every `qcow2` artifact, and atomically writes `catalog.json` (failing if any declared artifact is `missing` or `unsafe`, and omitting `untracked` files). `verify` checks that the existing `catalog.json` matches a fresh build byte-for-byte. Increment `revision` whenever catalog contents change, upload immutable `.qcow2` files before updating `catalog.json` and `catalog.json.minisig`, and publish the catalog and signature together.
@@ -164,7 +164,7 @@ local-images.json # Registry of named local-* image aliases
 local/
   <sha256>.qcow2 # Imported local qcow2 files indexed by content digest
 d13/
-  d13-20261103.2651.1-arm64.qcow2 # Verified read-only catalog artifacts by family
+  d13-20261116.2664.1-arm64.qcow2 # Verified read-only catalog artifacts by family
 u24/
   u24-20261017.0.1-arm64.qcow2
 ```
