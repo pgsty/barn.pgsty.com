@@ -7,7 +7,7 @@ date: 2026-11-11
 
 检查、安装和移除 Linux 客机使用的固定 IP 网络。
 
-本参考对应 **Barn 1.2.0**；选项表区分 **1.1.0 已有选项** 与 **1.2.0 新增选项**，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+本参考对应 **Barn 1.3.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
 
 ## `barn network status` {#barn-network-status}
 
@@ -35,7 +35,7 @@ barn --json network status --cidr 10.10.10.0/24
 barn network install [flags]
 ```
 
-在 1.3.0 候选版中，如果 macOS 共享服务已启动，但 vmnet 配置中既没有自定义子网地址，也没有掩码，Barn 可以继续安装或修复已有同网段网络。如果预览时无法读取配置，Barn 会提示在用户批准后、写入网络文件或重启 `socket_vmnet` 前检查这两项。如果子网与现有网卡、路由或节点地址冲突，预览就会报告阻塞。批准后，若配置仍不可读、冲突或地址与掩码只配置了一项，操作会在修改宿主前停止。
+在 macOS 上，如果共享服务已启动，但 vmnet 配置中既没有自定义子网地址，也没有掩码，Barn 可以继续安装或修复已有同网段网络。如果预览时无法读取配置，Barn 会提示在用户批准后、写入网络文件或重启 `socket_vmnet` 前检查这两项。如果子网与现有网卡、路由或节点地址冲突，预览就会报告阻塞。批准后，若配置仍不可读、冲突或地址与掩码只配置了一项，操作会在修改宿主前停止。
 
 检查或安装宿主网络后端：macOS 使用 `socket_vmnet`，Linux 通过活动网络管理器配置 `barn0`。终端先展示提权计划并询问；结构化或非交互调用默认仅预览，`--yes` 才执行。新 Mac 建议先用 `setup` 获取锁定的 socket_vmnet 压缩包。
 
@@ -80,6 +80,6 @@ barn network uninstall --yes
 
 ## 实现依据 {#implementation}
 
-[command_network.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_network.go)
+[command_network.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_network.go)
 
-发布源码与相对 1.1.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。
+发布源码与 1.1.0–1.3.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

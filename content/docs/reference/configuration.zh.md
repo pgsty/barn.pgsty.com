@@ -6,7 +6,7 @@ icon: fa-solid fa-file-code
 aliases: [/docs/concepts/project-model/]
 ---
 
-本文对应 **Barn 1.2.0**，Linux 默认规格为 1 vCPU、2 GiB。升级时如需保留 1.1.0 的默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`。另见[版本基线](../commands/#versions)，并用 `barn version` 与 `--help` 核对已安装构建。
+本文对应 **Barn 1.3.0**，Linux 默认规格为 1 vCPU、2 GiB（自 1.2.0 起；升级时如需保留 1.1.0 的默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`）。另见[版本基线](../commands/#versions)，并用 `barn version` 与 `--help` 核对已安装构建。
 
 ## 发现顺序 {#discovery}
 
@@ -83,18 +83,18 @@ Barn 只读取节点 IPv4 键、`nodename`、`admin_ip`、`pg_cluster`、`pg_seq
 
 裸整数在 `vm_mem` 中表示 MiB，在磁盘容量中表示 GiB。显式容量字符串接受正整数和不区分大小写的单位，例如 `8G`、`512m`、`4gib`、`64GB`。`K/M/G/T` 与 `KiB/MiB/GiB/TiB` 使用二进制倍率，`KB/MB/GB/TB` 使用十进制倍率。小数 `1.5GiB` 和无单位字符串 `"8192"` 无效。`up` 会检查根盘不小于基础镜像虚拟大小。
 
-省略 `vm_image` 时，Barn 始终按二进制内置目录选择 `u24`（Ubuntu 24.04），自定义仓库中的 `defaults.image` 不会改写未设置 `vm_image` 的清单。此外，Barn 在解析清单时会先按内置目录将 `ubuntu` 等内置别名归一化为 `u24`；使用自定义仓库时，请在 `vm_image` 中直接填写规范系列名，不要将内置别名改指其他系列。
+省略 `vm_image` 时，Barn 始终按二进制内置目录选择 `u24`（Ubuntu 24.04），自定义仓库中的 `defaults.image` 不会改写未设置 `vm_image` 的清单。此外，Barn 在解析清单时会先按内置别名表将 `ubuntu` → `u26`、`rocky` → `el10`、`debian` → `d13` 等内置别名归一化；使用自定义仓库时，请在 `vm_image` 中直接填写规范系列名，不要将内置别名改指其他系列。
 
 需要把镜像系列与版本前缀分开书写时，可配合使用 `vm_version`：
 
 ```yaml {title="barn.yml"}
 vm_image: el9
-vm_version: "9.8"
+vm_version: "9.9"
 ```
 
-若镜像目录中存在完全一致的版本号，Barn 优先精确匹配；否则按点号分段匹配版本前缀，并按整数大小选择匹配的最高版本（`9.8` 匹配最新的 `9.8.*` 构建，`9` 匹配最新的 `9.x` 版本，且 `9.10` 排在 `9.9` 之后）。`vm_version` 不能与已包含 `:channel` 或 `@version` 的 `vm_image` 同时使用。
+若镜像目录中存在完全一致的版本号，Barn 优先精确匹配；否则按点号分段匹配版本前缀，并按整数大小选择匹配的最高版本（`9.9` 匹配最新的 `9.9.*` 构建，`9` 匹配最新的 `9.x` 版本，且 `9.10` 排在 `9.9` 之后）。`vm_version` 不能与已包含 `:channel` 或 `@version` 的 `vm_image` 同时使用。
 
-## 1.2.0 的资源缩放 {#resource-scaling}
+## 资源缩放 {#resource-scaling}
 
 分别解析 `vm_cpu`、`vm_mem` 和 `vm_scale`：主机变量优先于最深层分组，其次是父组和 `all.vars`。缺省值依次为 1 vCPU、2048 MiB 和倍数 1。继承完成后只乘一次：
 
@@ -115,11 +115,9 @@ CPU  = 解析后的 vm_cpu（默认 1）× 解析后的 vm_scale（默认 1）
 
 先执行 `barn plan -f pigsty.yml`，再用 `barn resize -f pigsty.yml` 应用 CPU/内存变更。旧部署若省略了这些字段，新版读取清单后会显示资源减少；升级前显式补上 `vm_cpu: 2`、`vm_mem: 4096` 即可保持旧默认规格。没有清单、直接使用已应用状态的命令会保留记录中的资源。
 
-## 1.2.0 的本机服务域名 {#local-hosts}
+## 本机服务域名 {#local-hosts}
 
-Barn 1.2.0 支持从清单发布 hosts。
-
-在 `all.vars.vm_hosts` 中声明有限的服务映射。显式指定清单发布时，Barn 将它们与节点名、`vm_alias` 合并：
+在 `all.vars.vm_hosts` 中声明有限的服务映射（自 Barn 1.2.0 起支持）。显式指定清单发布时，Barn 将它们与节点名、`vm_alias` 合并：
 
 ```yaml {title="pigsty.yml"}
 all:
@@ -141,11 +139,11 @@ barn hosts uninstall --yes
 
 这些映射只影响宿主的 `/etc/hosts`，修改它们不会改变 VM 规格摘要、配置客机 DNS 或产生 VM 漂移。不带 `-f` 时，`hosts install` 只发布已应用 VM 状态中的名称和别名，并替换整个 Barn 管理块；需要保留服务域名时应始终显式指定清单。`up` 不会自动发布此文件。内容不变时无需 sudo，系统 hosts 内容有变时仍需权限。通配符、SRV 记录以及动态主库发现需要 DNS 服务。
 
-Pigsty 1.2.0 的 `bin/sandbox-dns` 会提取 portal、节点、PostgreSQL、VIP 和 MinIO 名称，再交给此接口。具体范围见 [迁移排查](/zh/blog/design/pigsty-barn-migration/)。
+Pigsty 开发版的 `bin/sandbox-dns` 会提取 portal、节点、PostgreSQL、VIP 和 MinIO 名称，再交给此接口。具体范围见 [迁移排查](/zh/blog/design/pigsty-barn-migration/)。
 
-## 1.2.0 规格覆盖 {#specification-overrides}
+## 规格覆盖 {#specification-overrides}
 
-Barn 1.2.0 支持六项规格的统一 CLI 与环境变量输入；1.1.0 支持镜像/架构选项，但没有新增的四项资源参数和这些环境变量。
+Barn 支持六项规格的统一 CLI 与环境变量输入（自 1.2.0 起提供；1.1.0 仅支持镜像/架构选项，不支持资源参数和这些环境变量）。
 
 | 清单字段 | 命令行 | 环境变量 | 默认值 |
 |---|---|---|---|
@@ -186,7 +184,7 @@ BARN_SCALE=2 barn validate -f barn.yml -S 1
 
 `vm_arch` 是整套部署共用的属性，请在 `all.vars` 中统一定义。每个托管节点必须解析为同一架构，不能用节点变量或节点选择器混合架构。
 
-使用不带架构后缀的家族名时，`--image/-I` 优先于 `BARN_IMAGE` 和所选节点的 `vm_image`/`vm_version`，不改变架构。在 Barn 1.2.0 之后的 `main` 分支中，`--image/-I`、`BARN_IMAGE` 或清单 `vm_image` 支持带架构后缀别名（`a` 表示 `arm64`、`x`/`i` 表示 `amd64`，如 `el10a`、`u24x`、`d12i`、`ea`、`ua`、`da`），自动推导客机架构。在所有命令（含 `image info/pull`）中，显式传入 `--arch/-A` 或 `BARN_ARCH`（包括 `native`）与架构后缀冲突时均直接报错；在 YAML 清单中，模板默认写入的 `vm_arch: native` 会让位于带架构后缀的 `vm_image`，而具体的 `vm_arch`（`amd64`/`arm64`）或同部署混用架构仍会报错。未传该参数时，非空的 `BARN_IMAGE` 覆盖清单镜像。镜像目录必须提供目标架构的变体，否则报错；Barn 不会因为镜像缺少该变体而切换架构。
+使用不带架构后缀的家族名时，`--image/-I` 优先于 `BARN_IMAGE` 和所选节点的 `vm_image`/`vm_version`，不改变架构。`--image/-I`、`BARN_IMAGE` 或清单 `vm_image` 支持带架构后缀别名（`a` 表示 `arm64`、`x`/`i` 表示 `amd64`，如 `el10a`、`u24x`、`d12i`、`ea`、`ua`、`da`），自动推导客机架构。在所有命令（含 `image info/pull`）中，显式传入 `--arch/-A` 或 `BARN_ARCH`（包括 `native`）与架构后缀冲突时均直接报错；在 YAML 清单中，模板默认写入的 `vm_arch: native` 会让位于带架构后缀的 `vm_image`，而具体的 `vm_arch`（`amd64`/`arm64`）或同部署混用架构仍会报错。未传该参数时，非空的 `BARN_IMAGE` 覆盖清单镜像。镜像目录必须提供目标架构的变体，否则报错；Barn 不会因为镜像缺少该变体而切换架构。
 
 ```bash
 barn plan -I u24                 # 使用 Ubuntu 24.04，架构仍遵循环境变量、清单或宿主默认值
@@ -254,6 +252,6 @@ Barn 依次按显式 `nodename`、`<pg_cluster>-<pg_seq>`、`node-<IP末段>` �
 Barn 为每个解析后的节点计算规格哈希：
 
 - `barn up` 会创建新增节点、启动已停止节点，并在不重启 QEMU 进程的前提下重试运行中节点尚未完成的客机初始化步骤。
-- 修改节点的 CPU 或内存后使用 `barn resize <node>`，该操作保留虚拟机身份与磁盘。1.2.0 还通过 `resize -D` 支持根盘增长。修改镜像、数据盘、共享目录或其他虚拟机定义后，需要执行 `barn recreate <node>` 才能生效。从清单中删去节点（或设为 `vm_skip: true`）只会在 `plan` 中将其标记为 `missing`，Barn 绝不会自动销毁已有节点。
+- 修改节点的 CPU 或内存后使用 `barn resize <node>`，该操作保留虚拟机身份与磁盘；`resize -D` 也支持根盘只增不减扩容。修改镜像、数据盘、共享目录或其他虚拟机定义后，需要执行 `barn recreate <node>` 才能生效。从清单中删去节点（或设为 `vm_skip: true`）只会在 `plan` 中将其标记为 `missing`，Barn 绝不会自动销毁已有节点。
 - 修改部署级属性（`vm_arch`、登录用户名或 `/24` 子网）需要重建整套部署。
 - 由于 `plan` 与 `up` 会将镜像通道和版本前缀解析为具体的镜像摘要，执行 `barn update` 更新镜像目录后，即便 `barn.yml` 原文未改，也可能产生镜像版本漂移。建议为每个节点显式固定 `nodename`，避免修改 `pg_cluster` 时导致旧节点变成 `missing` 并额外派生出新节点。

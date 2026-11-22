@@ -7,7 +7,7 @@ date: 2026-11-11
 
 Inspect, install, and remove the fixed-IP network used by Linux guests.
 
-This reference covers **Barn 1.2.0**. Option tables distinguish options also available in **1.1.0** from additions in **1.2.0**; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+This reference covers **Barn 1.3.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
 
 ## `barn network status` {#barn-network-status}
 
@@ -35,15 +35,7 @@ barn --json network status --cidr 10.10.10.0/24
 barn network install [flags]
 ```
 
-On the 1.3.0 candidate, macOS network installation and repair accept an active
-sharing service whose vmnet preferences have neither a custom subnet address
-nor a mask. If the preview cannot read the preferences, it reports the deferred
-check for both fresh installation and repair of an existing matching network;
-once approved, Barn checks both keys before writing network files or restarting
-`socket_vmnet`. A conflict with a live interface, route, or node address blocks
-installation or repair at preview time. An unreadable, conflicting, or
-partially configured subnet during the approved check also stops the operation
-without changing the host.
+On macOS, network installation and repair accept an active sharing service whose vmnet preferences have neither a custom subnet address nor a mask. If the preview cannot read the preferences, it reports the deferred check for both fresh installation and repair of an existing matching network; once approved, Barn checks both keys before writing network files or restarting `socket_vmnet`. A conflict with a live interface, route, or node address blocks installation or repair at preview time. An unreadable, conflicting, or partially configured subnet during the approved check also stops the operation without changing the host.
 
 Inspect or install the host-wide backend: `socket_vmnet` on macOS or `barn0` through the active Linux network manager. On a terminal it shows a privileged plan and asks; structured/noninteractive calls only preview unless `--yes` is supplied. On a fresh Mac, use `setup` to obtain the pinned socket_vmnet archive first.
 
@@ -88,6 +80,6 @@ barn network uninstall --yes
 
 ## Implementation {#implementation}
 
-[command_network.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_network.go)
+[command_network.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_network.go)
 
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes since 1.1.0.
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.

@@ -1,6 +1,6 @@
 ---
 title: 从源码构建
-description: 构建 Barn 1.2.0 或开发分支，准备 Mac 原生组件，并运行贡献者检查。
+description: 构建 Barn 1.3.0 或开发分支，准备 Mac 原生组件，并运行贡献者检查。
 weight: 80
 icon: fa-solid fa-hammer
 ---
@@ -9,21 +9,21 @@ icon: fa-solid fa-hammer
 
 ## 检出源码 {#check-out-the-source}
 
-克隆 **v1.2.0** 标签以复现本文档对应的发行版（开发主分支时可省略 `--branch v1.2.0`），并在提交构建记录时附上 `git log -1 --oneline` 与 `git status --short`：
+克隆 **v1.3.0** 标签以复现本文档对应的发行版（开发主分支时可省略 `--branch v1.3.0`），并在提交构建记录时附上 `git log -1 --oneline` 与 `git status --short`：
 
 ```bash
-git clone --branch v1.2.0 https://github.com/pgsty/barn.git
+git clone --branch v1.3.0 https://github.com/pgsty/barn.git
 cd barn
 ```
 
-`v1.2.0` 标签用于复现 [Barn 1.2.0 发布说明](/zh/blog/release/1.2.0/)所描述的已发布版本。开发构建不要设置 `BARN_VERSION`，避免将开发构建标记为正式的 `1.2.0`。
+`v1.3.0` 标签用于复现 [Barn 1.3.0 发布说明](/zh/blog/release/1.3.0/)所描述的已发布版本。开发构建不要设置 `BARN_VERSION`，避免将开发构建标记为正式的 `1.3.0`。
 
 ## 构建 CLI {#build-the-cli}
 
-Barn `1.2.0` 在 `go.mod` 与 `packaging/toolchain.env` 中固定使用 **Go 1.27.4**，并依赖 Git、Make、Bash 与标准编译工具（仅编译 CLI 无需安装 QEMU 或配置宿主网络）：
+Barn `1.3.0` 在 `go.mod` 与 `packaging/toolchain.env` 中固定使用 **Go 1.27.4**，并依赖 Git、Make、Bash 与标准编译工具（仅编译 CLI 无需安装 QEMU 或配置宿主网络）：
 
 ```bash
-BARN_VERSION=1.2.0 make build
+BARN_VERSION=1.3.0 make build
 export PATH="$PWD/bin:$PATH"
 barn version
 ```
@@ -45,7 +45,7 @@ barn version
 在运行 macOS 27+ 的 Apple Silicon Mac 上，确认 `xcrun` 已指向 **Xcode 27+**（提供 macOS 27 SDK 与 Swift 编译器），然后执行：
 
 ```bash
-BARN_VERSION=1.2.0 make mac-build
+BARN_VERSION=1.3.0 make mac-build
 export PATH="$PWD/bin/mac:$PATH"
 barn mac doctor
 ```
@@ -73,9 +73,9 @@ barn mac doctor
 
 ```bash
 go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
-go install golang.org/x/tools/cmd/deadcode@v0.52.0
+go install golang.org/x/tools/cmd/deadcode@v0.53.0
 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
-go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 ```
 
 将 `GOBIN`（或 `$(go env GOPATH)/bin`）加入 `PATH` 后运行：

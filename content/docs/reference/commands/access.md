@@ -7,7 +7,7 @@ date: 2026-11-11
 
 Connect to Linux guests, run scripts, read logs, and publish SSH or hosts entries.
 
-This reference covers **Barn 1.2.0**. Option tables distinguish options also available in **1.1.0** from additions in **1.2.0**; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+This reference covers **Barn 1.3.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
 
 ## `barn ssh` {#barn-ssh}
 
@@ -78,7 +78,7 @@ barn provision [node...] [flags]
 
 Stream a local Bash script over the verified deployment SSH connection to selected running nodes, or all nodes if no names are supplied. The script is not left behind as a guest file; its digest is recorded for auditing. It does not create or start VMs.
 
-`--script` is required. The default concurrency is 1 and the timeout is one hour for the operation. Unlike development lifecycle concurrency, `--parallel 0` is invalid. `--sudo` uses noninteractive guest `sudo -n`; ensure the guest user has the required permission. Review per-node output and failures in structured mode.
+`--script` is required. The default concurrency is 1 and the timeout is one hour for the operation. Unlike lifecycle concurrency, `--parallel 0` is invalid. `--sudo` uses noninteractive guest `sudo -n`; ensure the guest user has the required permission. Review per-node output and failures in structured mode.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -164,6 +164,6 @@ barn hosts uninstall --yes
 
 ## Implementation {#implementation}
 
-[command_root.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_root.go) · [command_access.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_access.go) · [main.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/main.go)
+[command_root.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_root.go) · [command_access.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_access.go) · [main.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/main.go)
 
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes since 1.1.0.
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.

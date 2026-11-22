@@ -25,7 +25,7 @@ Host requirements:
 | `base` | Account, sudo, SSH, and cloud-init normalization only | None (package flags rejected) |
 | `el8` | Base normalization plus Python 3, SSH drop-in include, legacy network cleanup, `chronyd`, and SELinux relabeling | Locked RPM dependency set |
 | `el9` | Base normalization plus legacy network cleanup and SELinux relabeling | None (package flags rejected) |
-| `el10` | Base normalization plus signed `kernel-modules` and `kernel-modules-extra` matching `kernel-core`, Docker bridge/iptables/overlay module verification, and SELinux relabeling (`main` following 1.2.0) | Locked RPM dependency set |
+| `el10` | Base normalization plus signed `kernel-modules` and `kernel-modules-extra` matching `kernel-core`, Docker bridge/iptables/overlay module verification, and SELinux relabeling | Locked RPM dependency set |
 | `d12`, `d13` | Base normalization plus offline XFS userspace tools and `en_US.UTF-8` / `C.UTF-8` locale setup | Locked DEB dependency set |
 {.wide .expand}
 
@@ -33,7 +33,7 @@ Host requirements:
 
 ## Official candidate matrix {#official-candidate-matrix}
 
-On `main` (following Barn 1.2.0), `packaging/image-pipeline/build-official.py` builds the ten offline-normalized official targets—Debian 12/13 (`d12`, `d13`) and Rocky Linux 8/9/10 (`el8`, `el9`, `el10`) on `amd64` and `arm64`—using the upstream URLs, package locks, release versions, SHA-256 digests, and `SOURCE_DATE_EPOCH` pinned in `official-v1.json` (the catalog's Ubuntu artifacts come from the same recipe run directly by `pipeline.py`; Ubuntu cloud images already ship `xfsprogs`, so they need no offline package lock).
+`packaging/image-pipeline/build-official.py` builds the ten offline-normalized official targets—Debian 12/13 (`d12`, `d13`) and Rocky Linux 8/9/10 (`el8`, `el9`, `el10`) on `amd64` and `arm64`—using the upstream URLs, package locks, release versions, SHA-256 digests, and `SOURCE_DATE_EPOCH` pinned in `official-v1.json` (the catalog's Ubuntu artifacts come from the same recipe run directly by `pipeline.py`; Ubuntu cloud images already ship `xfsprogs`, so they need no offline package lock).
 
 The inputs for catalog `2026112101` use Debian builds `20261117-2665` / `20261116-2664` and Rocky Linux 9.9 / 10.3. Both Rocky 10 architectures lock kernel packages to `6.12.0-264.16.1.el10_3`; the [refresh record](/blog/design/image-refresh-20261121/) covers native acceptance and publication.
 

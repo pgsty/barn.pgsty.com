@@ -7,11 +7,11 @@ date: 2026-11-11
 
 Plan, create, start, resize, inspect, and explicitly remove Linux virtual machines.
 
-This reference covers **Barn 1.2.0**. Option tables distinguish options also available in **1.1.0** from additions in **1.2.0**; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+This reference covers **Barn 1.3.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
 
 Node arguments are resolved names such as `meta` and `node-1`. Omit them to select all nodes in the command’s inventory/applied scope. IP addresses, groups, and `vm_alias` are not selectors. `plan`, `up`, `reload`, `resize`, and `recreate` read `-f`, then the current directory’s inventory, then applied state. Other lifecycle commands use applied state directly.
 
-Specification overrides, scaling, and their environment variables are defined in [Configuration](../../configuration/#specification-overrides). The 1.2.0 concurrency option applies only where `--parallel` is listed; `plan`, `resize`, and `status` do not accept it. For structured results and exit codes, see [CLI contracts](../../cli/#lifecycle-results).
+Specification overrides, scaling, and their environment variables are defined in [Configuration](../../configuration/#specification-overrides). The `--parallel` concurrency option applies only where listed below; `plan`, `resize`, and `status` do not accept it. For structured results and exit codes, see [CLI contracts](../../cli/#lifecycle-results).
 
 ## `barn plan` {#barn-plan}
 
@@ -49,7 +49,7 @@ barn --json plan -I u24 -A amd64
 barn up [node...] [flags]
 ```
 
-Create missing nodes, start stopped nodes, and retry unfinished guest setup while keeping healthy running VMs alive. It waits for management SSH unless `--no-wait` is set, and refreshes host SSH aliases and guest host/control-node entries. Non-fatal guest setup problems appear in `warnings`; ready nodes still succeed.
+Create missing nodes, start stopped nodes, and retry unfinished guest setup while keeping healthy running VMs alive. Unless `--no-wait` is set, it waits for management SSH, corrects guest clock offsets greater than two seconds against the host, and refreshes host SSH aliases and guest host/control-node entries. Non-fatal guest setup or clock-sync problems appear in `warnings`; ready nodes still succeed.
 
 On an interactive first run, it can prepare missing host dependencies and generate `meta` when no inventory or applied deployment exists. Scripts should run `setup --yes` first. Existing definition changes require `resize` or `recreate`; inventory omissions require explicit `destroy`. `--rollback` only removes safe, uncommitted artifacts from preparation failures in this run.
 
@@ -82,7 +82,7 @@ barn up meta --no-wait
 barn start [node...] [flags]
 ```
 
-Start selected stopped nodes from applied state and wait for SSH. It works from any directory using the same `BARN_HOME`, without reading an inventory or creating nodes. It refreshes SSH access; use `up` to retry unfinished guest setup on an already-running VM. An unavailable share fails its node while independent nodes continue.
+Start selected stopped nodes from applied state, wait for SSH, and correct guest clock offsets greater than two seconds unless `--no-wait` is set. It works from any directory using the same `BARN_HOME`, without reading an inventory or creating nodes. It refreshes SSH access; use `up` to retry unfinished guest setup on an already-running VM. An unavailable share fails its node while independent nodes continue.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -119,7 +119,7 @@ barn stop
 barn restart [node...] [flags]
 ```
 
-Stop and start existing nodes using applied state. Inventory edits are not read. Use `reload` to re-read an inventory, or `resize`/`recreate` to apply changed definitions. It waits for SSH unless `--no-wait` is set.
+Stop and start existing nodes using applied state. Inventory edits are not read. Use `reload` to re-read an inventory, or `resize`/`recreate` to apply changed definitions. It waits for SSH and checks guest clocks unless `--no-wait` is set.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -229,7 +229,7 @@ barn recreate -f pigsty.yml meta --yes
 barn status [node...] [flags]
 ```
 
-Inspect recorded node configuration and live QEMU process identity without requiring the inventory directory. `running` reports a verified VM process, not an SSH readiness probe. `--verbose` adds runtime details; `--json` exposes node records, active-operation notes, and failures. A degraded node can produce exit `5` while healthy peers are still listed. The 1.2.0 text output uses compact `SPEC` values such as `2c4g`.
+Inspect recorded node configuration and live QEMU process identity without requiring the inventory directory. `running` reports a verified VM process, not an SSH readiness probe. `--verbose` adds runtime details; `--json` exposes node records, active-operation notes, and failures. A degraded node can produce exit `5` while healthy peers are still listed. Text output uses compact `SPEC` values such as `2c4g`.
 
 Aliases: `st`.
 
@@ -276,7 +276,7 @@ barn purge [flags]
 
 Immediately delete the entire Linux deployment, including root disks, persistent data disks, keys, state, and the default SSH fragment. It takes no node names and reads no inventory. It has no `--yes`, `-y`, or `--force`: use `--ask` when you want to review the scope and confirm with `y/yes` (Enter cancels).
 
-Cached images, host networking, and Mac VMs remain. An absent deployment is an idempotent success; ambiguous retained artifacts still require identity checks. The 1.2.0 `--parallel` flag controls node work during disposal.
+Cached images, host networking, and Mac VMs remain. An absent deployment is an idempotent success; ambiguous retained artifacts still require identity checks. `--parallel` controls node work during disposal.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -291,6 +291,6 @@ barn --json purge
 
 ## Implementation {#implementation}
 
-[command_lifecycle.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_lifecycle.go) · [main.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/main.go)
+[command_lifecycle.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_lifecycle.go) · [main.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/main.go)
 
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes since 1.1.0.
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.

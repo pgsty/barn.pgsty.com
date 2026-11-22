@@ -9,7 +9,7 @@ aliases: [/docs/start/lab/, /docs/start/pigsty/, /docs/features/]
 
 Create an Ubuntu 24.04 VM on your Mac or Linux host, connect over SSH, and scale it into a multi-node fixed-IP lab from a single YAML inventory. For macOS guests on Apple Silicon, see the [macOS VM guide](../macos/).
 
-This walkthrough uses **Barn 1.2.0**, with 1 vCPU and 2 GiB per node by default. Set resource fields explicitly to customize the lab; see [configuration defaults](../../reference/configuration/#vm-variables).
+This walkthrough uses **Barn 1.3.0**, with 1 vCPU and 2 GiB per node by default. Set resource fields explicitly to customize the lab; see [configuration defaults](../../reference/configuration/#vm-variables).
 
 ## Before you start {#install}
 

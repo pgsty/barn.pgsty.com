@@ -8,15 +8,15 @@ icon: fa-solid fa-compact-disc
 Barn resolves Linux guest images from a static catalog and immutable `qcow2` artifacts. Official and HTTP repositories require Ed25519/minisign catalog signatures, while explicitly selected local directory and HTTPS repositories may be unsigned. You can activate newer image catalogs with `barn update` without replacing the `barn` binary; the binary defines the trusted signing public keys and `qcow2` safety rules.
 
 > [!WARNING]
-> `el7` (CentOS Linux 7.9) is an EOL `deprecated` compatibility image. Catalog `2026112101` also marks `el8` (Rocky Linux 8) and `u22` (Ubuntu 22.04 LTS) as `deprecated` as support is phased out. Barn 1.2.0 shows them as `supported` until `barn update` activates the new catalog. Prefer `el9`, `el10`, `d12`, `d13`, `u24`, or `u26` for new labs.
+> `el7` (CentOS Linux 7.9) is an EOL `deprecated` compatibility image. Embedded catalog `2026112101` also marks `el8` (Rocky Linux 8) and `u22` (Ubuntu 22.04 LTS) as `deprecated` as support is phased out. Prefer `el9`, `el10`, `d12`, `d13`, `u24`, or `u26` for new labs.
 
 ## Aliases and pull order {#aliases-and-pull-order}
 
-Barn 1.2.0 embeds image catalog `2026110502`. The official repository now publishes catalog `2026112101`, also embedded on `main`; run `barn update` to activate it. Its nine distribution families select 17 `stable` artifacts, with 29 artifacts in total including retained versions. `el7` is `amd64`-only, and every other family provides both `amd64` and `arm64`. When no image is specified, Barn selects `u24:stable` (Ubuntu 24.04 LTS) on the host's native architecture.
+Barn 1.3.0 embeds signed image catalog `2026112101`, which is also published on both official repositories (Barn 1.2.0 users can activate it via `barn update`). Its nine distribution families select 17 `stable` artifacts, with 29 artifacts in total including retained versions. `el7` is `amd64`-only, and every other family provides both `amd64` and `arm64`. When no image is specified, Barn selects `u24:stable` (Ubuntu 24.04 LTS) on the host's native architecture.
 
-The table below lists the `stable` channel targets in published catalog `2026112101`. See the [2026-11-21 refresh record](/blog/design/image-refresh-20261121/) for upstream versions and acceptance results, and [Platforms and Limits](../../about/status/) for host support details.
+The table below lists the `stable` channel targets in catalog `2026112101`. See the [2026-11-21 refresh record](/blog/design/image-refresh-20261121/) for upstream versions and acceptance results, and [Platforms and Limits](../../about/status/) for host support details.
 
-| Family | Published `stable` | Family aliases (`main`) | Architecture aliases (`main`: `arm64` / `amd64`) |
+| Family | Published `stable` | Family aliases | Architecture aliases (`arm64` / `amd64`) |
 |---|---|---|---|
 | `d12` | `20261117.2665.1` | `debian12`, `bookworm` | `d12a` / `d12x`, `d12i` |
 | `d13` | `20261116.2664.1` | `d`, `debian`, `debian13`, `trixie` | `d13a`, `da` / `d13x`, `d13i`, `dx`, `di` |
@@ -29,7 +29,7 @@ The table below lists the `stable` channel targets in published catalog `2026112
 | `u26` | `20261108.0.1` | `u`, `ubuntu`, `ubuntu26`, `ubuntu2604`, `resolute` | `u26a`, `ua` / `u26x`, `u26i`, `ux`, `ui` |
 {.wide .expand}
 
-On `main` following Barn 1.2.0, unversioned family shorthands point to the newest mainstream family (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`; in released 1.2.0, `rocky` mapped to `el9`, `ubuntu` mapped to `u24`, and single-letter or architecture-suffixed aliases were not yet present). Appending `a` selects `arm64`, and appending `x` or `i` selects `amd64`—accepted everywhere an image reference is read (`image info/pull`, `--image/-I`, and `vm_image`, including `:channel` or `@version`). Conflicting explicit `--arch/-A` or `BARN_ARCH` values (including `native`) fail closed across all commands, while an inventory's default `vm_arch: native` defers to an architecture-suffixed `vm_image`; when `vm_image` is omitted, the catalog default remains `u24`.
+Unversioned family shorthands point to the newest mainstream family (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`; in Barn 1.2.0, `rocky` mapped to `el9` and `ubuntu` mapped to `u24`). Appending `a` selects `arm64`, and appending `x` or `i` selects `amd64`—accepted everywhere an image reference is read (`image info/pull`, `--image/-I`, `BARN_IMAGE`, and `vm_image`, including `:channel` or `@version`). Conflicting explicit `--arch/-A` or `BARN_ARCH` values (including `native`) fail closed across all commands, while an inventory's default `vm_arch: native` defers to an architecture-suffixed `vm_image`; when `vm_image` is omitted, the catalog default remains `u24`.
 
 Distribution notes:
 
@@ -129,7 +129,7 @@ revision: 1
 defaults: { image: u24, channel: stable, arch: native, boot: uefi }
 images:
   u24:
-    aliases: [ubuntu24, noble, ubuntu]
+    aliases: [ubuntu24, noble]
     channels: { stable: "1" }
     versions:
       "1":

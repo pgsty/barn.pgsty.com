@@ -37,15 +37,16 @@ Barn 分别独立管理 Linux 实验环境与 macOS 虚拟机。**`barn purge` �
    barn mac destroy mac1 dev
    ```
 
-2. **移除 SSH 与 `/etc/hosts` 集成**
+2. **移除 SSH、`/etc/hosts` 与定时校时集成**
 
-   整套销毁 Linux 部署时会自动移除默认的 `~/.ssh/barn_config` 集成。若曾安装过自定义名称的 SSH 片段、`/etc/hosts` 主机名条目或 Mac SSH 集成，请依次清理：
+   整套销毁 Linux 部署时会自动移除默认的 `~/.ssh/barn_config` 集成。若曾安装过自定义名称的 SSH 片段、`/etc/hosts` 主机名条目、Mac SSH 集成或可选的客机定时校时任务，请依次清理：
 
    ```bash
    barn ssh-config --remove --name lab
    barn hosts uninstall --json
    barn hosts uninstall --yes
    barn mac ssh-config --remove
+   barn time auto disable
    ```
 
    以上命令仅清理 Barn 写入的受管配置块，不会影响你原有的 `~/.ssh/config` 和 `/etc/hosts` 条目。

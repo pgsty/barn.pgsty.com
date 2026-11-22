@@ -9,7 +9,7 @@ aliases: [/docs/start/lab/, /docs/start/pigsty/, /docs/features/]
 
 在 Mac 或 Linux 宿主上创建一台 Ubuntu 24.04 虚拟机，通过 SSH 登录，再用同一份 YAML 清单扩展为多节点固定 IP 实验环境。如需在 Apple Silicon 上运行 macOS 客机，请阅读 [macOS 虚拟机教程](../macos/)。
 
-本教程使用 **Barn 1.2.0**，默认每节点 1 vCPU、2 GiB；可在清单中显式设置资源，详见[配置默认值](../../reference/configuration/#vm-variables)。
+本教程使用 **Barn 1.3.0**，默认每节点 1 vCPU、2 GiB；可在清单中显式设置资源，详见[配置默认值](../../reference/configuration/#vm-variables)。
 
 ## 开始之前 {#install}
 

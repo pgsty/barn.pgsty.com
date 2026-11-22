@@ -1,6 +1,6 @@
 ---
 title: Build from Source
-description: Build Barn 1.2.0 or the development branch, including the native Mac component, and run the contributor checks.
+description: Build Barn 1.3.0 or the development branch, including the native Mac component, and run the contributor checks.
 weight: 80
 icon: fa-solid fa-hammer
 ---
@@ -9,21 +9,21 @@ Build Barn from source when developing a change or auditing a release tag. For p
 
 ## Check out the source {#check-out-the-source}
 
-Clone tag **v1.2.0** to reproduce the documented release (or omit `--branch v1.2.0` to work on `main`), and record `git log -1 --oneline` and `git status --short` alongside any build report:
+Clone tag **v1.3.0** to reproduce the documented release (or omit `--branch v1.3.0` to work on `main`), and record `git log -1 --oneline` and `git status --short` alongside any build report:
 
 ```bash
-git clone --branch v1.2.0 https://github.com/pgsty/barn.git
+git clone --branch v1.3.0 https://github.com/pgsty/barn.git
 cd barn
 ```
 
-Tag `v1.2.0` reproduces the published release described in the [Barn 1.2.0 release notes](/blog/release/1.2.0/). Leave `BARN_VERSION` unset for a development build.
+Tag `v1.3.0` reproduces the published release described in the [Barn 1.3.0 release notes](/blog/release/1.3.0/). Leave `BARN_VERSION` unset for a development build.
 
 ## Build the CLI {#build-the-cli}
 
-Barn `1.2.0` pins **Go 1.27.4** in `go.mod` and `packaging/toolchain.env`, and requires Git, Make, Bash, and standard C/POSIX build tools (compiling the CLI does not require QEMU or host-network setup):
+Barn `1.3.0` pins **Go 1.27.4** in `go.mod` and `packaging/toolchain.env`, and requires Git, Make, Bash, and standard C/POSIX build tools (compiling the CLI does not require QEMU or host-network setup):
 
 ```bash
-BARN_VERSION=1.2.0 make build
+BARN_VERSION=1.3.0 make build
 export PATH="$PWD/bin:$PATH"
 barn version
 ```
@@ -45,7 +45,7 @@ Before rebuilding a local Mac bundle, stop any running Mac VMs that use it.
 On an Apple Silicon Mac running macOS 27+ with **Xcode 27+** selected for `xcrun` (providing the macOS 27 SDK and Swift compiler), run:
 
 ```bash
-BARN_VERSION=1.2.0 make mac-build
+BARN_VERSION=1.3.0 make mac-build
 export PATH="$PWD/bin/mac:$PATH"
 barn mac doctor
 ```
@@ -73,9 +73,9 @@ Running the full `make check` suite requires Python 3, `jq`, a C compiler (for `
 
 ```bash
 go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
-go install golang.org/x/tools/cmd/deadcode@v0.52.0
+go install golang.org/x/tools/cmd/deadcode@v0.53.0
 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
-go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 ```
 
 Ensure `GOBIN` (or `$(go env GOPATH)/bin`) is on your `PATH`, then run:

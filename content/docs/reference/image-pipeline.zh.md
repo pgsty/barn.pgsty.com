@@ -25,7 +25,7 @@ icon: fa-solid fa-diagram-project
 | `base` | 仅执行账号、sudo、SSH 与 cloud-init 身份归一化 | 无（拒绝传入软件包参数） |
 | `el8` | 基础归一化 + 安装 Python 3、加载 SSH 配置片段、清理旧网络配置、配置 `chronyd` 与恢复 SELinux 标签 | 锁定的 RPM 依赖包集合 |
 | `el9` | 基础归一化 + 清理旧网络配置与恢复 SELinux 标签 | 无（拒绝传入软件包参数） |
-| `el10` | 基础归一化 + 安装与 `kernel-core` 匹配的签名 `kernel-modules` 和 `kernel-modules-extra`、校验 Docker 所需的 bridge/iptables/overlay 模块并恢复 SELinux 标签（1.2.0 之后的 `main`） | 锁定的 RPM 依赖包集合 |
+| `el10` | 基础归一化 + 安装与 `kernel-core` 匹配的签名 `kernel-modules` 和 `kernel-modules-extra`、校验 Docker 所需的 bridge/iptables/overlay 模块并恢复 SELinux 标签 | 锁定的 RPM 依赖包集合 |
 | `d12`、`d13` | 基础归一化 + 离线安装 XFS 用户态工具并生成 `en_US.UTF-8` / `C.UTF-8` 区域设置 | 锁定的 DEB 依赖包集合 |
 {.wide .expand}
 
@@ -33,7 +33,7 @@ icon: fa-solid fa-diagram-project
 
 ## 官方候选镜像矩阵 {#official-candidate-matrix}
 
-在 Barn 1.2.0 之后的 `main` 分支上，`packaging/image-pipeline/build-official.py` 封装了十个官方离线归一化目标——Debian 12/13（`d12`、`d13`）与 Rocky Linux 8/9/10（`el8`、`el9`、`el10`）各自的 `amd64` 与 `arm64` 变体，所有上游 `qcow2` URL、RPM/DEB 依赖包、发布版本号、SHA-256 摘要与 `SOURCE_DATE_EPOCH` 均锁定在 `official-v1.json` 中（目录中的 Ubuntu 制品由 `pipeline.py` 直接按同一配方构建；Ubuntu 云镜像自带 `xfsprogs`，无需离线依赖包锁定）。
+`packaging/image-pipeline/build-official.py` 封装了十个官方离线归一化目标——Debian 12/13（`d12`、`d13`）与 Rocky Linux 8/9/10（`el8`、`el9`、`el10`）各自的 `amd64` 与 `arm64` 变体，所有上游 `qcow2` URL、RPM/DEB 依赖包、发布版本号、SHA-256 摘要与 `SOURCE_DATE_EPOCH` 均锁定在 `official-v1.json` 中（目录中的 Ubuntu 制品由 `pipeline.py` 直接按同一配方构建；Ubuntu 云镜像自带 `xfsprogs`，无需离线依赖包锁定）。
 
 目录 `2026112101` 的输入已更新为 Debian 构建 `20261117-2665` / `20261116-2664` 与 Rocky Linux 9.9 / 10.3。Rocky 10 两种架构的内核软件包均锁定为 `6.12.0-264.16.1.el10_3`；真机验收与发布结果见[更新记录](/zh/blog/design/image-refresh-20261121/)。
 

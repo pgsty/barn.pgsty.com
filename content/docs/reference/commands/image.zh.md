@@ -7,7 +7,7 @@ date: 2026-11-11
 
 更新签名目录、查看和下载镜像、导入本地文件以及清理缓存。
 
-本参考对应 **Barn 1.2.0**；选项表区分 **1.1.0 已有选项** 与 **1.2.0 新增选项**，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+本参考对应 **Barn 1.3.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
 
 官方仓库和 HTTP 源必须提供受信任的分离签名。显式选择的自定义 HTTPS 仓库或本地目录可以不签名，但来源必须恰好是该仓库的 `catalog.json`；只要提供了签名，就必须验签成功。详见[目录信任规则](../../images/#trust-and-verification)。
 
@@ -58,7 +58,7 @@ barn image list --repo /srv/barn
 barn image info [image[:channel]|image@version-prefix] [flags]
 ```
 
-查看单个镜像的元数据与已验证缓存状态，省略镜像参数时使用目录默认值。可传家族名 `u24`、通道 `u24:stable` 或数字版本前缀 `el9@9`，架构默认原生。`--architecture/-a` 是 `--arch/-A` 的兼容写法，不下载镜像制品。别名与精确内置版本见 [Linux 镜像](../../images/)。
+查看单个镜像的元数据与已验证缓存状态，省略镜像参数时使用目录默认值。可传家族名 `u24`、家族短别名（`e`/`el`/`rocky` → `el10`，`u`/`ubuntu` → `u26`，`d`/`debian` → `d13`）、架构后缀别名（`el10a`、`u24x`、`d13i`）、通道 `u24:stable` 或数字版本前缀 `el9@9`，架构默认原生；将架构后缀别名与显式 `--arch/-A`（包括 `native`）混用会以退出码 `2` 报错。`--architecture/-a` 是 `--arch/-A` 的兼容写法，不下载镜像制品。别名与精确内置版本见 [Linux 镜像](../../images/)。
 
 别名：`in`。
 
@@ -70,6 +70,7 @@ barn image info [image[:channel]|image@version-prefix] [flags]
 
 ```bash
 barn image info
+barn image info el10a
 barn image info u24 -A arm64
 barn --json image info el9@9
 ```
@@ -80,7 +81,7 @@ barn --json image info el9@9
 barn image pull [image[:channel]|image@version-prefix] [flags]
 ```
 
-下载所选制品，核验 SHA-256、字节大小、qcow2 结构和虚拟容量后激活缓存。省略镜像和架构时使用目录默认镜像与宿主原生架构，已有有效缓存可以复用。目录中的 upstream URL 记录来源，不作为下载失败时的备用地址。仍支持兼容写法 `--architecture/-a`；下载异架构镜像不会安装对应 QEMU 模拟器。
+下载所选制品，核验 SHA-256、字节大小、qcow2 结构和虚拟容量后激活缓存。省略镜像和架构时使用目录默认镜像与宿主原生架构，同样支持 `el10a`、`u24x` 等家族短别名与架构后缀别名（不能与显式 `--arch/-A` 混用，包括 `native`）。已有有效缓存可以复用。目录中的 upstream URL 记录来源，不作为下载失败时的备用地址。仍支持兼容写法 `--architecture/-a`；下载异架构镜像不会安装对应 QEMU 模拟器。
 
 别名：`p`。
 
@@ -192,6 +193,6 @@ barn image prune --repo /srv/barn --yes
 
 ## 实现依据 {#implementation}
 
-[command_image.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_image.go) · [images.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/images.go)
+[command_image.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_image.go) · [images.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/images.go)
 
-发布源码与相对 1.1.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。
+发布源码与 1.1.0–1.3.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

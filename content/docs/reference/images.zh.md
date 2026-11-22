@@ -8,15 +8,15 @@ icon: fa-solid fa-compact-disc
 Barn 通过静态镜像目录与不可变 `qcow2` 产物解析 Linux 客机镜像。官方仓库与 HTTP 仓库必须提供 Ed25519/minisign 目录签名，用户显式指定的本地目录仓库与 HTTPS 仓库则允许不签名。日常可通过 `barn update` 激活新版镜像目录而无需升级 `barn` 二进制；受信任的签名公钥与 `qcow2` 安全检查规则则由二进制本身固定。
 
 > [!WARNING]
-> `el7`（CentOS Linux 7.9）属于已停服的 `deprecated` 兼容镜像。目录 `2026112101` 也将 `el8`（Rocky Linux 8）与 `u22`（Ubuntu 22.04 LTS）标记为 `deprecated`，逐步淘汰支持。Barn 1.2.0 在执行 `barn update` 激活新目录之前仍显示 `supported`。新建实验环境建议优先选择 `el9`、`el10`、`d12`、`d13`、`u24` 或 `u26`。
+> `el7`（CentOS Linux 7.9）属于已停服的 `deprecated` 兼容镜像。内置目录 `2026112101` 也将 `el8`（Rocky Linux 8）与 `u22`（Ubuntu 22.04 LTS）标记为 `deprecated`，逐步淘汰支持。新建实验环境建议优先选择 `el9`、`el10`、`d12`、`d13`、`u24` 或 `u26`。
 
 ## 别名与拉取顺序 {#aliases-and-pull-order}
 
-Barn 1.2.0 内置镜像目录 `2026110502`。官方仓库现已发布目录 `2026112101`，`main` 的内置目录也已同步；执行 `barn update` 即可激活。新目录涵盖九个发行版系列，`stable` 通道选择 17 个产物，连同保留的历史版本共有 29 个产物。`el7` 仅提供 `amd64`，其余系列均同时提供 `amd64` 与 `arm64`。缺省请求为宿主原生架构的 `u24:stable`（Ubuntu 24.04 LTS）。
+Barn 1.3.0 内置签名镜像目录 `2026112101`，两个官方仓库均已发布同版本目录（Barn 1.2.0 用户也可通过 `barn update` 激活）。目录涵盖九个发行版系列，`stable` 通道选择 17 个产物，连同保留的历史版本共有 29 个产物。`el7` 仅提供 `amd64`，其余系列均同时提供 `amd64` 与 `arm64`。缺省请求为宿主原生架构的 `u24:stable`（Ubuntu 24.04 LTS）。
 
-下表列出已发布目录 `2026112101` 中各系列的 `stable` 版本。上游版本与验收结果见 [2026-11-21 更新记录](/zh/blog/design/image-refresh-20261121/)，宿主平台兼容性详见[平台与限制](../../about/status/)。
+下表列出目录 `2026112101` 中各系列的 `stable` 版本。上游版本与验收结果见 [2026-11-21 更新记录](/zh/blog/design/image-refresh-20261121/)，宿主平台兼容性详见[平台与限制](../../about/status/)。
 
-| 镜像系列 | 已发布 `stable` | 系列别名（`main`） | 架构别名（`main`：`arm64` / `amd64`） |
+| 镜像系列 | 已发布 `stable` | 系列别名 | 架构别名（`arm64` / `amd64`） |
 |---|---|---|---|
 | `d12` | `20261117.2665.1` | `debian12`、`bookworm` | `d12a` / `d12x`、`d12i` |
 | `d13` | `20261116.2664.1` | `d`、`debian`、`debian13`、`trixie` | `d13a`、`da` / `d13x`、`d13i`、`dx`、`di` |
@@ -29,7 +29,7 @@ Barn 1.2.0 内置镜像目录 `2026110502`。官方仓库现已发布目录 `202
 | `u26` | `20261108.0.1` | `u`、`ubuntu`、`ubuntu26`、`ubuntu2604`、`resolute` | `u26a`、`ua` / `u26x`、`u26i`、`ux`、`ui` |
 {.wide .expand}
 
-在 Barn 1.2.0 之后的 `main` 分支中，不带版本号的家族别名统一指向最新主流家族（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`；已发布的 1.2.0 中 `rocky` 指向 `el9`、`ubuntu` 指向 `u24`，且尚无单字母及架构后缀别名）。后缀 `a` 固定选择 `arm64`，后缀 `x` 或 `i` 固定选择 `amd64`，在 `image info/pull`、`--image/-I` 与 `vm_image`（含 `:channel` 或 `@version`）中均生效；显式 `--arch/-A` 或 `BARN_ARCH`（含 `native`）与后缀冲突时在所有命令中统一报错，YAML 清单默认的 `vm_arch: native` 则让位于架构后缀别名，省略镜像时默认仍保持 `u24`。
+不带版本号的家族别名统一指向最新主流家族（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`；在 Barn 1.2.0 中 `rocky` 指向 `el9`、`ubuntu` 指向 `u24`）。后缀 `a` 固定选择 `arm64`，后缀 `x` 或 `i` 固定选择 `amd64`，在 `image info/pull`、`--image/-I`、`BARN_IMAGE` 与 `vm_image`（含 `:channel` 或 `@version`）中均生效；显式 `--arch/-A` 或 `BARN_ARCH`（含 `native`）与后缀冲突时在所有命令中统一报错，YAML 清单默认的 `vm_arch: native` 则让位于架构后缀别名，省略镜像时默认仍保持 `u24`。
 
 发行版说明：
 
@@ -129,7 +129,7 @@ revision: 1
 defaults: { image: u24, channel: stable, arch: native, boot: uefi }
 images:
   u24:
-    aliases: [ubuntu24, noble, ubuntu]
+    aliases: [ubuntu24, noble]
     channels: { stable: "1" }
     versions:
       "1":

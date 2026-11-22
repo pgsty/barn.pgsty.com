@@ -6,7 +6,7 @@ icon: fa-solid fa-terminal
 aliases: [/docs/reference/json-api/]
 ---
 
-本页说明 Barn 1.2.0 的全局展示、Linux 生命周期语义、结构化输出与退出码；各命令的语法、选项、默认值与示例见[命令参考](../commands/)。原生 Mac 运行时契约见 [Mac 参考](../mac/)。
+本页说明 Barn 1.3.0 的全局展示、Linux 生命周期语义、结构化输出与退出码；各命令的语法、选项、默认值与示例见[命令参考](../commands/)。原生 Mac 运行时契约见 [Mac 参考](../mac/)。
 
 ```text
 barn [--json|--yaml] [-v|--verbose] <command> [flags] [node...]
@@ -28,7 +28,7 @@ barn image pull --help
 |---|---|
 | 环境准备 | `setup`、`init`、`validate`、`doctor` |
 | 生命周期 | `plan`、`up`、`start`、`stop`、`restart`、`reload`、`resize`、`recreate`、`status`、`destroy`、`purge` |
-| 节点访问 | `ssh`、`exec`、`logs`、`provision`、`ssh-config`、`hosts install/uninstall` |
+| 节点访问 | `ssh`、`exec`、`logs`、`provision`、`ssh-config`、`hosts install/uninstall`、`time status/sync/auto` |
 | 镜像管理 | `update`、`image list/info/pull/import/sync/prune/reset`、`repo scan/build/verify` |
 | 宿主网络 | `network status/install/uninstall` |
 | macOS 客机 | `mac …` — 见 [Mac 命令](../mac/) |
@@ -49,7 +49,7 @@ barn image pull --help
 | `exec` / `logs` | `ex` / `l` | `version` | `ver` |
 {.wide .expand}
 
-`up`、`ssh`、`init`、`start`、`stop`、`restart`、`reload`、`resize`、`provision`、`hosts`、`purge`、`update`、`repo`、`mac` 与 `completion` 不设顶层短别名（`rm` 也不是 `purge` 的别名）。在子命令命名空间内，`hosts` 与 `network` 的 `install`/`uninstall` 可简写为 `i`/`u`，`network status` 可简写为 `st`；`image` 下支持 `list=ls`、`info=in`、`pull=p`、`prune=pr`、`sync=sy` 与 `import=i`。
+`up`、`ssh`、`init`、`start`、`stop`、`restart`、`reload`、`resize`、`provision`、`hosts`、`time`、`purge`、`update`、`repo`、`mac` 与 `completion` 不设顶层短别名（`rm` 也不是 `purge` 的别名）。在子命令命名空间内，`hosts` 与 `network` 的 `install`/`uninstall` 可简写为 `i`/`u`，`network status` 可简写为 `st`；`image` 下支持 `list=ls`、`info=in`、`pull=p`、`prune=pr`、`sync=sy` 与 `import=i`。
 
 Barn 在每个 `BARN_HOME`（默认 `~/.barn`，详见[配置发现规则](../configuration/#discovery)）中管理唯一一套部署，只要 `BARN_HOME` 指向同一位置，操作已应用状态的命令就可在任意工作目录下执行；跨工作目录使用时请设置绝对 `BARN_HOME`。各条命令按如下规则确定期望配置来源（`-f` 是命令级参数而非全局参数）：
 
@@ -99,7 +99,7 @@ Barn 在每个 `BARN_HOME`（默认 `~/.barn`，详见[配置发现规则](../co
 | `plan` | `--file/-f`、`--repo/-r`、`--image/-I`、`--arch/-A` |
 | `up`、`reload` | `--file/-f`、`--repo/-r`、`--image/-I`、`--arch/-A`、`--mirror`、`--no-wait/-n`、`--rollback` |
 | `recreate` | `--file/-f`、`--repo/-r`、`--image/-I`、`--arch/-A`、`--mirror`、`--yes`/`--force`、`--no-wait/-n` |
-| `resize` | `--file/-f`、`--image/-I`、`--arch/-A`（仍只应用 CPU/内存变更） |
+| `resize` | `--file/-f`、`--image/-I`、`--arch/-A`、`--cpu/-C`、`--mem/-M`、`--scale/-S`、`--disk/-D`（应用 CPU/内存变更与根盘原地扩容） |
 | `start`、`restart` | `--no-wait/-n` |
 | `stop`、`status` | 仅接受节点选择器与全局展示参数 |
 | `destroy` | `--yes`/`--force`、`--delete-persistent`、`--purge`（后两者仅限整套部署） |
@@ -117,22 +117,24 @@ Barn 在每个 `BARN_HOME`（默认 `~/.barn`，详见[配置发现规则](../co
 | `repo scan/build/verify` | 必填一个仓库目录路径，支持相对路径、`~/` 与目录符号链接 |
 | `network install` | `--cidr/-c`（默认 `10.10.10.0/24`）、`--mode/-m`（默认 `host`）、`--yes/-y`；macOS 专用 `--archive/-a`、`--interface-id/-i` |
 | `network status` | 可选 `--cidr/-c` |
-| `network uninstall`、`hosts install/uninstall` | `--yes/-y` |
-| `hosts install`（1.2.0） | `--file/-f`：发布清单中的节点与 `vm_hosts`，不要求已创建 VM |
+| `network uninstall`、`hosts uninstall` | `--yes/-y` |
+| `hosts install` | `--yes/-y`、`--file/-f`：发布清单中的节点与 `vm_hosts`，不要求已创建 VM |
+| `time status`、`time sync` | 可选节点选择器、`--timeout`（`1s`–`10m`，默认 `1m`） |
+| `time auto enable/disable/status` | 仅全局展示参数 |
 {.wide .expand}
 
 参数使用说明：
 
 - `setup --dry-run` 与 `setup --yes` 互斥。`--cidr` 仅调整新生成模板的网段，不会改写显式指定的 `-f` 清单。若要在 `validate` 时对照中国镜像源校验，请传入 `--repo https://repo.pigsty.cc/barn`。
-- `init` 与生成模板的 `setup` 将 `-I`、`-A` 写入 `all.vars.vm_image`、`all.vars.vm_arch`；`setup` 遇到已有清单时拒绝这两个生成参数。`up`、`plan`、`reload`、`recreate`、`resize` 与 `validate` 则在内存中覆盖本次期望配置，不改写清单。镜像覆盖作用于所选节点，架构覆盖作用于整套部署；详见[覆盖优先级与默认值](../configuration/#image-and-architecture)。
+- `init` 与生成模板的 `setup` 将 `-I`、`-A` 写入 `all.vars.vm_image`、`all.vars.vm_arch`；`setup` 遇到已有清单时拒绝这两个生成参数。`up`、`plan`、`reload`、`recreate`、`resize` 与 `validate` 则在内存中覆盖本次期望配置，不改写清单。镜像覆盖作用于所选节点，架构覆盖作用于整套部署（带架构后缀的镜像别名如 `el10a` 或 `u24x` 同样设定部署架构，不能与显式 `-A`/`--arch` 同时使用）；详见[覆盖优先级与默认值](../configuration/#image-and-architecture)。
 - 独立的 `image info/pull/import` 默认取宿主架构，不读取清单的 `vm_arch`；用 `-A` 显式选择。`image import -A` 必须与 `--name` 同用；qcow2 元数据不能识别客机 CPU，所填架构须与实际镜像一致。
 - `network` 与 `hosts` 的 `install`/`uninstall` 会先展示变更计划并在终端请求确认（安装默认同意，卸载默认拒绝）。未传 `--yes` 时，如果标准输入不是终端或输出为 `--json`/`--yaml`，命令只输出计划并退出 `0`；请检查结构化报告中的 `applied`，或传入 `--yes` 执行计划。macOS 首次配置宿主网络请使用 `barn setup`。有节点运行时 `network uninstall` 会拒绝卸载网络；停止或销毁虚拟机不会卸载宿主网络。在 Linux 上，若宿主还有其他网络链路，或无法确认 networkd 仅供 Barn 使用，`network uninstall` 会保留全局 networkd 单元状态；计划中报告 `preserve_networkd`，执行报告在 `checks.networkd` 中说明原因。
 - 涉及安全确认与仓库选择的开关（`--ask`、`--mirror`、`--force`、`--rollback`、`--remove`、`--allow-downgrade`、`--sudo`、`--delete-persistent`、`--purge`）只提供长参数。在 Linux 命令中，`-f` 表示 `--file`（`barn logs -f` 例外，表示 `--follow`），`-n` 表示 `--no-wait`（而 `barn mac logs -n` 表示日志行数），`-d` 表示 `--dry-run`。
 - `barn purge` 默认立即执行整套清理，删除所有节点、持久盘、密钥、部署状态与默认 SSH 配置片段，保留镜像缓存与宿主网络。只有传入 `--ask` 时才先展示节点列表与清理范围：输入 `y`/`yes` 确认，`n`/`no`、空行或 EOF 取消并返回 `130`；不接受 `--yes`、`-y` 或 `--force`。当环境中尚无部署时，默认 `barn purge` 与整体 `barn destroy` 均直接返回成功（`purge` 还会清理归属元数据完整的残留持久盘）。无法确认残留目录归属时仍会拒绝删除。若部署状态文件已缺失，执行 `destroy --force --delete-persistent` 或 `destroy --force --purge` 会报错并提示改用 `barn purge`。
 
-### 1.2.0 规格参数与 SPEC 显示 {#vm-specification-flags}
+### 规格参数与 SPEC 显示 {#vm-specification-flags}
 
-Barn 1.2.0 新增 `--cpu/-C`、`--mem/-M`、`--scale/-S`、`--disk/-D`，与 `--image/-I`、`--arch/-A` 共用规格输入规则，支持范围如下：
+自 Barn 1.2.0 起，`--cpu/-C`、`--mem/-M`、`--scale/-S`、`--disk/-D` 与 `--image/-I`、`--arch/-A` 共用规格输入规则，支持范围如下：
 
 | 命令 | 新增支持 |
 |---|---|
@@ -148,7 +150,7 @@ Barn 1.2.0 新增 `--cpu/-C`、`--mem/-M`、`--scale/-S`、`--disk/-D`，与 `--
 
 `status` 和完成结果显示已应用规格；`plan/validate/setup` 显示期望规格。计划中的资源变化显示为 `2c4g → 4c8g`，根盘在 `ROOT` 列单独显示。`init` 摘要、生命周期动态进度及普通终端的完成结果也显示 `SPEC`。scale 不为 1 时展示基数、倍数、结果及来源；`--verbose` 也显示倍数为 1 的计算说明。JSON 保留数值 CPU 和字节容量，并在 `resources` 中提供基数、倍数、有效结果与来源，不要求脚本解析缩写。
 
-### 1.2.0 根盘原地扩容 {#root-disk-growth}
+### 根盘原地扩容 {#root-disk-growth}
 
 ```bash
 barn resize -D 128GiB meta
@@ -159,11 +161,11 @@ BARN_DISK=128GiB barn resize meta
 
 Barn 持久化恢复阶段，核对镜像容量、客机磁盘、分区及文件系统后才完成操作。失败时 `status` 显示 `root-resize` 提示；修复报告的问题后，按提示重复相同 `resize -D` 目标。根盘已扩展但客机未完成时不会自动缩回。若清单仍保留旧容量，继续运行原清单会报告差异；需要长期保留新容量时更新 `vm_disk`。实现与测量见 [根盘扩容验收](/zh/blog/design/root-disk-growth/)。
 
-### 1.2.0 的生命周期并发 {#lifecycle-concurrency}
+### 生命周期并发 {#lifecycle-concurrency}
 
-Barn 1.2.0 将 Linux 虚拟机生命周期默认并发设为 `max(1, 逻辑 CPU 数 - 2)`，CPU 数取 Barn 进程检测到的可用逻辑 CPU 数，各阶段实际并发不超过该阶段所选节点数。已发布的 Barn 1.1.0 最多使用四个工作线程，生命周期命令尚不支持 `--parallel`。
+自 Barn 1.2.0 起，Linux 虚拟机生命周期默认并发设为 `max(1, 逻辑 CPU 数 - 2)`，CPU 数取 Barn 进程检测到的可用逻辑 CPU 数，各阶段实际并发不超过该阶段所选节点数。Barn 1.1.0 最多使用四个工作线程，生命周期命令尚不支持 `--parallel`。
 
-1.2.0 的 `up`、`start`、`stop`、`restart`、`reload`、`recreate`、`destroy` 与 `purge` 接受零或正整数参数 `--parallel/-p`。省略参数时采用 CPU 默认策略，显式传入 `--parallel 0` 则让所选节点全部并行；正数指定并发上限，`--parallel 1` 可将节点操作设为串行。该参数覆盖命令涉及的磁盘准备、启动与停机阶段并发，状态提交与文件删除沿用原有顺序。超过 16 的值也会生效，超过节点数则不会多建工作线程。该选项仅作用于本次命令，失败后建议的重试命令会保留显式传入的值，包括零。
+`up`、`start`、`stop`、`restart`、`reload`、`recreate`、`destroy` 与 `purge` 接受零或正整数参数 `--parallel/-p`。省略参数时采用 CPU 默认策略，显式传入 `--parallel 0` 则让所选节点全部并行；正数指定并发上限，`--parallel 1` 可将节点操作设为串行。该参数覆盖命令涉及的磁盘准备、启动与停机阶段并发，状态提交与文件删除沿用原有顺序。超过 16 的值也会生效，超过节点数则不会多建工作线程。该选项仅作用于本次命令，失败后建议的重试命令会保留显式传入的值，包括零。
 
 ```bash
 barn up -p 0
@@ -174,7 +176,7 @@ barn restart meta node-1 -p 2
 
 启动工作线程在客机启动、等待 SSH 与就绪检查完成期间一直占用并发名额。传入 `--no-wait` 后，QEMU 启动且进程身份核验通过即可释放名额。磁盘准备阶段全部结束后才进入启动阶段。`provision --parallel` 保持独立的默认值 `1`；原生 macOS 客机的运行数量限制见 [Mac 命令](../mac/)。
 
-实现与回归测试：[`concurrency.go`](https://github.com/pgsty/barn/blob/v1.2.0/internal/private/concurrency.go)、[`concurrency_test.go`](https://github.com/pgsty/barn/blob/v1.2.0/internal/private/concurrency_test.go) 与 [`lifecycle_parallel_test.go`](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/lifecycle_parallel_test.go)。
+实现与回归测试：[`concurrency.go`](https://github.com/pgsty/barn/blob/v1.3.0/internal/private/concurrency.go)、[`concurrency_test.go`](https://github.com/pgsty/barn/blob/v1.3.0/internal/private/concurrency_test.go) 与 [`lifecycle_parallel_test.go`](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/lifecycle_parallel_test.go)。
 
 2026-11-10 真机验收在具有 18 个逻辑 CPU 的 macOS/arm64 宿主上，通过临时 `BARN_HOME` 管理六台 Debian 13 客机：自动默认值为 16，实际启动并发峰值为六；显式设为 1 时，启动与停止均为串行；显式设为 32 时，重启并发峰值为六。全部客机通过就绪检查，测试部署已在结束后销毁。
 
@@ -224,9 +226,9 @@ barn restart meta node-1 -p 2
 
 ### 就绪 {#readiness}
 
-管理 SSH 连通后，Barn 即判定 Linux 客机已就绪。非致命的客机初始化问题会记录在 `nodes[].warnings` 中，已自动完成的恢复动作（例如重置损坏的数据盘）会记录在 `nodes[].repairs` 中，命令退出码仍为 `0`。再次运行 `barn up` 可以在不重启 QEMU 进程的情况下，对运行中的节点重试未完成的初始化步骤。
+管理 SSH 连通后，Barn 即判定 Linux 客机已就绪。在 `up`、`start`、`restart`、`reload` 与 `recreate` 的启动就绪阶段，Barn 还会对比宿主与客机时钟，自动校准偏差超过 2 秒的节点（若校准失败仅记入非致命 `time_sync` 告警）。非致命的客机初始化问题会记录在 `nodes[].warnings` 中，已自动完成的恢复动作（例如重置损坏的数据盘）会记录在 `nodes[].repairs` 中，命令退出码仍为 `0`。再次运行 `barn up` 可以在不重启 QEMU 进程的情况下，对运行中的节点重试未完成的初始化步骤。
 
-传入 `--no-wait` 时，命令在 QEMU 进程启动后立即返回，把客机就绪检查、数据盘恢复与 SSH/`/etc/hosts` 刷新留给下一次 `barn up`。
+传入 `--no-wait` 时，命令在 QEMU 进程启动后立即返回，把客机就绪检查、时钟校准、数据盘恢复与 SSH/`/etc/hosts` 刷新留给下一次 `barn up`。
 
 哪些数据盘问题会被自动修复（记入 `repairs`）、哪些只报告（记入 `warnings`），见[数据盘](../configuration/#data-disks)。已有客机会在下一次 `barn up` 的就绪检查中获得当前的恢复脚本。
 
@@ -254,7 +256,7 @@ barn restart meta node-1 -p 2
 | 环境变量 | 用途 |
 |---|---|
 | `BARN_HOME` | 私有状态目录（默认 `~/.barn`），接受相对路径、`~/` 与目录符号链接，但不能是 `/` 或用户主目录；跨工作目录使用时建议设置绝对路径 |
-| `BARN_IMAGE/BARN_ARCH/BARN_CPU/BARN_MEM/BARN_SCALE/BARN_DISK` | 1.2.0 VM 规格覆盖，CLI 优先；仅在接收该字段的命令中读取，详见[规格覆盖](../configuration/#specification-overrides) |
+| `BARN_IMAGE/BARN_ARCH/BARN_CPU/BARN_MEM/BARN_SCALE/BARN_DISK` | VM 规格覆盖，CLI 优先；仅在接收该字段的命令中读取，详见[规格覆盖](../configuration/#specification-overrides) |
 | `BARN_REPO` | 默认镜像仓库 URL 或路径；可被命令行的 `--mirror` 与 `--repo` 依次覆盖 |
 | `BARN_OUTPUT` | 默认输出格式（`text`、`json` 或 `yaml`）；命令行展示参数优先 |
 | `BARN_VERBOSE` | 诊断输出布尔开关默认值；命令行 `-v`/`--verbose` 优先 |

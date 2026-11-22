@@ -6,7 +6,7 @@ icon: fa-solid fa-file-code
 aliases: [/docs/concepts/project-model/]
 ---
 
-This reference covers **Barn 1.2.0**. Linux defaults are 1 vCPU and 2 GiB. To preserve the 1.1.0 defaults on upgrade, explicitly set `vm_cpu: 2` and `vm_mem: 4GiB`. See the [version baseline](../commands/#versions) and check the installed build with `barn version` and `--help`.
+This reference covers **Barn 1.3.0**. Linux defaults are 1 vCPU and 2 GiB (since 1.2.0; set `vm_cpu: 2` and `vm_mem: 4GiB` explicitly to preserve 1.1.0 defaults). See the [version baseline](../commands/#versions) and check the installed build with `barn version` and `--help`.
 
 ## Discovery {#discovery}
 
@@ -83,18 +83,18 @@ An empty host mapping (`10.10.10.10: {}`) is enough to define a complete VM with
 
 Bare integers specify MiB for `vm_mem` and GiB for disks. Size strings accept positive integers with case-insensitive units, including `8G`, `512m`, `4gib`, and `64GB`. `K/M/G/T` and `KiB/MiB/GiB/TiB` use binary powers; `KB/MB/GB/TB` use decimal powers. Fractions such as `1.5GiB` and unitless strings such as `"8192"` are invalid. `up` checks that the root disk is at least as large as the base image's virtual size.
 
-When `vm_image` is omitted, Barn defaults to `u24` (Ubuntu 24.04) from the binary's embedded catalog regardless of any default declared in a custom repository. Built-in aliases such as `ubuntu` → `u24` are normalized against the embedded catalog during inventory parsing, so custom repositories should use their canonical family names in `vm_image` rather than reassigning built-in aliases.
+When `vm_image` is omitted, Barn defaults to `u24` (Ubuntu 24.04) from the binary's embedded catalog regardless of any default declared in a custom repository. Built-in aliases such as `ubuntu` → `u26`, `rocky` → `el10`, and `debian` → `d13` are normalized against the built-in alias table during inventory parsing, so custom repositories should use their canonical family names in `vm_image` rather than reassigning built-in aliases.
 
 Use `vm_version` when you want to keep the image family and version prefix in separate fields:
 
 ```yaml {title="barn.yml"}
 vm_image: el9
-vm_version: "9.8"
+vm_version: "9.9"
 ```
 
-If an exact version match exists in the catalog, Barn selects it; otherwise it matches dot-separated numeric prefixes and picks the highest version (`9.8` selects the latest `9.8.*` build, `9` selects the latest `9.x` release, and `9.10` sorts after `9.9`). Use `vm_version` only with a bare family name in `vm_image` (without `:channel` or `@version`).
+If an exact version match exists in the catalog, Barn selects it; otherwise it matches dot-separated numeric prefixes and picks the highest version (`9.9` selects the latest `9.9.*` build, `9` selects the latest `9.x` release, and `9.10` sorts after `9.9`). Use `vm_version` only with a bare family name in `vm_image` (without `:channel` or `@version`).
 
-## Resource scaling in 1.2.0 {#resource-scaling}
+## Resource scaling {#resource-scaling}
 
 Resolve `vm_cpu`, `vm_mem`, and `vm_scale` independently: host variables override the deepest group, which overrides parent groups and `all.vars`. Missing values default to 1 vCPU, 2048 MiB, and a scale of 1. Multiply once after inheritance:
 
@@ -115,11 +115,9 @@ A host's `vm_scale: 1` replaces a group's `vm_scale: 3`; group and host scales d
 
 Inspect `barn plan -f pigsty.yml`, then apply CPU/memory changes with `barn resize -f pigsty.yml`. Existing deployments that omit these fields will show a resource decrease when their inventory is read by the new build. Add `vm_cpu: 2` and `vm_mem: 4096` before upgrading to preserve the previous defaults. Commands using applied state without an inventory keep the recorded resources.
 
-## Local service names in 1.2.0 {#local-hosts}
+## Local service names {#local-hosts}
 
-Inventory-based hosts publication is available in Barn 1.2.0.
-
-Declare finite service mappings in `all.vars.vm_hosts`. Barn combines them with node names and `vm_alias` when publishing from an explicit inventory:
+Declare finite service mappings in `all.vars.vm_hosts` (available since Barn 1.2.0). Barn combines them with node names and `vm_alias` when publishing from an explicit inventory:
 
 ```yaml {title="pigsty.yml"}
 all:
@@ -145,7 +143,7 @@ Pigsty's development `bin/sandbox-dns` extracts its portal, node, PostgreSQL, VI
 
 ## Specification overrides {#specification-overrides}
 
-Barn 1.2.0 accepts unified CLI and environment inputs for six specification fields. Version 1.1.0 supports the image/architecture flags but not the four resource flags or these environment variables.
+Barn accepts unified CLI and environment inputs for six specification fields (added in 1.2.0; version 1.1.0 supports only the image and architecture flags without environment overrides).
 
 | Inventory field | CLI | Environment variable | Default |
 |---|---|---|---|
@@ -186,7 +184,7 @@ Guests default to the host architecture: `arm64` on Apple Silicon and `amd64` on
 
 `vm_arch` applies to the entire deployment; define it once under `all.vars`. Every managed node must resolve to the same architecture. Node variables and selectors cannot create a deployment with mixed architectures.
 
-`--image/-I` overrides `BARN_IMAGE` and the selected nodes' `vm_image`/`vm_version` without changing architecture when a bare family name is used. On `main` following Barn 1.2.0, architecture-suffixed image aliases (`a` for `arm64`, `x`/`i` for `amd64`, such as `el10a`, `u24x`, `d12i`, `ea`, `ua`, `da`) in `--image/-I`, `BARN_IMAGE`, or `vm_image` also infer the deployment architecture. Across all commands (including `image info/pull`), an explicit `--arch/-A` or `BARN_ARCH` value—including `native`—conflicts with an architecture-suffixed alias and fails validation; in YAML inventories, the generated default `vm_arch: native` defers to an architecture-suffixed `vm_image`, while a concrete `vm_arch` (`amd64` or `arm64`) or mixed-architecture nodes fail validation. Without the flag, a nonempty `BARN_IMAGE` overrides the inventory image. The catalog must provide the requested architecture variant; a missing variant is an error and never selects another architecture automatically.
+`--image/-I` overrides `BARN_IMAGE` and the selected nodes' `vm_image`/`vm_version` without changing architecture when a bare family name is used. Architecture-suffixed image aliases (`a` for `arm64`, `x`/`i` for `amd64`, such as `el10a`, `u24x`, `d12i`, `ea`, `ua`, `da`) in `--image/-I`, `BARN_IMAGE`, or `vm_image` also infer the deployment architecture. Across all commands (including `image info/pull`), an explicit `--arch/-A` or `BARN_ARCH` value—including `native`—conflicts with an architecture-suffixed alias and fails validation; in YAML inventories, the generated default `vm_arch: native` defers to an architecture-suffixed `vm_image`, while a concrete `vm_arch` (`amd64` or `arm64`) or mixed-architecture nodes fail validation. Without the flag, a nonempty `BARN_IMAGE` overrides the inventory image. The catalog must provide the requested architecture variant; a missing variant is an error and never selects another architecture automatically.
 
 ```bash
 barn plan -I u24                 # Ubuntu 24.04; retain the environment, inventory, or host architecture
@@ -254,6 +252,6 @@ Explicit node selectors apply only selected changes: `plan node-1`, `up node-1`,
 Barn computes a specification hash for every resolved node:
 
 - `barn up` creates newly added nodes, starts stopped nodes, and retries unfinished guest provisioning on running nodes without restarting their QEMU processes.
-- Modifying a node's CPU or memory uses `barn resize <node>` and preserves its identity and disks. Barn 1.2.0 also supports grow-only root capacity through `resize -D`. Image, data-disk, share, or other VM definition changes require `barn recreate <node>`. Removing a node from the inventory (or setting `vm_skip: true`) reports the node as `missing` in `plan` without automatically destroying it.
+- Modifying a node's CPU or memory uses `barn resize <node>` and preserves its identity and disks; `resize -D` also supports grow-only root capacity. Image, data-disk, share, or other VM definition changes require `barn recreate <node>`. Removing a node from the inventory (or setting `vm_skip: true`) reports the node as `missing` in `plan` without automatically destroying it.
 - Changing deployment-wide settings (`vm_arch`, login username, or the `/24` subnet) requires recreating the entire deployment.
 - Because `plan` and `up` resolve image channels and version prefixes against the active catalog, running `barn update` can introduce image drift even when `barn.yml` has not changed. Always keep an explicit `nodename` on each host so renaming `pg_cluster` does not turn an existing node into a `missing` old node plus a new node.

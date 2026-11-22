@@ -7,7 +7,7 @@ date: 2026-11-11
 
 Manage named native macOS VMs, desktop access, restore images, and shared bases.
 
-This reference covers **Barn 1.2.0**. All options below were also available in 1.1.0.
+This reference covers **Barn 1.3.0**. All options below were also available in 1.1.0 and 1.2.0.
 
 Native macOS VMs require Apple Silicon, macOS 27+, and the matching `Barn.app` native app bundle, invoked as the logged-in desktop user. Their state lives under `$BARN_HOME/mac` and is independent of the Linux inventory.
 
@@ -406,6 +406,6 @@ barn --json mac doctor
 
 ## Implementation {#implementation}
 
-[command_mac.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_mac.go)
+[command_mac.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_mac.go)
 
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes since 1.1.0.
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.

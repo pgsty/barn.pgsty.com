@@ -16,6 +16,8 @@ icon: fa-solid fa-clock-rotate-left
 
 随后的发布前复核进一步将受保护共享配置的延迟检查扩展到了 macOS 网络修复路径（重启 `socket_vmnet` 前以 root 核验两个键，并在未修改宿主时准确区分状态），统一了 `image info/pull` 与生命周期命令对显式 `--arch native` 冲突的处理，并将 `golang.org/x/crypto` 升至 0.59.0、`golang.org/x/net` 升至 0.63.0、`actions/setup-go` 升至 v7.1.0。更新后的候选提交通过了 `make check`（含零漏洞 `govulncheck` 与 11 模块许可证校验）、`make mac-native-test`、`make catalog-check` 及双官方源的全新 `BARN_HOME` `barn update` 验证；更新后的打包快照与远端 CI 将在推送 `main` 后运行。[更新后的候选提交](https://github.com/pgsty/barn/commit/f379f88a30f8fe68443b61a3e596c9499bb26a24)
 
+在打 `v1.3.0` 标签前，[`8a58fdf`](https://github.com/pgsty/barn/commit/8a58fdfc05254e2636ab1270fa0e758fb18bbc61) 升级了压缩依赖（`github.com/klauspost/compress` 1.20.5 与 `github.com/pierrec/lz4/v4` 4.1.34）及锁定发布工具（GoReleaser 2.20.3 / 内嵌 nFPM 2.49.0、Syft 1.57.2、`deadcode` 0.53.0、`govulncheck` 1.10.0），随后完成发版前的 `README.md`、`CHANGELOG.md`、`.github/releases/1.3.0.md` 与双语文档站全量核对（62 个操作命令与 176 项局部选项）。复核重新通过了 `make check`、`make mac-native-test`、`make release-check`、`make catalog-check` 以及两个官方源的全新 `BARN_HOME` `barn update` 检查；打标签、远端 CI、Developer ID 签名与公证、公网下载检查及 Homebrew 更新将在正式发版阶段完成。
+
 ## macOS 27.2.1 客机镜像 — 2026-11-22 {#macos-27-2-1}
 
 在运行 macOS 27.2.1 的 Apple Silicon 宿主上，Apple 恢复服务返回构建号 `26B131`。IPSW 共 25,595,954,706 字节，完整文件与 Apple 公布的 SHA-256 `233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f` 一致。恢复安装到 100 GiB 基础镜像耗时 438 秒。源码版首次使用时默认选择该镜像。Barn 1.2.0 运行 `barn mac image update` 也成功复用了新基底，原有虚拟机仍处于停止状态，实例 ID 和 `26A428` 基底均与更新前一致。参见 [Mac 镜像版本管理](../../start/macos/#macos-versions-and-disk-space)。

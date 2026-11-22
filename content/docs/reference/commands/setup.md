@@ -7,7 +7,7 @@ date: 2026-11-11
 
 Initialize inventories, prepare the host, validate configuration, and inspect the CLI.
 
-This reference covers **Barn 1.2.0**. Option tables distinguish options also available in **1.1.0** from additions in **1.2.0**; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+This reference covers **Barn 1.3.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
 
 ## `barn setup` {#barn-setup}
 
@@ -15,7 +15,7 @@ This reference covers **Barn 1.2.0**. Option tables distinguish options also ava
 barn setup [meta|dual|trio|full] [flags]
 ```
 
-Prepare host packages, the fixed-IP network, images, and the selected inventory. It does not create the Linux VMs: run `barn up` afterward. With no template or `-f`, reuse the discovered inventory or generate `meta`. The templates `meta`, `dual`, `trio`, and `full` contain 1, 2, 3, and 4 nodes. `-c` and specification flags customize a generated template; explicit specification flags cannot be used to rewrite an existing inventory. In 1.2.0, specification environment variables are also ignored when setup reuses an inventory.
+Prepare host packages, the fixed-IP network, images, and the selected inventory. It does not create the Linux VMs: run `barn up` afterward. With no template or `-f`, reuse the discovered inventory or generate `meta`. The templates `meta`, `dual`, `trio`, and `full` contain 1, 2, 3, and 4 nodes. `-c` and specification flags customize a generated template; explicit specification flags cannot be used to rewrite an existing inventory. Specification environment variables are also ignored when setup reuses an inventory.
 
 `--dry-run` previews the transaction. Applying it requires terminal confirmation or `--yes`; operating-system privilege prompts can still occur. On a fresh unedited default template, setup may choose a free private `/24` and save `barn.yml.before-network-change` if the default subnet conflicts. Explicit inventories retain their subnet. On Linux, foreign-architecture QEMU emulators and firmware need separate installation.
 
@@ -53,7 +53,7 @@ barn init [meta|dual|trio|full] [flags]
 
 Generate a Pigsty-compatible YAML inventory. The default is the one-node `meta` template in `./barn.yml`; `dual`, `trio`, and `full` add nodes at `.11`, `.12`, and `.13`. The control node is `.10`. Existing files require `--force`; `-o -` prints the inventory. This command does not download images or prepare the host.
 
-Barn 1.2.0 defaults to 1 vCPU and 2 GiB per node, with a 64 GiB root and a separate 128 GiB `/data` disk. Generated templates persist all six specification fields, including `vm_scale`. Version 1.1.0 used 2 vCPUs and 4 GiB by default. See [specification defaults](../../configuration/#specification-overrides).
+Since Barn 1.2.0, new nodes default to 1 vCPU and 2 GiB, with a 64 GiB root and a separate 128 GiB `/data` disk. Generated templates persist all six specification fields, including `vm_scale`. Version 1.1.0 used 2 vCPUs and 4 GiB by default. See [specification defaults](../../configuration/#specification-overrides).
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -155,6 +155,6 @@ barn completion powershell
 
 ## Implementation {#implementation}
 
-[command_setup.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_setup.go) · [command_misc.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_misc.go) · [command_root.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_root.go)
+[command_setup.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_setup.go) · [command_misc.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_misc.go) · [command_root.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_root.go)
 
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes since 1.1.0.
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.

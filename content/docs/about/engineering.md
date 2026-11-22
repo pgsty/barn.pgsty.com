@@ -20,15 +20,16 @@ When filing a bug report, include `barn version`, your host OS and architecture,
 
 ## Find the implementation {#find-the-implementation}
 
-Tag **`v1.2.0`** is the current stable release; its changes since 1.1.0 are listed in the [1.2.0 release notes](/blog/release/1.2.0/). Find each subsystem here:
+Tag **`v1.3.0`** is the current stable release; its changes since 1.2.0 are listed in the [1.3.0 release notes](/blog/release/1.3.0/). Find each subsystem here:
 
 | Subsystem | Source paths |
 |---|---|
 | CLI commands, flags, JSON/YAML output, and error rendering | `cmd/barn/`, `internal/failure/` |
 | Inventory parsing, defaults, and resolved node hashes | `internal/config/`, `internal/spec/` |
 | Linux convergence, journals, disks, and SSH readiness | `internal/private/`, `internal/vm/`, `internal/cloudinit/`, `internal/state/` |
+| Linux guest clock measurement, startup sync, and scheduled timers | `internal/timesync/`, `internal/timejob/` |
 | Host networking, process identity, and privileged `/etc/hosts` updates | `internal/network/`, `internal/process/`, `internal/hostconfig/`, `cmd/barn-hosts-helper/` |
-| Image catalog trust, `qcow2` verification, and repository build tools | `internal/image/`, `tools/catalogexport/`, `tools/catalogsign/` |
+| Image catalog trust, `qcow2` verification, and repository build/check tools | `internal/image/`, `tools/catalogcheck/`, `tools/catalogexport/`, `tools/catalogsign/` |
 | Native macOS VM lifecycle and desktop app | `internal/macvm/`, `native/mac-runner/` |
 | Packaging, CI workflows, and integration suites | `packaging/`, `.github/workflows/`, `tests/` |
 {.wide .expand}

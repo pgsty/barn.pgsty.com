@@ -6,7 +6,7 @@ icon: fa-solid fa-terminal
 aliases: [/docs/reference/json-api/]
 ---
 
-This page describes Barn 1.2.0 global presentation, Linux lifecycle semantics, structured output, and exit codes. For syntax, options, defaults, and examples, use the [Command Reference](../commands/). Native Mac runtime contracts are in [Mac Reference](../mac/).
+This page describes Barn 1.3.0 global presentation, Linux lifecycle semantics, structured output, and exit codes. For syntax, options, defaults, and examples, use the [Command Reference](../commands/). Native Mac runtime contracts are in [Mac Reference](../mac/).
 
 ```text
 barn [--json|--yaml] [-v|--verbose] <command> [flags] [node...]
@@ -28,7 +28,7 @@ Running `barn` with no arguments prints the same complete help as `barn --help` 
 |---|---|
 | Prepare | `setup`, `init`, `validate`, `doctor` |
 | Lifecycle | `plan`, `up`, `start`, `stop`, `restart`, `reload`, `resize`, `recreate`, `status`, `destroy`, `purge` |
-| Access | `ssh`, `exec`, `logs`, `provision`, `ssh-config`, `hosts install/uninstall` |
+| Access | `ssh`, `exec`, `logs`, `provision`, `ssh-config`, `hosts install/uninstall`, `time status/sync/auto` |
 | Images | `update`, `image list/info/pull/import/sync/prune/reset`, `repo scan/build/verify` |
 | Host network | `network status/install/uninstall` |
 | macOS guests | `mac …` — see [Mac Commands](../mac/) |
@@ -49,7 +49,7 @@ Frequently used commands define short aliases within their scope:
 | `exec` / `logs` | `ex` / `l` | `version` | `ver` |
 {.wide .expand}
 
-`up`, `ssh`, `init`, `start`, `stop`, `restart`, `reload`, `resize`, `provision`, `hosts`, `purge`, `update`, `repo`, `mac`, and `completion` have no top-level shorthand (`rm` is not an alias for `purge`). Inside subcommand groups, `hosts` and `network` map `i`/`u` to `install`/`uninstall`, `network status` accepts `st`, and `image` maps `list=ls`, `info=in`, `pull=p`, `prune=pr`, `sync=sy`, and `import=i`.
+`up`, `ssh`, `init`, `start`, `stop`, `restart`, `reload`, `resize`, `provision`, `hosts`, `time`, `purge`, `update`, `repo`, `mac`, and `completion` have no top-level shorthand (`rm` is not an alias for `purge`). Inside subcommand groups, `hosts` and `network` map `i`/`u` to `install`/`uninstall`, `network status` accepts `st`, and `image` maps `list=ls`, `info=in`, `pull=p`, `prune=pr`, `sync=sy`, and `import=i`.
 
 Barn manages a single deployment per `BARN_HOME` (default `~/.barn`; see [Configuration](../configuration/#discovery)), so commands that operate on applied state work from any directory when `BARN_HOME` points to the same location. Use an absolute `BARN_HOME` when changing working directories. Each command resolves its desired-state source independently (`-f` is a per-command flag rather than a global flag):
 
@@ -99,7 +99,7 @@ Each command exposes only the flags that apply to its operation:
 | `plan` | `--file/-f`, `--repo/-r`, `--image/-I`, `--arch/-A` |
 | `up`, `reload` | `--file/-f`, `--repo/-r`, `--image/-I`, `--arch/-A`, `--mirror`, `--no-wait/-n`, `--rollback` |
 | `recreate` | `--file/-f`, `--repo/-r`, `--image/-I`, `--arch/-A`, `--mirror`, `--yes`/`--force`, `--no-wait/-n` |
-| `resize` | `--file/-f`, `--image/-I`, `--arch/-A` (still applies only CPU/memory changes) |
+| `resize` | `--file/-f`, `--image/-I`, `--arch/-A`, `--cpu/-C`, `--mem/-M`, `--scale/-S`, `--disk/-D` (applies CPU/memory changes and in-place root growth) |
 | `start`, `restart` | `--no-wait/-n` |
 | `stop`, `status` | Node selectors and global presentation flags only |
 | `destroy` | `--yes`/`--force`, `--delete-persistent`, `--purge` (the last two require whole-deployment scope) |
@@ -117,14 +117,16 @@ Each command exposes only the flags that apply to its operation:
 | `repo scan/build/verify` | One repository directory; relative paths, `~/`, and directory symlinks are supported |
 | `network install` | `--cidr/-c` (default `10.10.10.0/24`), `--mode/-m` (default `host`), `--yes/-y`; macOS-only `--archive/-a`, `--interface-id/-i` |
 | `network status` | Optional `--cidr/-c` |
-| `network uninstall`, `hosts install/uninstall` | `--yes/-y` |
-| `hosts install` (1.2.0) | `--file/-f`: publish inventory nodes and `vm_hosts`, including before VM creation |
+| `network uninstall`, `hosts uninstall` | `--yes/-y` |
+| `hosts install` | `--yes/-y`, `--file/-f`: publish inventory nodes and `vm_hosts`, including before VM creation |
+| `time status`, `time sync` | Optional node selectors, `--timeout` (`1s`–`10m`, default `1m`) |
+| `time auto enable/disable/status` | Global presentation flags only |
 {.wide .expand}
 
 Notes on flag behavior:
 
 - `setup --dry-run` and `setup --yes` are mutually exclusive. `--cidr` adjusts generated templates and never rewrites an existing `-f` file. For `validate` against the China mirror, pass `--repo https://repo.pigsty.cc/barn`.
-- `init` and template-generating `setup` write `-I` and `-A` into `all.vars.vm_image` and `all.vars.vm_arch`; `setup` rejects these generation flags when using an existing inventory. `up`, `plan`, `reload`, `recreate`, `resize`, and `validate` apply overrides in memory for that invocation. Image overrides affect selected nodes; architecture affects the whole deployment. See [precedence and defaults](../configuration/#image-and-architecture).
+- `init` and template-generating `setup` write `-I` and `-A` into `all.vars.vm_image` and `all.vars.vm_arch`; `setup` rejects these generation flags when using an existing inventory. `up`, `plan`, `reload`, `recreate`, `resize`, and `validate` apply overrides in memory for that invocation. Image overrides affect selected nodes; architecture affects the whole deployment (architecture-suffixed image aliases such as `el10a` or `u24x` set the deployment architecture too and cannot be combined with explicit `-A`/`--arch`). See [precedence and defaults](../configuration/#image-and-architecture).
 - Standalone `image info/pull/import` default to the host architecture without reading inventory `vm_arch`; select another with `-A`. `image import -A` requires `--name`. Since qcow2 metadata cannot identify the guest CPU, the declared architecture must match the actual image.
 - `network` and `hosts` `install`/`uninstall` display a plan and prompt for confirmation on a terminal (`install` defaults to yes; `uninstall` defaults to no). Without `--yes`, they only print the plan and exit `0` when stdin is not a terminal or the output is `--json`/`--yaml`; check `applied` in the structured report, or pass `--yes` to apply the plan. On macOS, first-time network installation is handled by `barn setup`. `network uninstall` refuses to remove the host network while VMs are running, and stopping or destroying a deployment leaves the host network installed. On Linux, `network uninstall` keeps the global networkd unit state when other host links exist or exclusive Barn use cannot be established; the plan reports `preserve_networkd`, and the applied report explains the decision in `checks.networkd`.
 - Safety and repository flags (`--ask`, `--mirror`, `--force`, `--rollback`, `--remove`, `--allow-downgrade`, `--sudo`, `--delete-persistent`, `--purge`) are long-form only. On Linux commands, `-f` selects `--file` (except `barn logs -f`, where `-f` means `--follow`), `-n` means `--no-wait` (whereas `barn mac logs -n` sets the line count), and `-d` means `--dry-run`.
@@ -132,7 +134,7 @@ Notes on flag behavior:
 
 ### Specification flags and SPEC display {#vm-specification-flags}
 
-Barn 1.2.0 adds `--cpu/-C`, `--mem/-M`, `--scale/-S`, and `--disk/-D`, sharing input rules with `--image/-I` and `--arch/-A`. Specification options are available on:
+Since Barn 1.2.0, `--cpu/-C`, `--mem/-M`, `--scale/-S`, and `--disk/-D` share input rules with `--image/-I` and `--arch/-A`. Specification options are available on:
 
 | Command | Added support |
 |---|---|
@@ -159,11 +161,11 @@ BARN_DISK=128GiB barn resize meta
 
 Barn persists recovery stages and checks image, guest disk, partition, and filesystem capacities before completion. On failure, `status` shows a `root-resize` warning. Fix the reported problem and repeat the same `resize -D` target. A grown image is never shrunk to undo incomplete guest expansion. An inventory retaining the old size reports drift on the next run; update `vm_disk` to keep the new size permanently. See [root growth acceptance](/blog/design/root-disk-growth/) for implementation details and measurements.
 
-### Lifecycle concurrency in 1.2.0 {#lifecycle-concurrency}
+### Lifecycle concurrency {#lifecycle-concurrency}
 
-Barn 1.2.0 defaults Linux VM lifecycle concurrency to `max(1, logical CPUs - 2)`, using the logical CPU count available to the Barn process. Each phase uses at most its selected node count. Released Barn 1.1.0 uses at most four workers and has no lifecycle `--parallel` flag.
+Since Barn 1.2.0, Linux VM lifecycle concurrency defaults to `max(1, logical CPUs - 2)`, using the logical CPU count available to the Barn process. Each phase uses at most its selected node count. Barn 1.1.0 used at most four workers and had no lifecycle `--parallel` flag.
 
-In 1.2.0, `up`, `start`, `stop`, `restart`, `reload`, `recreate`, `destroy`, and `purge` accept `--parallel/-p` with zero or a positive integer. Omitting the flag uses the CPU-based default; explicitly passing `--parallel 0` runs all selected nodes concurrently. A positive value sets the concurrency limit, and `--parallel 1` runs node work serially. The override applies to disk preparation, startup, and shutdown where those phases occur; state commits and artifact removal retain their existing ordering. Values above 16 are accepted, and values above the node count create no extra workers. The option belongs to the command invocation and is preserved in suggested retry commands, including an explicit zero.
+`up`, `start`, `stop`, `restart`, `reload`, `recreate`, `destroy`, and `purge` accept `--parallel/-p` with zero or a positive integer. Omitting the flag uses the CPU-based default; explicitly passing `--parallel 0` runs all selected nodes concurrently. A positive value sets the concurrency limit, and `--parallel 1` runs node work serially. The override applies to disk preparation, startup, and shutdown where those phases occur; state commits and artifact removal retain their existing ordering. Values above 16 are accepted, and values above the node count create no extra workers. The option belongs to the command invocation and is preserved in suggested retry commands, including an explicit zero.
 
 ```bash
 barn up -p 0
@@ -174,7 +176,7 @@ barn restart meta node-1 -p 2
 
 A startup worker remains occupied while its guest boots and passes SSH/readiness checks. With `--no-wait`, it becomes available after QEMU starts and its process identity is verified. Disk preparation completes before the startup phase begins. `provision --parallel` keeps its separate default of `1`; native macOS guest limits are documented under [Mac commands](../mac/).
 
-Implementation and regression coverage: [`concurrency.go`](https://github.com/pgsty/barn/blob/v1.2.0/internal/private/concurrency.go), [`concurrency_test.go`](https://github.com/pgsty/barn/blob/v1.2.0/internal/private/concurrency_test.go), and [`lifecycle_parallel_test.go`](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/lifecycle_parallel_test.go).
+Implementation and regression coverage: [`concurrency.go`](https://github.com/pgsty/barn/blob/v1.3.0/internal/private/concurrency.go), [`concurrency_test.go`](https://github.com/pgsty/barn/blob/v1.3.0/internal/private/concurrency_test.go), and [`lifecycle_parallel_test.go`](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/lifecycle_parallel_test.go).
 
 Native acceptance on 2026-11-10 used six Debian 13 guests in a temporary `BARN_HOME` on macOS/arm64 with 18 logical CPUs. The automatic default was 16 and reached six concurrent startups; an explicit value of 1 kept startup and shutdown serial; an explicit value of 32 reached six concurrent restarts. All guests passed readiness checks, and the test deployment was destroyed afterward.
 
@@ -224,9 +226,9 @@ On the control node, Barn-managed SSH entries accept replacement host keys witho
 
 ### Readiness {#readiness}
 
-A Linux guest is considered ready once management SSH succeeds. Non-fatal post-boot issues are reported in `nodes[].warnings`, and completed recovery actions (such as formatting a damaged data disk) are recorded in `nodes[].repairs`; the command still exits `0`. Re-running `barn up` retries any unfinished guest setup steps on running VMs without restarting them.
+A Linux guest is considered ready once management SSH succeeds. During startup readiness on `up`, `start`, `restart`, `reload`, and `recreate`, Barn also checks guest clock offset against the host and synchronizes offsets larger than 2 seconds (recording any failure as a non-fatal `time_sync` warning). Non-fatal post-boot issues are reported in `nodes[].warnings`, and completed recovery actions (such as formatting a damaged data disk) are recorded in `nodes[].repairs`; the command still exits `0`. Re-running `barn up` retries any unfinished guest setup steps on running VMs without restarting them.
 
-Passing `--no-wait` returns as soon as the QEMU process is running, deferring SSH readiness, disk recovery, and guest `/etc/hosts` updates to the next `barn up`.
+Passing `--no-wait` returns as soon as the QEMU process is running, deferring SSH readiness, clock synchronization, disk recovery, and guest `/etc/hosts` updates to the next `barn up`.
 
 [Data disks](../configuration/#data-disks) describes which disk problems Barn repairs (reported in `repairs`) and which it only reports (in `warnings`). Existing guests receive the current recovery helper on their next `barn up` readiness check.
 
@@ -254,7 +256,7 @@ When one or more nodes fail during a batch operation, Barn preserves any nodes t
 | Environment variable | Purpose |
 |---|---|
 | `BARN_HOME` | Private state directory (default `~/.barn`); accepts relative paths, `~/`, and directory symlinks, but not `/` or the home root. Prefer an absolute path across working directories |
-| `BARN_IMAGE/BARN_ARCH/BARN_CPU/BARN_MEM/BARN_SCALE/BARN_DISK` | 1.2.0 VM specification overrides; CLI takes priority. Read only by commands accepting each field; see [specification overrides](../configuration/#specification-overrides) |
+| `BARN_IMAGE/BARN_ARCH/BARN_CPU/BARN_MEM/BARN_SCALE/BARN_DISK` | VM specification overrides; CLI takes priority. Read only by commands accepting each field; see [specification overrides](../configuration/#specification-overrides) |
 | `BARN_REPO` | Default image repository URL or path; overridden by `--mirror` and `--repo` |
 | `BARN_OUTPUT` | Default output format (`text`, `json`, or `yaml`); overridden by `--json`/`--yaml` |
 | `BARN_VERBOSE` | Boolean default for diagnostic output; overridden by `-v`/`--verbose` |

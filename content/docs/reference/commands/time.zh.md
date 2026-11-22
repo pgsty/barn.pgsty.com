@@ -6,7 +6,7 @@ weight: 35
 date: 2026-11-19
 ---
 
-本页描述 Barn 1.2.0 之后 **尚未发布的开发实现**。使用已安装版本前，先检查 `barn time --help`。
+本参考对应 **Barn 1.3.0** 新增的 `barn time` 命令，用于测量并同步 Linux 客机时钟，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
 
 Barn 以宿主系统时间为基准，通过管理 SSH 操作，客机可以保持断网。官方 Linux 镜像已具备所需的 Python 3 和免密 sudo。客机脚本支持 Python 3.6 及以上版本。这些命令管理 `BARN_HOME` 所选部署中的 Linux 客机。
 
@@ -25,10 +25,11 @@ barn time sync meta node-1 --timeout 30s
 
 三次往返均超过 250ms 时测量失败；设置后的剩余偏差超过 500ms 时校验失败。某个节点失败后，其他节点继续执行。失败时返回非零退出码并列出逐节点错误；跳过关机节点不算失败。
 
-| 命令 | 参数 | 默认值 | 含义 |
-|---|---|---|---|
-| `time status [node...]` | `--timeout` | `1m` | 整次操作的期限，范围为 `1s` 至 `10m` |
-| `time sync [node...]` | `--timeout` | `1m` | 整次操作的期限，范围为 `1s` 至 `10m` |
+| 命令 | 参数 | 默认值 | 含义 | 可用版本 |
+|---|---|---|---|---|
+| `time status [node...]` | `--timeout` | `1m` | 整次操作的期限，范围为 `1s` 至 `10m` | 1.3.0 |
+| `time sync [node...]` | `--timeout` | `1m` | 整次操作的期限，范围为 `1s` 至 `10m` | 1.3.0 |
+{.wide .expand}
 
 所有命令都接受 `--json`、`--yaml` 等 [全局输出参数](/zh/docs/reference/commands/#global-options)。
 
@@ -67,3 +68,9 @@ status 分别显示任务文件是否安装、系统调度是否已激活，并�
 离线实验环境需要持续同步时，可在宿主启用 NTP 服务，让客机 Chrony 指向宿主稳定的虚拟网络地址。macOS 自带 `sntpd`，默认禁用；Linux 可以使用 chronyd 提供服务。服务端应允许在上游不可达时使用本地时钟，并将访问限定在预期实验网络内。
 
 Pigsty 部署 NODE 时会重新生成 Chrony 配置，应在 Pigsty 清单中设置 `node_ntp_servers`，指向预期且可达的时间源。Barn 将宿主和客机 NTP 配置交由管理员管理。Chrony 已提供持续同步后，可以关闭 Barn 定时任务，同时保留手动校时能力。
+
+## 实现依据 {#implementation}
+
+[command_time.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_time.go) · [timesync](https://github.com/pgsty/barn/tree/v1.3.0/internal/timesync) · [timejob](https://github.com/pgsty/barn/tree/v1.3.0/internal/timejob)
+
+发布源码与 1.1.0–1.3.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

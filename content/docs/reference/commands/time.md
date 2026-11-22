@@ -6,7 +6,7 @@ weight: 35
 date: 2026-11-19
 ---
 
-This page describes the **unreleased development implementation** following Barn 1.2.0. Check `barn time --help` before using an installed release.
+This reference covers **Barn 1.3.0**, which adds `barn time` for measuring and synchronizing Linux guest clocks; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
 
 Barn uses the host wall clock as the reference and operates through management SSH, including when guests have no Internet access. Official Linux images provide the required Python 3 and passwordless sudo. The helper supports Python 3.6 and later. These commands apply to Linux guests in the deployment selected by `BARN_HOME`.
 
@@ -25,10 +25,11 @@ Omitted node names select the whole applied deployment. Stopped, uncreated, and 
 
 Measurements fail if all round trips exceed 250ms; post-adjustment verification fails if the remaining offset exceeds 500ms. Independent nodes continue after one fails. Failures produce per-node errors and a nonzero exit code; skipping stopped nodes is successful.
 
-| Command | Option | Default | Meaning |
-|---|---|---|---|
-| `time status [node...]` | `--timeout` | `1m` | Total deadline, from `1s` to `10m` |
-| `time sync [node...]` | `--timeout` | `1m` | Total deadline, from `1s` to `10m` |
+| Command | Option | Default | Meaning | Available in |
+|---|---|---|---|---|
+| `time status [node...]` | `--timeout` | `1m` | Total deadline, from `1s` to `10m` | 1.3.0 |
+| `time sync [node...]` | `--timeout` | `1m` | Total deadline, from `1s` to `10m` | 1.3.0 |
+{.wide .expand}
 
 All commands accept [global presentation options](/docs/reference/commands/#global-options), including `--json` and `--yaml`.
 
@@ -67,3 +68,9 @@ Clock alignment and NTP synchronization are separate results. Direct clock corre
 For continuous synchronization in an isolated lab, configure a host NTP server and point guest Chrony at its stable virtual-network address. macOS includes `sntpd`, disabled by default; Linux can serve time with chronyd. Configure the server to serve its local clock when no upstream source is reachable, and restrict access to the intended lab network.
 
 Pigsty rewrites Chrony configuration during NODE deployment. Set `node_ntp_servers` in the Pigsty inventory to the intended reachable source. Barn leaves host and guest NTP configuration to the administrator. Once Chrony provides continuous synchronization, the Barn timer can be disabled while retaining manual correction.
+
+## Implementation {#implementation}
+
+[command_time.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_time.go) · [timesync](https://github.com/pgsty/barn/tree/v1.3.0/internal/timesync) · [timejob](https://github.com/pgsty/barn/tree/v1.3.0/internal/timejob)
+
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.

@@ -7,7 +7,7 @@ icon: fa-solid fa-boxes-stacked
 
 This guide covers Linux guest image selection, mirrors, static repositories, and cache management.
 
-With the default inventory, `barn up` automatically resolves `u24:stable` for your host architecture and downloads the matching verified `qcow2` image on demand. Barn starts with the signed image catalog embedded in the binary (revision `2026110502`, 17 artifacts across 9 distribution families); run `barn update` whenever you want to fetch, verify, and activate the latest catalog from the repository (or `barn image sync` to load an exact catalog URL or local file).
+With the default inventory, `barn up` automatically resolves `u24:stable` for your host architecture and downloads the matching verified `qcow2` image on demand. Barn starts with the signed image catalog embedded in the binary (revision `2026112101`, 17 stable artifacts across 9 distribution families, 29 artifacts total including retained versions); run `barn update` whenever you want to fetch, verify, and activate the latest catalog from the repository (or `barn image sync` to load an exact catalog URL or local file).
 
 ## Choose an image {#choose-an-image}
 
@@ -25,17 +25,17 @@ Barn provides nine built-in distribution families: `el7`, `el8`, `el9`, `el10`, 
 all:
   vars:
     vm_image: el9
-    vm_version: "9.8"
+    vm_version: "9.9"
 ```
 
-Here `"9.8"` selects the newest `9.8.x` build in the active catalog, while `"9"` selects the newest `9.x` build (quote numeric `vm_version` values in YAML so they remain strings). Do not combine `vm_version` with a `:channel` or `@version` suffix in `vm_image`.
+Here `"9.9"` selects the newest `9.9.x` build in the active catalog, while `"9"` selects the newest `9.x` build (quote numeric `vm_version` values in YAML so they remain strings). Do not combine `vm_version` with a `:channel` or `@version` suffix in `vm_image`.
 
 For strict reproducibility across catalog updates, pin the full version string reported by `barn image info`:
 
 ```yaml {title="barn.yml"}
 all:
   vars:
-    vm_image: d13@20261103.2651.1
+    vm_image: d13@20261116.2664.1
 ```
 
 After changing `vm_image` or `vm_version`, preview the change with `barn plan`. Existing nodes keep their current root disk until you run `barn recreate <node>`; updating the catalog with `barn update` only affects newly created or recreated nodes.
@@ -51,7 +51,7 @@ barn plan -I u24 -A amd64
 barn up -I u24 -A amd64
 ```
 
-`-I u24` replaces selected nodes' `vm_image` and `vm_version` without changing the architecture. On `main` following Barn 1.2.0, shorthand family aliases (`e`/`el` → `el10`, `u` → `u26`, `d` → `d13`) and architecture-suffixed aliases (`a` for `arm64`, `x`/`i` for `amd64`, such as `-I el10a` or `vm_image: u24x`) also select both the family and target architecture when `-A`/`vm_arch` is not set to a conflicting value. These overrides leave the inventory intact. To keep them, set `vm_image` and `all.vars.vm_arch`, removing superseded `vm_version`, or generate a new inventory with `barn init -I u24 -A amd64` (or `barn init -I u24x` on `main`). Existing nodes still require `recreate` to change image or architecture; architecture changes must include all existing nodes. See the [configuration reference](../../reference/configuration/#image-and-architecture).
+`-I u24` replaces selected nodes' `vm_image` and `vm_version` without changing the architecture. Shorthand family aliases (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`) and architecture-suffixed aliases (`a` for `arm64`, `x`/`i` for `amd64`, such as `-I el10a` or `vm_image: u24x`) select both the family and target architecture; an explicit conflicting `-A` or `BARN_ARCH` (including `native`) fails validation, while an inventory's default `vm_arch: native` defers to an architecture-suffixed `vm_image`. These overrides leave the inventory intact. To keep them, set `vm_image` and `all.vars.vm_arch`, removing superseded `vm_version`, or generate a new inventory with `barn init -I u24 -A amd64` or `barn init -I u24x`. Existing nodes still require `recreate` to change image or architecture; architecture changes must include all existing nodes. See the [configuration reference](../../reference/configuration/#image-and-architecture).
 
 `barn image list` displays all architectures. Standalone `info` and `pull` default to the host architecture without reading inventory `vm_arch`; use `--arch/-A` to override it (legacy `-a` also works). A missing architecture variant is an error, not a reason to select another architecture. Barn currently accepts only `amd64` and `arm64` guests:
 
@@ -59,7 +59,7 @@ barn up -I u24 -A amd64
 - **`el8` on `arm64`** automatically runs under QEMU TCG software emulation on Apple Silicon because the stock RHEL/Rocky 8 `arm64` kernel requires a 64 KiB page granule that macOS HVF does not support. See [Runtime rules](../troubleshooting/#native-acceleration-or-compatibility-runtime-is-unavailable) for foreign-architecture emulator requirements.
 
 > [!NOTE]
-> `el7` is marked `deprecated` (EOL). On `main` following Barn 1.2.0, `el8` and `u22` are also marked `deprecated` as support is phased out (`supported` in released 1.2.0); `el9`, `el10`, `d12`, `d13`, `u24`, and `u26` carry `supported` status.
+> `el7` (EOL), `el8`, and `u22` are marked `deprecated` as support is phased out; `el9`, `el10`, `d12`, `d13`, `u24`, and `u26` carry `supported` status.
 
 ## Use a mirror {#use-a-mirror}
 

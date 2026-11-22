@@ -7,7 +7,7 @@ date: 2026-11-11
 
 Refresh signed catalogs, inspect or download images, import local files, and prune caches.
 
-This reference covers **Barn 1.2.0**. Option tables distinguish options also available in **1.1.0** from additions in **1.2.0**; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+This reference covers **Barn 1.3.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
 
 Official repositories and HTTP sources require a trusted detached signature. An explicitly selected custom HTTPS repository or local directory can be unsigned, provided the source is exactly that repository's `catalog.json`. Any supplied signature must verify. See [catalog trust](../../images/#trust-and-verification).
 
@@ -58,7 +58,7 @@ barn image list --repo /srv/barn
 barn image info [image[:channel]|image@version-prefix] [flags]
 ```
 
-Inspect metadata and verified cache state for one image, using the catalog default if omitted. Select a family (`u24`), channel (`u24:stable`), or numeric version prefix (`el9@9`). Architecture defaults to native. The compatibility spelling `--architecture/-a` is also accepted for `--arch/-A`. It does not download the artifact. Supported aliases and exact embedded versions are in [Linux images](../../images/).
+Inspect metadata and verified cache state for one image, using the catalog default if omitted. Select a family (`u24`), shorthand family alias (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`), architecture-suffixed alias (`el10a`, `u24x`, `d13i`), channel (`u24:stable`), or numeric version prefix (`el9@9`). Architecture defaults to native; combining an architecture-suffixed alias with an explicit `--arch/-A` (including `native`) fails with exit `2`. The compatibility spelling `--architecture/-a` is also accepted for `--arch/-A`. It does not download the artifact. Supported aliases and exact embedded versions are in [Linux images](../../images/).
 
 Aliases: `in`.
 
@@ -70,6 +70,7 @@ Aliases: `in`.
 
 ```bash
 barn image info
+barn image info el10a
 barn image info u24 -A arm64
 barn --json image info el9@9
 ```
@@ -80,7 +81,7 @@ barn --json image info el9@9
 barn image pull [image[:channel]|image@version-prefix] [flags]
 ```
 
-Download the selected artifact and verify its SHA-256, byte size, qcow2 structure, and virtual capacity before activating the cache entry. Omitted image and architecture select the catalog default and native host architecture. Existing valid cached bytes are reused. The catalog’s upstream URL is provenance, not a download fallback. `--architecture/-a` remains a compatibility alias. A foreign artifact does not install the corresponding QEMU emulator.
+Download the selected artifact and verify its SHA-256, byte size, qcow2 structure, and virtual capacity before activating the cache entry. Omitted image and architecture select the catalog default and native host architecture. Shorthand family and architecture-suffixed aliases such as `el10a` and `u24x` work here as well (and conflict with an explicit `--arch/-A`, including `native`). Existing valid cached bytes are reused. The catalog’s upstream URL is provenance, not a download fallback. `--architecture/-a` remains a compatibility alias. A foreign artifact does not install the corresponding QEMU emulator.
 
 Aliases: `p`.
 
@@ -192,6 +193,6 @@ barn image prune --repo /srv/barn --yes
 
 ## Implementation {#implementation}
 
-[command_image.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/command_image.go) · [images.go](https://github.com/pgsty/barn/blob/v1.2.0/cmd/barn/images.go)
+[command_image.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_image.go) · [images.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/images.go)
 
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes since 1.1.0.
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.

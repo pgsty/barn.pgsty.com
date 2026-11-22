@@ -40,11 +40,13 @@ barn reload -f barn.yml       # 校验清单、停止目标节点并重新收敛
 
 `barn start` 会启动已停止的虚拟机并复查运行中节点的就绪状态，同时刷新因端口占用而重新分配的回环 SSH 端口与别名。`barn reload` 在停止目标节点前会先校验清单语法、配置漂移与启动依赖，随后对这些节点执行 `barn up` 流程。
 
-`reload` 是受控的“停止后重新启动”流程，可以新增节点或启动已停止节点；但对于已有节点的 CPU、内存、镜像、磁盘、共享目录、地址等虚拟机规格变更，它会在停止任何节点前拒绝执行。修改 CPU 或内存时，请编辑 `vm_cpu` 或 `vm_mem` 后执行 `barn resize`。支持的增加操作可以热插拔；减少资源或后端不支持时会自动停机再启动，同时保留虚拟机身份与磁盘。Barn 1.2.0 还支持使用 `resize -D` [原地扩容根盘](../../reference/cli/#root-disk-growth)。镜像、数据盘、网络和共享目录变更使用 `recreate`。
+`reload` 是受控的“停止后重新启动”流程，可以新增节点或启动已停止节点；但对于已有节点的 CPU、内存、镜像、磁盘、共享目录、地址等虚拟机规格变更，它会在停止任何节点前拒绝执行。修改 CPU 或内存时，请编辑 `vm_cpu` 或 `vm_mem` 后执行 `barn resize`。支持的增加操作可以热插拔；减少资源或后端不支持时会自动停机再启动，同时保留虚拟机身份与磁盘。`barn resize -D` 也支持[原地扩容根盘](../../reference/cli/#root-disk-growth)。镜像、数据盘、网络和共享目录变更使用 `recreate`。
 
 在线 resize 在热插拔后中断时，`barn status` 会提示实际 CPU 和内存可能与已应用配置不一致（`reason: resize_incomplete`）。再次运行 `barn resize NODE` 可继续调整，或执行 `barn restart NODE` 恢复已提交的资源配置。离线 resize 在停止节点和更新状态期间持续持有部署锁。
 
-启动命令传入 `--no-wait` 时会在 QEMU 进程拉起后立即返回，跳过就绪检查、客机恢复以及客机 `/etc/hosts` 和控制节点 SSH 刷新；后续运行一次 `barn up` 即可补齐这些步骤。
+启动命令传入 `--no-wait` 时会在 QEMU 进程拉起后立即返回，跳过就绪检查、客机恢复、启动时钟检查以及客机 `/etc/hosts` 和控制节点 SSH 刷新；后续运行一次 `barn up` 即可补齐这些步骤。
+
+如需在宿主休眠或断网运行后手动检查与校准 Linux 客机时钟，可使用 `barn time status`、`barn time sync`，或通过 `barn time auto enable` 启用可选定时检查，详见[时间同步命令参考](../../reference/commands/time/)。
 
 ## 变更部署 {#change-the-deployment}
 
@@ -89,7 +91,7 @@ barn plan node-2 -f barn.yml
 
 ## 并发命令 {#concurrent-commands}
 
-单条命令内部的节点并行操作，在 Barn 1.2.0 中可通过 `--parallel/-p` 调整，默认值根据 CPU 数计算；支持的命令与 Barn 1.1.0 的差异见[生命周期并发](../../reference/cli/#lifecycle-concurrency)。
+单条命令内部的节点并行操作可通过 `--parallel/-p` 调整，默认值为 `max(1, 逻辑 CPU 数 - 2)`；支持的命令详见[生命周期并发](../../reference/cli/#lifecycle-concurrency)。
 
 修改部署状态的命令（`up`、`start`、`stop`、`restart`、`reload`、`resize`、`recreate`、`destroy`、`purge` 和 `provision`）会获取 `BARN_HOME` 下的部署锁。若其他操作正在运行，命令最长等待 10 分钟（`provision --timeout` 可指定更短的期限），并打印持锁命令、PID 与启动时间；等待超时将返回退出码 `4`（`error: conflict`、`reason: deployment_busy`）。持锁进程退出后锁会自动释放，切勿手动删除锁文件。
 

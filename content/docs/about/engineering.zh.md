@@ -20,15 +20,16 @@ Barn 采用 Apache-2.0 开源许可证，欢迎参与命令行工具、macOS 原
 
 ## 定位源码实现 {#find-the-implementation}
 
-当前稳定版对应 **`v1.2.0`** 标签，相对 1.1.0 的变更见 [1.2.0 发布说明](/zh/blog/release/1.2.0/)。各子系统的实现位置如下：
+当前稳定版对应 **`v1.3.0`** 标签，相对 1.2.0 的变更见 [1.3.0 发布说明](/zh/blog/release/1.3.0/)。各子系统的实现位置如下：
 
 | 子系统 | 源码路径 |
 |---|---|
 | 命令定义、参数解析、JSON/YAML 输出与错误渲染 | `cmd/barn/`、`internal/failure/` |
 | 主机清单解析、默认值填充与节点规格哈希计算 | `internal/config/`, `internal/spec/` |
 | Linux 节点收敛、事务日志、磁盘管理与 SSH 就绪检查 | `internal/private/`、`internal/vm/`、`internal/cloudinit/`、`internal/state/` |
+| Linux 客机时钟测量、启动校时与定时校时调度 | `internal/timesync/`、`internal/timejob/` |
 | 宿主网络、进程身份核验与特权 `/etc/hosts` 更新 | `internal/network/`、`internal/process/`、`internal/hostconfig/`、`cmd/barn-hosts-helper/` |
-| 镜像目录验签、`qcow2` 结构检查与静态仓库构建工具 | `internal/image/`、`tools/catalogexport/`、`tools/catalogsign/` |
+| 镜像目录验签、`qcow2` 结构检查与静态仓库构建/门禁工具 | `internal/image/`、`tools/catalogcheck/`、`tools/catalogexport/`、`tools/catalogsign/` |
 | 原生 macOS 虚拟机生命周期与桌面应用 | `internal/macvm/`, `native/mac-runner/` |
 | 打包配置、CI 工作流与集成测试套件 | `packaging/`、`.github/workflows/`、`tests/` |
 {.wide .expand}

@@ -4,7 +4,7 @@ linkTitle: 命令参考
 description: 逐项介绍 Barn 全部命令的语法、局部选项、默认值、使用示例与版本范围。
 weight: 5
 date: 2026-11-11
-lastmod: 2026-11-12
+lastmod: 2026-11-22
 icon: fa-solid fa-terminal
 no_list: true
 ---
@@ -13,15 +13,16 @@ no_list: true
 
 ## 版本基线 {#versions}
 
-本参考对应 **2026-11-12** 发布的 **Barn 1.2.0**，源码为 [`90f6158`](https://github.com/pgsty/barn/tree/v1.2.0)。中英文页面均已对照 CLI 帮助核对，覆盖 57 个操作命令与 174 项局部选项。
+本参考对应 **2026-11-22** 发布的 **Barn 1.3.0**（[`v1.3.0`](https://github.com/pgsty/barn/tree/v1.3.0)）。中英文页面均已对照 CLI 帮助核对，覆盖 62 个操作命令与 176 项局部选项。
 
 | 标记 | 可用范围 | 行为 |
 |---|---|---|
-| **1.1.0** | 1.1.0 与 1.2.0 均支持的选项 | 1.1.0 默认 2 vCPU / 4 GiB，通过清单调整 CPU/内存 |
-| **1.2.0** | 1.2.0 新增 | 规格选项与环境变量、`vm_scale`、根盘扩容、生命周期 `--parallel`、`vm_hosts` 和 `hosts install -f`；默认规格改为 1 vCPU / 2 GiB |
+| **1.1.0** | 1.1.0–1.3.0 均支持的选项 | 1.1.0 默认 2 vCPU / 4 GiB，通过清单调整 CPU/内存 |
+| **1.2.0** | 1.2.0 新增 | 规格选项与环境变量、`vm_scale`、根盘扩容、生命周期 `--parallel`、`vm_hosts` 和 `hosts install -f`；默认规格为 1 vCPU / 2 GiB |
+| **1.3.0** | 1.3.0 新增 | `barn time` 手动、启动时与定时客机校时；家族短别名与架构后缀镜像别名（`el10a`、`u24x`）；内置目录 `2026112101`；macOS 27.2.1 基础镜像与 macOS 网络安装修复 |
 {.wide .expand}
 
-升级时如需保留旧默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`，并检查 `barn plan`。已应用 VM 的资源会保留到显式执行资源变更操作为止。用 `barn version` 和 `barn COMMAND --help` 核对已安装构建；另见[发布说明](/zh/blog/release/1.2.0/)与[发布验收](/zh/blog/design/release-1-2-0-readiness/)。
+从 1.1.0 升级时如需保留旧资源默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`，并检查 `barn plan`。已应用 VM 的资源会保留到显式执行资源变更操作为止。用 `barn version` 和 `barn COMMAND --help` 核对已安装构建；另见[发布说明](/zh/blog/release/1.3.0/)与[验证记录](/zh/docs/about/history/#release-1-3-0-preparation)。
 
 ## 命令索引 {#command-index}
 
@@ -34,7 +35,7 @@ no_list: true
 | 删除部署 | [destroy](lifecycle/#barn-destroy)、[purge](lifecycle/#barn-purge) |
 | 访问 Linux 客机 | [ssh](access/#barn-ssh)、[exec](access/#barn-exec)、[logs](access/#barn-logs)、[provision](access/#barn-provision)、[ssh-config](access/#barn-ssh-config) |
 | 发布宿主名称 | [hosts install](access/#barn-hosts-install)、[hosts uninstall](access/#barn-hosts-uninstall) |
-| 校准时钟（未发布） | [time status、sync、auto](time/) |
+| 校准时钟 | [time status、sync、auto](time/) |
 | 刷新目录 | [update](image/#barn-update)、[image sync](image/#barn-image-sync)、[image reset](image/#barn-image-reset) |
 | 管理 Linux 镜像 | [image list](image/#barn-image-list)、[info](image/#barn-image-info)、[pull](image/#barn-image-pull)、[import](image/#barn-image-import)、[prune](image/#barn-image-prune) |
 | 维护镜像仓库 | [repo scan](repo/#barn-repo-scan)、[build](repo/#barn-repo-build)、[verify](repo/#barn-repo-verify) |
@@ -73,6 +74,6 @@ barn image pull --help
 barn --json
 ```
 
-无参数时，文本模式打印完整帮助并退出 `0`，JSON/YAML 模式返回建议操作 `actions[]`。显式帮助始终输出可读文本。`image`、`repo`、`network`、`hosts`、`mac image` 命令组要求子命令，缺少时退出 `2`；`mac` 是例外，默认执行 `mac ls`。Linux 和 Intel Mac 的根帮助隐藏 `mac`，但仍可显式查看 Mac 命令帮助。
+无参数时，文本模式打印完整帮助并退出 `0`，JSON/YAML 模式返回建议操作 `actions[]`。显式帮助始终输出可读文本。`image`、`repo`、`network`、`hosts`、`time`、`time auto`、`mac image` 命令组要求子命令，缺少时退出 `2`；`mac` 是例外，默认执行 `mac ls`。Linux 和 Intel Mac 的根帮助隐藏 `mac`，但仍可显式查看 Mac 命令帮助。
 
 简写在父命令范围内生效，例如 `barn im ls` 等同 `barn image list`，`barn mac st` 等同 `barn mac ls`；各命令页列出了对应别名。`purge` 没有 `rm` 别名。

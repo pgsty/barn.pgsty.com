@@ -39,7 +39,7 @@ Homebrew 会一并安装经过签名、公证的 `Barn.app` 及配套 CLI/helper
 barn mac up
 ```
 
-如果本机还没有基础镜像，从 `main` 构建的 Barn 默认使用 **macOS 27.2.1（`26B131`）**。已发布的 Barn 1.2.0 首次使用时默认下载 **macOS 27.0（`26A428`）**。在 1.2.0 上使用 Apple 提供的新版，可先运行 `barn mac image update`，再运行 `barn mac up`。
+如果本机还没有基础镜像，Barn 1.3.0 首次使用时默认选择 **macOS 27.2.1（`26B131`）**。如果本机此前已由旧版本准备过基础镜像，运行 `barn mac image update` 即可为后续新建虚拟机准备 27.2.1，已有虚拟机仍保留原基础镜像。
 
 首次下载时，Barn 会列出构建号和空间需求。27.2.1 的提示如下：
 

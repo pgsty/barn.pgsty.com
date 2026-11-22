@@ -37,15 +37,16 @@ Check `barn status` (for Linux nodes) and `barn mac ls` (for Mac VMs), and copy 
    barn mac destroy mac1 dev
    ```
 
-2. **Remove SSH and `/etc/hosts` integrations**
+2. **Remove SSH, `/etc/hosts`, and timer integrations**
 
-   Whole-deployment Linux `destroy` / `purge` removes the default `~/.ssh/barn_config` integration automatically. If you installed a custom named SSH fragment, `/etc/hosts` entries, or Mac SSH aliases, remove them:
+   Whole-deployment Linux `destroy` / `purge` removes the default `~/.ssh/barn_config` integration automatically. If you installed a custom named SSH fragment, `/etc/hosts` entries, Mac SSH aliases, or the optional clock-sync user timer, remove them:
 
    ```bash
    barn ssh-config --remove --name lab
    barn hosts uninstall --json
    barn hosts uninstall --yes
    barn mac ssh-config --remove
+   barn time auto disable
    ```
 
    These commands remove only Barn's managed blocks, leaving your personal `~/.ssh/config` and `/etc/hosts` entries intact.
