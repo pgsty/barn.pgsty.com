@@ -134,12 +134,14 @@ macOS 的“本地网络”隐私权限有时会拦截第三方终端或 IDE 访
 
 ### `ls` {#ls}
 
+运行 `barn mac image update` 后，`base` 表示后续新建虚拟机使用的默认基础镜像。示例中的 `mac1` 仍使用 27.0，其基础镜像记录在 `machines[0].image` 中。
+
 ```json
 {
   "schema_version": 2,
   "root": "/Users/alice/.barn/mac",
   "prepared": true,
-  "base": {"version": "27.0", "build": "26A428", "base_id": "26A428-e16af589f4b705ca397f5b21"},
+  "base": {"version": "27.2.1", "build": "26B131", "base_id": "26B131-c8269f7cdc99451b71db4104"},
   "machines": [
     {
       "name": "mac1",
@@ -185,7 +187,7 @@ macOS 的“本地网络”隐私权限有时会拦截第三方终端或 IDE 访
 
 ```json
 {"name": "mac1", "action": "created", "state": "running", "ready": true,
- "address": "10.10.20.10", "user": "alice", "version": "27.0", "build": "26A428"}
+ "address": "10.10.20.10", "user": "alice", "version": "27.2.1", "build": "26B131"}
 ```
 
 | 字段 | 取值 |

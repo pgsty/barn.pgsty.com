@@ -65,7 +65,7 @@ barn version
 
 一台默认规格的 Linux 虚拟机分配 **1 vCPU 与 2 GiB 内存**，搭配按需增长的 `qcow2` 稀疏磁盘（64 GiB 根盘与 128 GiB 测试数据盘）。
 
-首次创建 macOS 虚拟机约需 **65 GiB 可用磁盘空间**，用于存放 Apple 恢复镜像（约 25 GiB）、已安装的基础镜像（约 27 GiB）以及初始写入数据。Mac 虚拟机默认分配 4 vCPU、8 GiB 内存和 100 GiB APFS 克隆磁盘；后续新建虚拟机除非通过 `--disk` 另行指定，否则默认沿用已有基础镜像的磁盘容量。各客机的具体约束见[平台与限制](../../about/status/)。
+首次创建 macOS 虚拟机建议预留 **65 GiB 可用磁盘空间**，用于下载 Apple 恢复镜像并安装基础镜像。Mac 虚拟机默认分配 4 vCPU、8 GiB 内存和 100 GiB APFS 克隆磁盘。后续新建虚拟机默认沿用基础镜像的磁盘容量，也可用 `--disk` 指定。下载大小和恢复安装的空间要求见 [macOS 虚拟机前提条件](../macos/#requirements)。
 
 ## 下载 Barn 1.2.0 {#release-downloads}
 

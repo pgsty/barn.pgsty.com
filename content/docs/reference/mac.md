@@ -134,12 +134,14 @@ All `barn mac` commands except interactive `ssh` support `--json` and `--yaml` o
 
 ### `ls` {#ls}
 
+After `barn mac image update`, `base` identifies the default for future VMs. In this example, `mac1` still uses its 27.0 base, shown in `machines[0].image`.
+
 ```json
 {
   "schema_version": 2,
   "root": "/Users/alice/.barn/mac",
   "prepared": true,
-  "base": {"version": "27.0", "build": "26A428", "base_id": "26A428-e16af589f4b705ca397f5b21"},
+  "base": {"version": "27.2.1", "build": "26B131", "base_id": "26B131-c8269f7cdc99451b71db4104"},
   "machines": [
     {
       "name": "mac1",
@@ -185,7 +187,7 @@ Single-machine operations (`up`, `restart`, `open`, `recreate`, `configure`) ret
 
 ```json
 {"name": "mac1", "action": "created", "state": "running", "ready": true,
- "address": "10.10.20.10", "user": "alice", "version": "27.0", "build": "26A428"}
+ "address": "10.10.20.10", "user": "alice", "version": "27.2.1", "build": "26B131"}
 ```
 
 | Field | Values |

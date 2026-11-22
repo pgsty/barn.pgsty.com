@@ -13,7 +13,7 @@ Mac 虚拟机与 Linux 实验环境完全独立：它不读取 `barn.yml`，所�
 ## 前提条件 {#requirements}
 
 - 一台运行 **macOS 27 或更高版本** 的 Apple Silicon Mac，且当前用户已登录图形桌面会话（客机同样运行 macOS 27）。
-- 首次创建约需 **65 GiB** 可用磁盘空间，用于存放从 Apple 下载的恢复镜像（`.ipsw`，约 25 GiB）、安装后的基础镜像（约 27 GiB）以及启动写入空间。后续每台虚拟机通过 APFS 写时复制克隆基础镜像，按实际改动增长（默认容量上限为 100 GiB）。
+- 首次创建建议预留 **65 GiB** 磁盘空间。除了尚需下载的 IPSW（macOS 27.2.1 完整下载为 23.8 GiB），Barn 还会检查是否有 40 GiB 可用于恢复安装。后续每台虚拟机通过 APFS 写时复制克隆基础镜像，按实际写入增长，默认容量上限为 100 GiB。
 - 与同一版本 CLI 配套的原生应用包 **`Barn.app`**，Apple Silicon 发行包与 Homebrew 安装均已包含。
 - 无需 `sudo` 权限。
 
@@ -39,11 +39,13 @@ Homebrew 会一并安装经过签名、公证的 `Barn.app` 及配套 CLI/helper
 barn mac up
 ```
 
-如果本机尚未准备 macOS 基础镜像，`barn mac up` 会先列出下载体积与磁盘空间并请求确认：
+如果本机还没有基础镜像，从 `main` 构建的 Barn 默认使用 **macOS 27.2.1（`26B131`）**。已发布的 Barn 1.2.0 首次使用时默认下载 **macOS 27.0（`26A428`）**。在 1.2.0 上使用 Apple 提供的新版，可先运行 `barn mac image update`，再运行 `barn mac up`。
+
+首次下载时，Barn 会列出构建号和空间需求。27.2.1 的提示如下：
 
 ```text
-info: macOS 27.0 (26A428) is not prepared on this Mac yet.
-download:  24.8 GiB from Apple (updates.cdn-apple.com)
+info: macOS 27.2.1 (26B131) is not prepared on this Mac yet.
+download:  23.8 GiB from Apple (updates.cdn-apple.com)
 then:      install macOS once into a reusable base (about 20 minutes)
 free:      551.2 GiB
 Download macOS from Apple now? [Y/n]
@@ -58,20 +60,20 @@ Download macOS from Apple now? [Y/n]
 
 ```text
 NAME  ADDRESS      STATE    MESSAGE
-mac1  10.10.20.10  running  created and ready; macOS 27.0 (26A428), user alice
+mac1  10.10.20.10  running  created and ready; macOS 27.2.1 (26B131), user alice
 ready: barn mac ssh mac1
 desktop: barn mac open mac1
 ```
 
-后续新建虚拟机都会直接克隆这份基础镜像，几秒内即可完成创建，无需重复执行漫长的系统恢复安装。Barn 首次下载默认固定为 **macOS 27.0 (26A428)**；如需跟进更新的 macOS 27 版本，可显式运行 `barn mac image update`。
+后续新建虚拟机会克隆当前选定的基础镜像，几秒内即可完成创建。要为新机器切换 macOS 版本，运行 `barn mac image update`。
 
 如果本机已下载好 Apple 恢复镜像，可通过 `--ipsw` 直接传入（位于同一 APFS 卷时将直接克隆数据块而无需复制）：
 
 ```bash
-barn mac up --ipsw ~/Downloads/UniversalMac_27.0_26A428_Restore.ipsw
+barn mac up --ipsw ~/Downloads/UniversalMac_27.2.1_26B131_Restore.ipsw
 ```
 
-在无终端脚本中，需传入 `--yes` 才会自动下载 25 GiB 镜像；也可使用 `barn mac setup` 提前准备基础镜像而不创建虚拟机。如果创建新虚拟机时传入了 `--no-wait`（虚拟机进程启动即返回），在使用 `ssh` 或 `exec` 前请再执行一次不带 `--no-wait` 的 `barn mac up NAME` 以完成密钥与 `sudo` 初始化。
+在无终端脚本中，可用 `--yes` 允许下载，或用 `barn mac setup` 提前准备基础镜像。如果创建新虚拟机时传入了 `--no-wait`（虚拟机进程启动即返回），在使用 `ssh` 或 `exec` 前请再执行一次不带 `--no-wait` 的 `barn mac up NAME` 以完成密钥与 `sudo` 初始化。
 
 ## 使用机器 {#work-in-the-machine}
 
@@ -85,8 +87,8 @@ barn mac ssh -- 'id; sudo -n true && echo sudo works'
 
 ```text
 ProductName:		macOS
-ProductVersion:		27.0
-BuildVersion:		26A428
+ProductVersion:		27.2.1
+BuildVersion:		26B131
 ```
 
 客机管理员账号默认与宿主 macOS 用户名一致（创建时可通过 `--user` 自定义），并具备免密 `sudo`。请在远端命令前加上 `--`：`ssh` 会将命令行交给客机 Shell 执行，`exec` 则直接按参数列表调用目标程序（需要管道或重定向时请显式调用 `sh -c`，详见 [SSH/exec 契约](../../reference/mac/#ssh-and-exec)）。两者都会透传客机命令的退出码，配合 `--json` 可结构化捕获 `stdout`、`stderr` 与 `exit_code`：
@@ -183,9 +185,9 @@ barn mac ls
 ```
 
 ```text
-NAME  ADDRESS      STATE    SSH    USER   OS          CPU  MEMORY  DISK                 SHARED
-dev   10.10.21.10  running  ready  alice  macOS 27.0  8    16 GiB  504.0 MiB / 100 GiB  src,data
-mac1  10.10.20.10  running  ready  alice  macOS 27.0  4    8 GiB   4.7 GiB / 100 GiB
+NAME  ADDRESS      STATE    SSH    USER   OS            CPU  MEMORY  DISK                 SHARED
+dev   10.10.21.10  running  ready  alice  macOS 27.2.1  8    16 GiB  504.0 MiB / 100 GiB  src,data
+mac1  10.10.20.10  running  ready  alice  macOS 27.2.1  4    8 GiB   4.7 GiB / 100 GiB
 limit: 2 of 2 macOS VMs are running; stop one before starting another
 ```
 
@@ -250,11 +252,14 @@ barn mac image ls
 ```
 
 ```text
-KIND  OS          BUILD   STATE  ON DISK   CAPACITY  USED BY
-base  macOS 27.0  26A428  ready  26.7 GiB  100 GiB   mac1,default
+KIND           OS            BUILD   STATE  ON DISK   CAPACITY  USED BY
+base           macOS 27.0    26A428  ready  26.7 GiB  100 GiB   mac1
+base           macOS 27.2.1  26B131  ready  25.6 GiB  100 GiB   default
+restore image  macOS 27.0    26A428  ready  24.8 GiB  -
+restore image  macOS 27.2.1  26B131  ready  23.8 GiB  -
 ```
 
-运行 `barn mac image update` 可向 Apple 查询最新的受支持 macOS 27 版本，确认后下载恢复镜像并为后续新建虚拟机准备新的默认基础镜像。已有虚拟机会保持原有系统版本，直到你显式执行 `barn mac recreate NAME --update`（若该虚拟机使用了如 `200G` 的自定义磁盘容量，请先按提示执行 `barn mac setup --disk 200G` 准备同容量的新基础镜像）。
+`barn mac image update` 会准备 Apple 提供的最新兼容 macOS 27 镜像，供后续新建虚拟机使用。已有虚拟机保留原来的磁盘和基础镜像引用。若要用新镜像替换已有虚拟机的磁盘，先备份客机文件，再运行 `barn mac recreate NAME --update`。如果该虚拟机使用 `200G` 等自定义容量，重建前先用 `barn mac setup --disk 200G` 准备同容量的新基础镜像。
 
 使用 `barn mac image prune` 可查看未被任何虚拟机引用的非默认基础镜像，加上 `--installers` 会一并纳入已下载的 `.ipsw` 恢复镜像与未完成下载，加上 `--yes` 执行删除：
 

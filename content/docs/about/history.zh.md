@@ -6,7 +6,13 @@ icon: fa-solid fa-clock-rotate-left
 ---
 
 > [!NOTE]
-> 本页汇集截至 `1.2.0` 的源码、打包、VM 与公开安装验证记录，每条保留原有日期、测试版本和范围。当前宿主支持与版本行为请查阅[平台与限制](../status/)及[发布说明](/zh/blog/release/)。
+> 本页汇集截至 2026-11-22 的源码、打包、虚拟机与公开安装验证记录，每条注明实测的源码或发行版本。当前宿主支持与版本行为请查阅[平台与限制](../status/)及[发布说明](/zh/blog/release/)。
+
+## macOS 27.2.1 客机镜像 — 2026-11-22 {#macos-27-2-1}
+
+在运行 macOS 27.2.1 的 Apple Silicon 宿主上，Apple 恢复服务返回构建号 `26B131`。IPSW 共 25,595,954,706 字节，完整文件与 Apple 公布的 SHA-256 `233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f` 一致。恢复安装到 100 GiB 基础镜像耗时 438 秒。源码版首次使用时默认选择该镜像。Barn 1.2.0 运行 `barn mac image update` 也成功复用了新基底，原有虚拟机仍处于停止状态，实例 ID 和 `26A428` 基底均与更新前一致。参见 [Mac 镜像版本管理](../../start/macos/#macos-versions-and-disk-space)。
+
+在独立的 `BARN_HOME` 中，从新基底克隆客机后运行 `barn mac exec mac1 -- sw_vers`，客机返回 macOS `27.2.1` 和构建号 `26B131`。首轮验收发现脚本只识别小写 SSH 配置字段，而 OpenSSH 10.5p1 输出的是 `PasswordAuthentication no`、`KbdInteractiveAuthentication no` 和 `PermitRootLogin no`。修正大小写解析后，重新创建的两台客机在 390 秒内通过全部 15 项无界面生命周期验收，覆盖 SSH、免密 sudo、共享目录、关机再启动和重建时更换机器身份。清理两台测试机后，原数据目录的 `barn mac doctor` 全部 10 项检查通过。参见[原生 Mac 验收脚本](https://github.com/pgsty/barn/blob/main/tests/mac-live-acceptance.py)。
 
 ## Barn 1.2.0 最终验收 — 2026-11-12 {#release-1-2-0}
 

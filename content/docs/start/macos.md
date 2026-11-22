@@ -13,7 +13,7 @@ Mac VMs are managed independently from the Linux lab: they do not read `barn.yml
 ## Requirements {#requirements}
 
 - An Apple Silicon Mac running **macOS 27 or later** with an active logged-in desktop session (guests also run macOS 27).
-- Roughly **65 GiB** of free disk space for the first VM—covering Apple's ~25 GiB restore image (`.ipsw`), the ~27 GiB installed base image, and initial guest writes. Each VM clones the base image on APFS and grows up to its configured capacity (100 GiB by default).
+- Allow **65 GiB** of free disk space for the first VM. Barn checks for 40 GiB of restore space in addition to the remaining IPSW download (23.8 GiB for macOS 27.2.1). Each VM clones the base image on APFS and grows up to its configured capacity (100 GiB by default).
 - The native **`Barn.app`** bundle paired with the CLI from the same release, included in the Apple Silicon release and Homebrew installation.
 - No `sudo` privileges required.
 
@@ -39,11 +39,13 @@ To develop Barn itself, see [Build the Mac component](../source-build/#mac-compo
 barn mac up
 ```
 
-When no macOS base image exists yet, `barn mac up` displays the download and disk requirements before asking for confirmation:
+On a Mac with no prepared base, the `main` source build selects **macOS 27.2.1 (`26B131`)**. The released Barn 1.2.0 selects **macOS 27.0 (`26A428`)** on first use. To use Apple's newer build with 1.2.0, run `barn mac image update` before `barn mac up`.
+
+On first download, Barn shows the build and disk requirements. For 27.2.1 the prompt reads:
 
 ```text
-info: macOS 27.0 (26A428) is not prepared on this Mac yet.
-download:  24.8 GiB from Apple (updates.cdn-apple.com)
+info: macOS 27.2.1 (26B131) is not prepared on this Mac yet.
+download:  23.8 GiB from Apple (updates.cdn-apple.com)
 then:      install macOS once into a reusable base (about 20 minutes)
 free:      551.2 GiB
 Download macOS from Apple now? [Y/n]
@@ -58,20 +60,20 @@ Once you confirm, Barn completes three steps:
 
 ```text
 NAME  ADDRESS      STATE    MESSAGE
-mac1  10.10.20.10  running  created and ready; macOS 27.0 (26A428), user alice
+mac1  10.10.20.10  running  created and ready; macOS 27.2.1 (26B131), user alice
 ready: barn mac ssh mac1
 desktop: barn mac open mac1
 ```
 
-Subsequent VMs clone the prepared base image in seconds without repeating the IPSW restore. Barn pins initial setup to **macOS 27.0 (26A428)**; use `barn mac image update` when you want to adopt a newer macOS 27 build.
+Subsequent VMs clone the selected base in seconds. To change the build used by new VMs, run `barn mac image update`.
 
 If you already have a local copy of Apple's restore image, pass `--ipsw` to skip the download (Barn clones it without copying if it resides on the same APFS volume):
 
 ```bash
-barn mac up --ipsw ~/Downloads/UniversalMac_27.0_26A428_Restore.ipsw
+barn mac up --ipsw ~/Downloads/UniversalMac_27.2.1_26B131_Restore.ipsw
 ```
 
-In non-interactive scripts, pass `--yes` to authorize the 25 GiB download, or run `barn mac setup` ahead of time to prepare the base image without creating a VM. If you start a new VM with `--no-wait` (which returns as soon as the VM process starts), run `barn mac up NAME` without `--no-wait` to finish SSH and `sudo` provisioning before calling `ssh` or `exec`.
+In non-interactive scripts, pass `--yes` to authorize the download, or run `barn mac setup` ahead of time to prepare the base image without creating a VM. If you start a new VM with `--no-wait` (which returns as soon as the VM process starts), run `barn mac up NAME` without `--no-wait` to finish SSH and `sudo` provisioning before calling `ssh` or `exec`.
 
 ## Work in the machine {#work-in-the-machine}
 
@@ -85,8 +87,8 @@ barn mac ssh -- 'id; sudo -n true && echo sudo works'
 
 ```text
 ProductName:		macOS
-ProductVersion:		27.0
-BuildVersion:		26A428
+ProductVersion:		27.2.1
+BuildVersion:		26B131
 ```
 
 By default, the guest administrator account matches your host macOS username (override with `--user` at creation time). Place `--` before the remote command: `ssh` passes a command string to the guest shell, while `exec` passes the program and arguments directly (use `sh -c` for shell pipelines or redirection; see the [SSH/exec contract](../../reference/mac/#ssh-and-exec)). Both return the remote command's exit status, and `--json` captures `stdout`, `stderr`, and `exit_code`:
@@ -183,9 +185,9 @@ barn mac ls
 ```
 
 ```text
-NAME  ADDRESS      STATE    SSH    USER   OS          CPU  MEMORY  DISK                 SHARED
-dev   10.10.21.10  running  ready  alice  macOS 27.0  8    16 GiB  504.0 MiB / 100 GiB  src,data
-mac1  10.10.20.10  running  ready  alice  macOS 27.0  4    8 GiB   4.7 GiB / 100 GiB
+NAME  ADDRESS      STATE    SSH    USER   OS            CPU  MEMORY  DISK                 SHARED
+dev   10.10.21.10  running  ready  alice  macOS 27.2.1  8    16 GiB  504.0 MiB / 100 GiB  src,data
+mac1  10.10.20.10  running  ready  alice  macOS 27.2.1  4    8 GiB   4.7 GiB / 100 GiB
 limit: 2 of 2 macOS VMs are running; stop one before starting another
 ```
 
@@ -250,11 +252,14 @@ barn mac image ls
 ```
 
 ```text
-KIND  OS          BUILD   STATE  ON DISK   CAPACITY  USED BY
-base  macOS 27.0  26A428  ready  26.7 GiB  100 GiB   mac1,default
+KIND           OS            BUILD   STATE  ON DISK   CAPACITY  USED BY
+base           macOS 27.0    26A428  ready  26.7 GiB  100 GiB   mac1
+base           macOS 27.2.1  26B131  ready  25.6 GiB  100 GiB   default
+restore image  macOS 27.0    26A428  ready  24.8 GiB  -
+restore image  macOS 27.2.1  26B131  ready  23.8 GiB  -
 ```
 
-Run `barn mac image update` to query Apple for the newest supported macOS 27 build, download its IPSW, and prepare a new default base image for future VMs. Existing VMs stay on their current build until you run `barn mac recreate NAME --update` (if a VM uses a custom disk size such as `200G`, prepare the matching base image first with `barn mac setup --disk 200G`).
+`barn mac image update` prepares Apple's newest supported macOS 27 build and selects it for new VMs. Existing VMs keep their disks and base references. To replace an existing VM's disk with a fresh clone, back up its files first, then run `barn mac recreate NAME --update`. If the VM uses a custom disk size such as `200G`, prepare the new base at that size with `barn mac setup --disk 200G` before recreating it.
 
 Use `barn mac image prune` to inspect unused non-default base images, adding `--installers` to include downloaded `.ipsw` files and `--yes` to delete them:
 

@@ -6,7 +6,13 @@ icon: fa-solid fa-clock-rotate-left
 ---
 
 > [!NOTE]
-> This page collects dated source, packaging, VM, and public-installation evidence through `1.2.0`. Each entry retains its tested revision and scope. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/blog/release/).
+> This page collects source, packaging, VM, and public-installation evidence through 2026-11-22. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/blog/release/).
+
+## macOS 27.2.1 guest image — 2026-11-22 {#macos-27-2-1}
+
+On an Apple Silicon host running macOS 27.2.1, Apple's restore service offered build `26B131`. The 25,595,954,706-byte IPSW matched Apple's SHA-256 `233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f`. Restoring it to a 100 GiB base took 438 seconds. The source build selects this image on first use. Barn 1.2.0 also reused the new base with `barn mac image update`, while the existing stopped VM kept its original instance ID and `26A428` base. [Mac image selection](../../start/macos/#macos-versions-and-disk-space)
+
+In an isolated `BARN_HOME`, `barn mac exec mac1 -- sw_vers` on a freshly cloned guest returned macOS `27.2.1` and build `26B131`. The first run exposed a case-sensitive check for SSH configuration keywords in the harness. OpenSSH 10.5p1 reported `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, and `PermitRootLogin no`. After the parser accepted both keyword styles, two fresh guests passed all 15 headless lifecycle phases in 390 seconds, including SSH and sudo, shared folders, stop/start, and identity rotation on recreate. After both test VMs were removed, all 10 checks in `barn mac doctor` passed in the original store. [Native Mac acceptance harness](https://github.com/pgsty/barn/blob/main/tests/mac-live-acceptance.py)
 
 ## Barn 1.2.0 final acceptance — 2026-11-12 {#release-1-2-0}
 

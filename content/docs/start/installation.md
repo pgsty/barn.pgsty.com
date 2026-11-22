@@ -65,7 +65,7 @@ When you run `barn up` interactively for the first time, Barn checks for missing
 
 A default Linux VM uses **1 vCPU and 2 GiB of memory**, backed by thin-provisioned `qcow2` disks (64 GiB root disk and 128 GiB test data disk) that grow as data is written.
 
-The first macOS VM requires roughly **65 GiB of free disk space** to hold Apple's ~25 GiB restore image, the ~27 GiB installed base image, and initial guest writes. By default, a Mac VM uses 4 vCPUs, 8 GiB of memory, and a 100 GiB APFS clone disk. Later Mac VMs inherit the prepared base image's capacity unless you pass `--disk`. See [Platforms and limits](../../about/status/) for guest-specific constraints.
+Allow roughly **65 GiB of free disk space** for the Apple restore image and base installation. By default, a Mac VM uses 4 vCPUs, 8 GiB of memory, and a 100 GiB APFS clone disk. Later Mac VMs inherit the prepared base image's capacity unless you pass `--disk`. See [macOS VM requirements](../macos/#requirements) for download and restore sizes.
 
 ## Download Barn 1.2.0 {#release-downloads}
 
