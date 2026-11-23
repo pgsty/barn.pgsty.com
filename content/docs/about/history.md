@@ -8,6 +8,18 @@ icon: fa-solid fa-clock-rotate-left
 > [!NOTE]
 > This page collects source, packaging, VM, and public-installation evidence through 2026-11-23. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/blog/release/).
 
+## Barn 1.3.0 public release — 2026-11-23 {#release-1-3-0}
+
+The annotated tag `v1.3.0` points to `ef58e770e43e7d80e060c077bb80cf1943c6bf6b`. Before tagging, this commit passed [source and native Mac CI](https://github.com/pgsty/barn/actions/runs/45087053943) and [packaging CI](https://github.com/pgsty/barn/actions/runs/45087053964), including the full GoReleaser snapshot. The repository keeps its Apple signing credentials on the release Mac, so the [tag workflow](https://github.com/pgsty/barn/actions/runs/45087833196) skipped remote assembly. Apple accepted the local build as described in [local release verification](#release-1-3-0-build).
+
+GitHub marked release `454853556` as the latest stable version at `2026-11-23T00:21:05Z`. For each of the 20 attachments, the authenticated draft download and the anonymous public download matched the local file in size and SHA-256. All 19 entries in `checksums.txt` verified. The public `releases/latest` link resolved to `v1.3.0`. [Barn 1.3.0 release and downloads](https://github.com/pgsty/barn/releases/tag/v1.3.0)
+
+The public `latest` installer completed fresh installations on Apple Silicon and Linux amd64. Both CLIs reported version `1.3.0` and commit `ef58e77`. [Installation and platform downloads](../../start/installation/#release-downloads)
+
+Homebrew upgraded an existing Apple Silicon installation from 1.2.0 to 1.3.0. The installed CLI reported the tagged commit and passed `brew test`, including signature checks for the CLI, hosts helper, and `Barn.app`. The formula passed `brew style` and `brew audit --strict --online`. Each of its four archive URLs served the size and digest recorded for the release. [Homebrew formula update](https://github.com/pgsty/homebrew-infra/commit/b107c83618ec533963cdaab34d0c5b7058011cec)
+
+The first tap CI run flagged Ruby expressions in the shared updater and its tests. After the style fix, the updater passed 168 assertions and produced the same 128 asset names across 32 formulae and four platforms. [Tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45088842809)
+
 ## Barn 1.3.0 local release verification — 2026-11-23 {#release-1-3-0-build}
 
 The release build at `ef58e770e43e7d80e060c077bb80cf1943c6bf6b` passed `make check` and `make mac-native-test`. `make release-local` produced four platform archives, four Linux packages, eight SPDX files, the installer, the Homebrew formula, release metadata, and `checksums.txt`. All 19 entries in the checksum file verified. Apple accepted notarization submission `8ced9387-3265-41ec-ac15-d515c3a7912f`. The app extracted from the final Darwin arm64 archive passed `stapler validate`, and Gatekeeper reported `Notarized Developer ID`. [Release source](https://github.com/pgsty/barn/commit/ef58e770e43e7d80e060c077bb80cf1943c6bf6b)

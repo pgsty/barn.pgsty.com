@@ -8,6 +8,18 @@ icon: fa-solid fa-clock-rotate-left
 > [!NOTE]
 > 本页汇集截至 2026-11-23 的源码、打包、虚拟机与公开安装验证记录，每条注明实测的源码或发行版本。当前宿主支持与版本行为请查阅[平台与限制](../status/)及[发布说明](/zh/blog/release/)。
 
+## Barn 1.3.0 正式发布 — 2026-11-23 {#release-1-3-0}
+
+注解标签 `v1.3.0` 指向 `ef58e770e43e7d80e060c077bb80cf1943c6bf6b`。打标签前，该提交通过了[源码与 Mac 原生组件 CI](https://github.com/pgsty/barn/actions/runs/45087053943) 和[打包 CI](https://github.com/pgsty/barn/actions/runs/45087053964)，包括完整的 GoReleaser 快照。Apple 签名凭据保存在发布用的 Mac 上，因此[标签工作流](https://github.com/pgsty/barn/actions/runs/45087833196)按配置跳过了远端构建。本地构建的 Apple 公证结果见[正式制品本地核验](#release-1-3-0-build)。
+
+北京时间 2026 年 11 月 23 日 08:21:05，GitHub 将发布 `454853556` 设为最新稳定版。从草稿回下载全部 20 个附件，再从公开地址匿名下载一遍，两次下载的文件大小和 SHA-256 都与本地一致，`checksums.txt` 中的 19 项校验全部通过。公开的 `releases/latest` 已指向 `v1.3.0`。[Barn 1.3.0 发布与下载](https://github.com/pgsty/barn/releases/tag/v1.3.0)
+
+通过公开的 `latest` 安装脚本在 Apple Silicon 和 Linux amd64 上分别完成全新安装，两端的 CLI 均报告版本 `1.3.0` 和提交 `ef58e77`。[安装指南与各平台下载](../../start/installation/#release-downloads)
+
+在 Apple Silicon 上，Homebrew 将已有的 1.2.0 原地升级到 1.3.0。安装后的 CLI 报告了标签对应的提交，`brew test` 通过了 CLI、hosts helper 和 `Barn.app` 的签名检查。配方通过了 `brew style` 和 `brew audit --strict --online`，四个平台的归档地址、文件大小和摘要均与发行包一致。[Homebrew 配方更新](https://github.com/pgsty/homebrew-infra/commit/b107c83618ec533963cdaab34d0c5b7058011cec)
+
+Tap 首次运行 CI 时，共用更新脚本及其测试中的 Ruby 表达式触发了风格检查。修正后，更新脚本通过 168 项断言，32 个配方在四个平台生成的 128 个制品名称均与修正前一致。[Tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45088842809)
+
 ## Barn 1.3.0 正式制品本地核验 — 2026-11-23 {#release-1-3-0-build}
 
 发布提交 `ef58e770e43e7d80e060c077bb80cf1943c6bf6b` 通过了 `make check` 和 `make mac-native-test`。`make release-local` 生成了四个平台归档、四个 Linux 软件包、八份 SPDX 清单、安装脚本、Homebrew 配方、发布元数据和 `checksums.txt`。校验清单中的 19 项全部通过。Apple 接受了公证提交 `8ced9387-3265-41ec-ac15-d515c3a7912f`。从最终 Darwin arm64 归档解出的应用通过 `stapler validate`，Gatekeeper 返回 `Notarized Developer ID`。[发布源码](https://github.com/pgsty/barn/commit/ef58e770e43e7d80e060c077bb80cf1943c6bf6b)
