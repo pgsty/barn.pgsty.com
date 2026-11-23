@@ -16,6 +16,8 @@ icon: fa-solid fa-clock-rotate-left
 
 在 Linux amd64 KVM 宿主上，正式 CLI 用 `el10x` 启动了 Rocky Linux 10.3。客机加载了镜像配方要求的六个内核模块，成功创建网桥、veth 和 nftables NAT 链，并通过 `barn time status` 与 `barn time sync` 检查。关机再启动后，磁盘上的测试数据仍在，随后销毁了测试部署。[Rocky 镜像核验](https://github.com/pgsty/barn/blob/v1.3.0/packaging/image-pipeline/normalize-guest.sh)
 
+在 Apple Silicon 上，两台 macOS 27.2.1 客机分首轮和续跑覆盖了全部 15 项无界面生命周期验收，使用同一批客机磁盘。第二台客机首次启动负载较高时，SSH 握手超时。正常重启、暂时将配置从 2 核 4 GiB 调至 4 核 8 GiB 并等待客机负载回落后，复核了两台客机原有的实例 ID、SSH 身份及磁盘标记。后续检查覆盖共享目录、网络隔离、正常关机再启动，以及重建后更换身份。最后将配置恢复到 2 核 4 GiB，读回了原始磁盘标记，打开原生桌面，并在窗口可见时通过 SSH 确认构建号为 `26B131`。这次启动初期一次 SSH 命令返回 255，随后连续两次成功读回原始标记。[原生 Mac 验收脚本](https://github.com/pgsty/barn/blob/v1.3.0/tests/mac-live-acceptance.py)
+
 ## Barn 1.3.0 打标签前的检查 — 2026-11-22 {#release-1-3-0-preparation}
 
 1.3.0 候选提交在 Apple Silicon 上通过了 `make check`、`make mac-native-test` 和 `make release-snapshot`。两个官方源提供的签名目录 `2026112101` 与候选版本内置的目录逐字节一致，17 个稳定镜像的大小均与签名目录相符。macOS 回归测试使用系统 `plutil` 区分了缺失的子网地址和已配置的掩码。预览测试确认，空闲子网可以将受保护配置的读取延至批准安装后，真实网段冲突仍会阻止安装。[候选提交](https://github.com/pgsty/barn/commit/4822bcb1850cae5b4cc419eda16102bf9dee7656)
