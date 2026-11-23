@@ -14,11 +14,11 @@ icon: fa-solid fa-clock-rotate-left
 
 北京时间 2026 年 11 月 23 日 08:21:05，GitHub 将发布 `454853556` 设为最新稳定版。从草稿回下载全部 20 个附件，再从公开地址匿名下载一遍，两次下载的文件大小和 SHA-256 都与本地一致，`checksums.txt` 中的 19 项校验全部通过。公开的 `releases/latest` 已指向 `v1.3.0`。[Barn 1.3.0 发布与下载](https://github.com/pgsty/barn/releases/tag/v1.3.0)
 
-通过公开的 `latest` 安装脚本在 Apple Silicon 和 Linux amd64 上分别完成全新安装，两端的 CLI 均报告版本 `1.3.0` 和提交 `ef58e77`。[安装指南与各平台下载](../../start/installation/#release-downloads)
+通过公开的 `latest` 安装脚本在 Apple Silicon 和 Linux amd64 上分别完成全新安装。两端首次从 1.2.0 升级时，都因连接 GitHub 超时或中断而停止。重新下载后，两端均升级到 `1.3.0`（`ef58e77`），旧版 CLI 仍可运行，测试数据也完整保留。两端都从局域网镜像源激活了签名目录 `2026112101`。升级后的 Mac 应用通过 `stapler validate`，Gatekeeper 返回 `Notarized Developer ID`。[安装指南与各平台下载](../../start/installation/#release-downloads)
 
 在 Apple Silicon 上，Homebrew 将已有的 1.2.0 原地升级到 1.3.0。安装后的 CLI 报告了标签对应的提交，`brew test` 通过了 CLI、hosts helper 和 `Barn.app` 的签名检查。配方通过了 `brew style` 和 `brew audit --strict --online`，四个平台的归档地址、文件大小和摘要均与发行包一致。[Homebrew 配方更新](https://github.com/pgsty/homebrew-infra/commit/b107c83618ec533963cdaab34d0c5b7058011cec)
 
-Tap 首次运行 CI 时，共用更新脚本及其测试中的 Ruby 表达式触发了风格检查。修正后，更新脚本通过 168 项断言，32 个配方在四个平台生成的 128 个制品名称均与修正前一致。[Tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45088842809)
+Tap 首次运行 CI 时，共用更新脚本及其测试中的 Ruby 表达式触发了风格检查。修正后，更新脚本通过 168 项断言，32 个配方在四个平台生成的 128 个制品名称均与修正前一致。Linux、Intel Mac 和 Apple Silicon 三项 CI 全部通过。[Tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45088842809)
 
 ## Barn 1.3.0 正式制品本地核验 — 2026-11-23 {#release-1-3-0-build}
 

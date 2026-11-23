@@ -14,11 +14,11 @@ The annotated tag `v1.3.0` points to `ef58e770e43e7d80e060c077bb80cf1943c6bf6b`.
 
 GitHub marked release `454853556` as the latest stable version at `2026-11-23T00:21:05Z`. For each of the 20 attachments, the authenticated draft download and the anonymous public download matched the local file in size and SHA-256. All 19 entries in `checksums.txt` verified. The public `releases/latest` link resolved to `v1.3.0`. [Barn 1.3.0 release and downloads](https://github.com/pgsty/barn/releases/tag/v1.3.0)
 
-The public `latest` installer completed fresh installations on Apple Silicon and Linux amd64. Both CLIs reported version `1.3.0` and commit `ef58e77`. [Installation and platform downloads](../../start/installation/#release-downloads)
+The public `latest` installer completed fresh installations on Apple Silicon and Linux amd64. On each host a GitHub connection timeout or disconnect interrupted the first attempt to upgrade from 1.2.0. After retrying the public download, both installations reported `1.3.0` at `ef58e77`, retained a runnable 1.2.0 CLI and the test data marker, and activated signed catalog `2026112101` from the LAN mirror. The upgraded Mac app passed `stapler validate` and Gatekeeper reported `Notarized Developer ID`. [Installation and platform downloads](../../start/installation/#release-downloads)
 
 Homebrew upgraded an existing Apple Silicon installation from 1.2.0 to 1.3.0. The installed CLI reported the tagged commit and passed `brew test`, including signature checks for the CLI, hosts helper, and `Barn.app`. The formula passed `brew style` and `brew audit --strict --online`. Each of its four archive URLs served the size and digest recorded for the release. [Homebrew formula update](https://github.com/pgsty/homebrew-infra/commit/b107c83618ec533963cdaab34d0c5b7058011cec)
 
-The first tap CI run flagged Ruby expressions in the shared updater and its tests. After the style fix, the updater passed 168 assertions and produced the same 128 asset names across 32 formulae and four platforms. [Tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45088842809)
+The first tap CI run flagged Ruby expressions in the shared updater and its tests. After the style fix, the updater passed 168 assertions and produced the same 128 asset names across 32 formulae and four platforms. Tap CI passed on Linux, Intel Mac, and Apple Silicon. [Tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45088842809)
 
 ## Barn 1.3.0 local release verification — 2026-11-23 {#release-1-3-0-build}
 
