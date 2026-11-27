@@ -3,11 +3,12 @@ title: Image Commands
 description: Refresh signed catalogs, inspect or download images, import local files, and prune caches.
 weight: 40
 date: 2026-11-11
+lastmod: 2026-11-26
 ---
 
 Refresh signed catalogs, inspect or download images, import local files, and prune caches.
 
-This reference covers **Barn 1.3.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+This reference covers **Barn 1.4.0**. Option tables give the earliest version for each option. [Version baseline](/docs/reference/commands/#versions) · [Global options](/docs/reference/commands/#global-options)
 
 Official repositories and HTTP sources require a trusted detached signature. An explicitly selected custom HTTPS repository or local directory can be unsigned, provided the source is exactly that repository's `catalog.json`. Any supplied signature must verify. See [catalog trust](../../images/#trust-and-verification).
 
@@ -98,6 +99,35 @@ barn image pull u24 --mirror
 barn image pull d13 -A amd64 --repo /srv/barn
 ```
 
+## `barn image update` {#barn-image-update}
+
+```text
+barn image update [image[:channel]...] [flags]
+```
+
+Available in the **1.4.0**. Barn refreshes the selected repository's catalog under its trust policy, then downloads and verifies the selected files. With no arguments, it updates the image families and architectures already in the cache. An empty cache results in a catalog refresh only.
+
+To fetch a specific build into an empty cache, name an architecture alias such as `d13i` (amd64) or `d13a` (arm64). A bare family such as `d13` updates its cached architectures and uses the host architecture for its first download. The default channel is `stable`. Use `image pull` for a pinned version such as `d13@20261123.2671.1`. Existing VMs keep their original base images.
+
+The command alias is `u`.
+
+| Option | Effect | Available in |
+|---|---|---|
+| `-A, --arch string` | Select one architecture, including `native`, `amd64` or `arm64` | 1.4.0 |
+| `-d, --dry-run` | Verify the candidate catalog and preview downloads and requested cleanup without writing local state | 1.4.0 |
+| `--prune` | After successful downloads, remove files eligible under the normal pruning rules | 1.4.0 |
+| `--mirror` | Select the China official repository | 1.4.0 |
+| `-r, --repo string` | Select a repository URL or directory. Takes precedence over `--mirror` and `BARN_REPO` | 1.4.0 |
+{.wide .expand}
+
+```bash
+barn image update --dry-run
+barn image update d13i d13a
+barn image update --mirror --prune --dry-run
+```
+
+`--prune` applies to the whole cache, including when you name individual images. The active catalog, applied VMs and registered local aliases protect the files they reference. [Pruning rules](../../images/#pruning)
+
 ## `barn image import` {#barn-image-import}
 
 ```text
@@ -172,7 +202,7 @@ barn --json image reset --repo /srv/barn
 barn image prune [flags]
 ```
 
-List reclaimable cache files by default. `--yes` deletes candidates; it is mutually exclusive with `--dry-run`. The selected active catalog, applied node base-image digests, and registered local aliases protect their referenced files. Stale recognized staging files can also be removed; quarantined `.corrupt-*` files remain.
+List reclaimable cache files by default. Use `--yes` to delete the candidates or `--dry-run` to preview them. The selected active catalog, applied node base-image digests, and registered local aliases protect their referenced images. Recognized staging files and read-only quarantine files such as `*.qcow2.corrupt-<timestamp>` are also eligible for removal.
 
 Preview with the same repository selection you will use for deletion. Deletion is sequential; an error on a later file does not restore files already removed. See [pruning rules](../../images/#pruning).
 
@@ -193,6 +223,6 @@ barn image prune --repo /srv/barn --yes
 
 ## Implementation {#implementation}
 
-[command_image.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_image.go) · [images.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/images.go)
+[command_image.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_image.go) · [images.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/images.go)
 
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.4.0.

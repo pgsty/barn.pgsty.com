@@ -39,7 +39,7 @@ To develop Barn itself, see [Build the Mac component](../source-build/#mac-compo
 barn mac up
 ```
 
-On a Mac with no prepared base, Barn 1.3.0 selects **macOS 27.2.1 (`26B131`)**. On a Mac prepared by an earlier release, run `barn mac image update` to prepare 27.2.1 for future VMs while keeping existing VMs on their current bases.
+On a Mac with no prepared base, Barn 1.4.0 selects **macOS 27.2.1 (`26B131`)**. On a Mac prepared by an earlier release, run `barn mac image update` to prepare 27.2.1 for future VMs while keeping existing VMs on their current bases.
 
 On first download, Barn shows the build and disk requirements. For 27.2.1 the prompt reads:
 

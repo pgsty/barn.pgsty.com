@@ -7,7 +7,7 @@ date: 2026-11-11
 
 检查、安装和移除 Linux 客机使用的固定 IP 网络。
 
-本参考对应 **Barn 1.3.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+本参考对应 **Barn 1.4.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
 
 ## `barn network status` {#barn-network-status}
 
@@ -80,6 +80,6 @@ barn network uninstall --yes
 
 ## 实现依据 {#implementation}
 
-[command_network.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_network.go)
+[command_network.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_network.go)
 
-发布源码与 1.1.0–1.3.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。
+发布源码与 1.1.0–1.4.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

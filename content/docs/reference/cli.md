@@ -6,7 +6,7 @@ icon: fa-solid fa-terminal
 aliases: [/docs/reference/json-api/]
 ---
 
-This page describes Barn 1.3.0 global presentation, Linux lifecycle semantics, structured output, and exit codes. For syntax, options, defaults, and examples, use the [Command Reference](../commands/). Native Mac runtime contracts are in [Mac Reference](../mac/).
+This page describes Barn 1.4.0 global presentation, Linux lifecycle semantics, structured output, and exit codes. For syntax, options, defaults, and examples, use the [Command Reference](../commands/). Native Mac runtime contracts are in [Mac Reference](../mac/).
 
 ```text
 barn [--json|--yaml] [-v|--verbose] <command> [flags] [node...]
@@ -176,7 +176,7 @@ barn restart meta node-1 -p 2
 
 A startup worker remains occupied while its guest boots and passes SSH/readiness checks. With `--no-wait`, it becomes available after QEMU starts and its process identity is verified. Disk preparation completes before the startup phase begins. `provision --parallel` keeps its separate default of `1`; native macOS guest limits are documented under [Mac commands](../mac/).
 
-Implementation and regression coverage: [`concurrency.go`](https://github.com/pgsty/barn/blob/v1.3.0/internal/private/concurrency.go), [`concurrency_test.go`](https://github.com/pgsty/barn/blob/v1.3.0/internal/private/concurrency_test.go), and [`lifecycle_parallel_test.go`](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/lifecycle_parallel_test.go).
+Implementation and regression coverage: [`concurrency.go`](https://github.com/pgsty/barn/blob/v1.4.0/internal/linuxvm/concurrency.go), [`concurrency_test.go`](https://github.com/pgsty/barn/blob/v1.4.0/internal/linuxvm/concurrency_test.go), and [`lifecycle_parallel_test.go`](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/lifecycle_parallel_test.go).
 
 Native acceptance on 2026-11-10 used six Debian 13 guests in a temporary `BARN_HOME` on macOS/arm64 with 18 logical CPUs. The automatic default was 16 and reached six concurrent startups; an explicit value of 1 kept startup and shutdown serial; an explicit value of 32 reached six concurrent restarts. All guests passed readiness checks, and the test deployment was destroyed afterward.
 

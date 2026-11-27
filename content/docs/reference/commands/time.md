@@ -6,7 +6,7 @@ weight: 35
 date: 2026-11-19
 ---
 
-This reference covers **Barn 1.3.0**, which adds `barn time` for measuring and synchronizing Linux guest clocks; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+Barn 1.3.0 introduced `barn time` to measure and synchronize Linux guest clocks. This page covers Barn 1.4.0. All time commands accept the global options. [Version history](/docs/reference/commands/#versions) · [Global options](/docs/reference/commands/#global-options)
 
 Barn uses the host wall clock as the reference and operates through management SSH, including when guests have no Internet access. Official Linux images provide the required Python 3 and passwordless sudo. The helper supports Python 3.6 and later. These commands apply to Linux guests in the deployment selected by `BARN_HOME`.
 
@@ -71,6 +71,6 @@ Pigsty rewrites Chrony configuration during NODE deployment. Set `node_ntp_serve
 
 ## Implementation {#implementation}
 
-[command_time.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_time.go) · [timesync](https://github.com/pgsty/barn/tree/v1.3.0/internal/timesync) · [timejob](https://github.com/pgsty/barn/tree/v1.3.0/internal/timejob)
+[command_time.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_time.go) · [timesync](https://github.com/pgsty/barn/tree/v1.4.0/internal/timesync) · [timejob](https://github.com/pgsty/barn/tree/v1.4.0/internal/timejob)
 
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.4.0.

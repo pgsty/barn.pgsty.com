@@ -6,7 +6,7 @@ icon: fa-solid fa-file-code
 aliases: [/docs/concepts/project-model/]
 ---
 
-This reference covers **Barn 1.3.0**. Linux defaults are 1 vCPU and 2 GiB (since 1.2.0; set `vm_cpu: 2` and `vm_mem: 4GiB` explicitly to preserve 1.1.0 defaults). See the [version baseline](../commands/#versions) and check the installed build with `barn version` and `--help`.
+This reference covers **Barn 1.4.0**. Linux defaults are 1 vCPU and 2 GiB (since 1.2.0; set `vm_cpu: 2` and `vm_mem: 4GiB` explicitly to preserve 1.1.0 defaults). See the [version baseline](../commands/#versions) and check the installed build with `barn version` and `--help`.
 
 ## Discovery {#discovery}
 

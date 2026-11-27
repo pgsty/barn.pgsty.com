@@ -13,6 +13,6 @@ cascade:
   toc_taxonomies: false
 ---
 
-**[Barn 1.3.0](1.3.0/)** (2026-11-23) is the current stable release. Earlier `0.x` builds were GitHub pre-releases. See [Install Barn](/docs/start/installation/) for installation commands and asset verification.
+**[Barn 1.4.0](1.4.0/)** (2026-11-27) is the current stable release. Earlier `0.x` builds were GitHub pre-releases. See [Install Barn](/docs/start/installation/) for installation commands and asset verification.
 
-This archive covers every release and validation milestone from the initial `2026-08-24` development snapshot through `v1.3.0`.
+This archive covers every release and validation milestone from the initial `2026-08-24` development snapshot through `v1.4.0`.

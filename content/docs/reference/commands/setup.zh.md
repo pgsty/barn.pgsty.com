@@ -7,7 +7,7 @@ date: 2026-11-11
 
 生成清单、准备宿主、校验配置，以及查看版本和生成补全脚本。
 
-本参考对应 **Barn 1.3.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+本参考对应 **Barn 1.4.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
 
 ## `barn setup` {#barn-setup}
 
@@ -155,6 +155,6 @@ barn completion powershell
 
 ## 实现依据 {#implementation}
 
-[command_setup.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_setup.go) · [command_misc.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_misc.go) · [command_root.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_root.go)
+[command_setup.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_setup.go) · [command_misc.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_misc.go) · [command_root.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_root.go)
 
-发布源码与 1.1.0–1.3.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。
+发布源码与 1.1.0–1.4.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

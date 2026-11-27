@@ -6,7 +6,7 @@ weight: 35
 date: 2026-11-19
 ---
 
-本参考对应 **Barn 1.3.0** 新增的 `barn time` 命令，用于测量并同步 Linux 客机时钟，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+Barn 1.3.0 引入了 `barn time` 命令，用于测量并同步 Linux 客机时钟。本页说明该命令在 Barn 1.4.0 中的行为。[版本记录](/zh/docs/reference/commands/#versions)所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
 
 Barn 以宿主系统时间为基准，通过管理 SSH 操作，客机可以保持断网。官方 Linux 镜像已具备所需的 Python 3 和免密 sudo。客机脚本支持 Python 3.6 及以上版本。这些命令管理 `BARN_HOME` 所选部署中的 Linux 客机。
 
@@ -71,6 +71,6 @@ Pigsty 部署 NODE 时会重新生成 Chrony 配置，应在 Pigsty 清单中设
 
 ## 实现依据 {#implementation}
 
-[command_time.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_time.go) · [timesync](https://github.com/pgsty/barn/tree/v1.3.0/internal/timesync) · [timejob](https://github.com/pgsty/barn/tree/v1.3.0/internal/timejob)
+[command_time.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_time.go) · [timesync](https://github.com/pgsty/barn/tree/v1.4.0/internal/timesync) · [timejob](https://github.com/pgsty/barn/tree/v1.4.0/internal/timejob)
 
-发布源码与 1.1.0–1.3.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。
+发布源码与 1.1.0–1.4.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

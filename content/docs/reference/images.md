@@ -8,18 +8,18 @@ icon: fa-solid fa-compact-disc
 Barn resolves Linux guest images from a static catalog and immutable `qcow2` artifacts. Official and HTTP repositories require Ed25519/minisign catalog signatures, while explicitly selected local directory and HTTPS repositories may be unsigned. You can activate newer image catalogs with `barn update` without replacing the `barn` binary; the binary defines the trusted signing public keys and `qcow2` safety rules.
 
 > [!WARNING]
-> `el7` (CentOS Linux 7.9) is an EOL `deprecated` compatibility image. Embedded catalog `2026112101` also marks `el8` (Rocky Linux 8) and `u22` (Ubuntu 22.04 LTS) as `deprecated` as support is phased out. Prefer `el9`, `el10`, `d12`, `d13`, `u24`, or `u26` for new labs.
+> `el7` (CentOS Linux 7.9) is an EOL `deprecated` compatibility image. Embedded catalog `2026112601` also marks `el8` (Rocky Linux 8) and `u22` (Ubuntu 22.04 LTS) as `deprecated` as support is phased out. Prefer `el9`, `el10`, `d12`, `d13`, `u24`, or `u26` for new labs.
 
 ## Aliases and pull order {#aliases-and-pull-order}
 
-Barn 1.3.0 embeds signed image catalog `2026112101`, which is also published on both official repositories (Barn 1.2.0 users can activate it via `barn update`). Its nine distribution families select 17 `stable` artifacts, with 29 artifacts in total including retained versions. `el7` is `amd64`-only, and every other family provides both `amd64` and `arm64`. When no image is specified, Barn selects `u24:stable` (Ubuntu 24.04 LTS) on the host's native architecture.
+Barn 1.4.0 embeds signed image catalog `2026112601`, which is also published on both official repositories (upgrade the CLI to 1.4.0 before running `barn update`). Its nine distribution families select 17 `stable` artifacts, with 31 artifacts in total including retained versions. `el7` is `amd64`-only, and every other family provides both `amd64` and `arm64`. When no image is specified, Barn selects `u24:stable` (Ubuntu 24.04 LTS) on the host's native architecture.
 
-The table below lists the `stable` channel targets in catalog `2026112101`. See the [2026-11-21 refresh record](/blog/design/image-refresh-20261121/) for upstream versions and acceptance results, and [Platforms and Limits](../../about/status/) for host support details.
+The table below lists the `stable` channel targets in catalog `2026112601`. See the [Debian 13.8 acceptance record](/blog/design/image-refresh-20261126/) for upstream versions and acceptance results, and [Platforms and Limits](../../about/status/) for host support details.
 
 | Family | Published `stable` | Family aliases | Architecture aliases (`arm64` / `amd64`) |
 |---|---|---|---|
 | `d12` | `20261117.2665.1` | `debian12`, `bookworm` | `d12a` / `d12x`, `d12i` |
-| `d13` | `20261116.2664.1` | `d`, `debian`, `debian13`, `trixie` | `d13a`, `da` / `d13x`, `d13i`, `dx`, `di` |
+| `d13` | `20261123.2671.1` | `d`, `debian`, `debian13`, `trixie` | `d13a`, `da` / `d13x`, `d13i`, `dx`, `di` |
 | `el7` | `7.9.20221112.0` | `c7`, `centos7`, `centos79` | — / `el7x`, `el7i`, `c7x`, `c7i` |
 | `el8` | `8.10.20240528.3` | `rocky8` | `el8a` / `el8x`, `el8i` |
 | `el9` | `9.9.20261112.1` | `rocky9` (`rocky` in 1.2.0) | `el9a` / `el9x`, `el9i` |
@@ -55,7 +55,7 @@ barn image list
 barn image info d13
 barn image info d13:stable
 barn image info el9@9.9
-barn image pull d13@20261116.2664.1
+barn image pull d13@20261123.2671.1
 barn image pull d13 --arch arm64
 ```
 
@@ -148,8 +148,8 @@ Repository management rules (`barn repo scan|build|verify /absolute/repo`):
 - Channels and dot-separated numeric prefixes (`el9@9.9`, `el9@9`) resolve to an exact version key when present or the highest matching numeric version, yielding an immutable artifact identity `(image, exact version, arch)`:
   ```text
   d13:stable + native
-    -> d13@20261116.2664.1 + arm64
-    -> images/d13-20261116.2664.1-arm64.qcow2
+    -> d13@20261123.2671.1 + arm64
+    -> images/d13-20261123.2671.1-arm64.qcow2
   ```
 - **`barn repo scan`** is read-only and does not require `qemu-img`; it exits `0` while reporting any `missing`, `unsafe`, or `untracked` files in its output arrays (automation must check that `missing` and `unsafe` are empty).
 - **`barn repo build`** and **`barn repo verify`** require `qemu-img`. `build` validates `repo.yaml`, inspects every `qcow2` artifact, and atomically writes `catalog.json` (failing if any declared artifact is `missing` or `unsafe`, and omitting `untracked` files). `verify` checks that the existing `catalog.json` matches a fresh build byte-for-byte. Increment `revision` whenever catalog contents change, upload immutable `.qcow2` files before updating `catalog.json` and `catalog.json.minisig`, and publish the catalog and signature together.
@@ -164,7 +164,7 @@ local-images.json # Registry of named local-* image aliases
 local/
   <sha256>.qcow2 # Imported local qcow2 files indexed by content digest
 d13/
-  d13-20261116.2664.1-arm64.qcow2 # Verified read-only catalog artifacts by family
+  d13-20261123.2671.1-arm64.qcow2 # Verified read-only catalog artifacts by family
 u24/
   u24-20261017.0.1-arm64.qcow2
 ```
@@ -193,6 +193,6 @@ barn image prune --yes
 
 `barn image prune` (or `barn image prune --dry-run`) lists candidate files that can be reclaimed; passing `--yes` deletes them.
 
-`prune` protects all artifacts referenced by the selected repository's active catalog, all base image digests used by currently applied nodes, and all registered `local-*` aliases (preserving cached images across `destroy` and `purge`). Only unreferenced images from older catalogs or other repositories and recognized stale staging files become candidates; quarantined `.corrupt-*` files are left in place for manual inspection, and unexpected/unsafe files cause an error. Always preview with `--dry-run` (passing `--repo` when checking a custom repository), as `prune --yes` deletes candidates sequentially without rolling back earlier deletions if a later file fails inspection.
+`prune` protects images referenced by the selected repository's active catalog, applied nodes, and registered `local-*` aliases. It can remove unreferenced images, recognized staging files, and read-only quarantine files ending in `.qcow2.corrupt-<timestamp>` or `.img.corrupt-<timestamp>`. To retain a quarantined copy for inspection, copy it outside the cache before cleanup. Preview the candidates with `--dry-run` and the same `--repo` you will use for deletion. If a later file fails inspection, files already deleted by `prune --yes` stay deleted.
 
 To export the binary's embedded schema-3 catalog byte-for-byte when bootstrapping a mirror, run `go run ./tools/catalogexport /absolute/new/catalog.json`. Any public catalog published at the embedded revision number must match those exact bytes.

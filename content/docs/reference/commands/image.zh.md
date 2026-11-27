@@ -3,11 +3,12 @@ title: 镜像命令
 description: 更新签名目录、查看和下载镜像、导入本地文件以及清理缓存。
 weight: 40
 date: 2026-11-11
+lastmod: 2026-11-26
 ---
 
 更新签名目录、查看和下载镜像、导入本地文件以及清理缓存。
 
-本参考对应 **Barn 1.3.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+本页覆盖**Barn 1.4.0** 的镜像命令。选项表注明各选项的最早可用版本。[版本基线](/zh/docs/reference/commands/#versions) · [全局选项](/zh/docs/reference/commands/#global-options)
 
 官方仓库和 HTTP 源必须提供受信任的分离签名。显式选择的自定义 HTTPS 仓库或本地目录可以不签名，但来源必须恰好是该仓库的 `catalog.json`；只要提供了签名，就必须验签成功。详见[目录信任规则](../../images/#trust-and-verification)。
 
@@ -98,6 +99,35 @@ barn image pull u24 --mirror
 barn image pull d13 -A amd64 --repo /srv/barn
 ```
 
+## `barn image update` {#barn-image-update}
+
+```text
+barn image update [image[:channel]...] [flags]
+```
+
+**1.4.0** 提供此命令。Barn 按所选仓库的信任策略刷新镜像目录，然后下载并校验选中的镜像。无参数时更新本地已缓存的镜像家族及架构。缓存为空时，只刷新目录。
+
+首次下载可以直接指定架构别名，例如 `d13i`（amd64）或 `d13a`（arm64）。只写家族名（如 `d13`）时，更新该家族已缓存的架构，首次下载则使用宿主架构。默认通道是 `stable`。要固定到 `d13@20261123.2671.1` 这样的版本，使用 `image pull`。已有虚拟机继续使用原基础镜像。
+
+命令别名为 `u`。
+
+| 选项 | 作用 | 可用版本 |
+|---|---|---|
+| `-A, --arch string` | 指定单个架构，支持 `native`、`amd64`、`arm64` | 1.4.0 |
+| `-d, --dry-run` | 校验候选目录，预览下载和所请求的清理，不写入本地状态 | 1.4.0 |
+| `--prune` | 下载成功后按常规清理规则删除可回收文件 | 1.4.0 |
+| `--mirror` | 使用中国官方仓库 | 1.4.0 |
+| `-r, --repo string` | 指定仓库 URL 或目录，优先于 `--mirror` 和 `BARN_REPO` | 1.4.0 |
+{.wide .expand}
+
+```bash
+barn image update --dry-run
+barn image update d13i d13a
+barn image update --mirror --prune --dry-run
+```
+
+即使指定了镜像名，`--prune` 也会检查整个缓存。活动目录、已应用的虚拟机和本地注册别名仍会保护各自引用的文件。[缓存清理规则](../../images/#pruning)
+
 ## `barn image import` {#barn-image-import}
 
 ```text
@@ -172,7 +202,7 @@ barn --json image reset --repo /srv/barn
 barn image prune [flags]
 ```
 
-默认列出可回收缓存文件，`--yes` 才删除候选文件，与 `--dry-run` 互斥。所选仓库的活动目录、已应用节点的基础镜像摘要和本地别名注册表会保护所引用的文件；可识别的过期暂存文件也可清理，隔离的 `.corrupt-*` 文件保留。
+默认列出可回收的缓存文件。使用 `--yes` 删除候选文件，或使用 `--dry-run` 预览。所选仓库的活动目录、已应用节点的基础镜像摘要和本地别名注册表会保护所引用的镜像。符合命名规则的暂存文件，以及 `*.qcow2.corrupt-<timestamp>` 等只读隔离文件，也会列入清理范围。
 
 预览和删除时应使用相同的仓库选择。删除按顺序执行，后续文件发生错误不会恢复已经删除的文件。详见[清理规则](../../images/#pruning)。
 
@@ -193,6 +223,6 @@ barn image prune --repo /srv/barn --yes
 
 ## 实现依据 {#implementation}
 
-[command_image.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_image.go) · [images.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/images.go)
+[command_image.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_image.go) · [images.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/images.go)
 
-发布源码与 1.1.0–1.3.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。
+发布源码与 1.1.0–1.4.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

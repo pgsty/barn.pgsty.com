@@ -7,7 +7,7 @@ sections:
   - cta
 
 hero:
-  eyebrow: Barn 1.3.0 · 稳定版 · Apache-2.0
+  eyebrow: Barn 1.4.0 · 稳定版 · Apache-2.0
   title_lines:
     - words:
         - { text: 多节点 Linux 实验环境 }
@@ -27,8 +27,8 @@ hero:
     - { label: 启动 Linux 实验环境, url: docs/start/tutorial/, icon: fa-solid fa-terminal, style: primary }
     - { label: 运行 macOS 虚拟机, url: docs/start/macos/, icon: fa-brands fa-apple, style: ghost }
   detail:
-    label: 了解 1.3.0 的新变化
-    url: blog/release/1.3.0/
+    label: 了解 1.4.0 的新变化
+    url: blog/release/1.4.0/
 
 quickstart:
   eyebrow: 快速上手
@@ -47,7 +47,7 @@ quickstart:
   demo: |-
     {{< asciinema file="images/barn-first-run.cast" title="Barn 1.1.0 · macOS → Pigsty full" rows="18" fit="both" speed="1.25" idleTimeLimit="0.7" poster="npt:0:23.63" preload="true" >}}
 
-    录像录于 11 月 9 日，使用 Barn 1.1.0。1.3.0 的操作命令相同，默认规格为 1 vCPU / 2 GiB，状态表使用 `SPEC` / `ROOT` 列。
+    录像录于 11 月 9 日，使用 Barn 1.1.0。1.4.0 的操作命令相同，默认规格为 1 vCPU / 2 GiB，状态表使用 `SPEC` / `ROOT` 列。
   body: |-
     ```bash {title="macOS · Homebrew"}
     # 安装 CLI、Barn.app 与 QEMU
@@ -118,7 +118,7 @@ capabilities:
     - ref: 客机镜像
       title: 经过校验的客机镜像
       url: docs/start/images/
-      motto: '签名目录 `2026112101` · 9 个发行版系列 · 17 个稳定制品'
+      motto: '签名目录 `2026112601` · 9 个发行版系列 · 17 个稳定制品'
       bullets:
         - 'Ubuntu、Debian 与 Rocky Linux，覆盖 `amd64` 和 `arm64`（`el10a`、`d13x`、`u24`）'
         - '启动前校验签名元数据、SHA-256 与 qcow2 结构'

@@ -8,18 +8,18 @@ icon: fa-solid fa-compact-disc
 Barn 通过静态镜像目录与不可变 `qcow2` 产物解析 Linux 客机镜像。官方仓库与 HTTP 仓库必须提供 Ed25519/minisign 目录签名，用户显式指定的本地目录仓库与 HTTPS 仓库则允许不签名。日常可通过 `barn update` 激活新版镜像目录而无需升级 `barn` 二进制；受信任的签名公钥与 `qcow2` 安全检查规则则由二进制本身固定。
 
 > [!WARNING]
-> `el7`（CentOS Linux 7.9）属于已停服的 `deprecated` 兼容镜像。内置目录 `2026112101` 也将 `el8`（Rocky Linux 8）与 `u22`（Ubuntu 22.04 LTS）标记为 `deprecated`，逐步淘汰支持。新建实验环境建议优先选择 `el9`、`el10`、`d12`、`d13`、`u24` 或 `u26`。
+> `el7`（CentOS Linux 7.9）属于已停服的 `deprecated` 兼容镜像。内置目录 `2026112601` 也将 `el8`（Rocky Linux 8）与 `u22`（Ubuntu 22.04 LTS）标记为 `deprecated`，逐步淘汰支持。新建实验环境建议优先选择 `el9`、`el10`、`d12`、`d13`、`u24` 或 `u26`。
 
 ## 别名与拉取顺序 {#aliases-and-pull-order}
 
-Barn 1.3.0 内置签名镜像目录 `2026112101`，两个官方仓库均已发布同版本目录（Barn 1.2.0 用户也可通过 `barn update` 激活）。目录涵盖九个发行版系列，`stable` 通道选择 17 个产物，连同保留的历史版本共有 29 个产物。`el7` 仅提供 `amd64`，其余系列均同时提供 `amd64` 与 `arm64`。缺省请求为宿主原生架构的 `u24:stable`（Ubuntu 24.04 LTS）。
+Barn 1.4.0 内置签名镜像目录 `2026112601`，两个官方仓库均已发布同版本目录（先升级到 1.4.0，再运行 `barn update`）。目录涵盖九个发行版系列，`stable` 通道选择 17 个产物，连同保留的历史版本共有 31 个产物。`el7` 仅提供 `amd64`，其余系列均同时提供 `amd64` 与 `arm64`。缺省请求为宿主原生架构的 `u24:stable`（Ubuntu 24.04 LTS）。
 
-下表列出目录 `2026112101` 中各系列的 `stable` 版本。上游版本与验收结果见 [2026-11-21 更新记录](/zh/blog/design/image-refresh-20261121/)，宿主平台兼容性详见[平台与限制](../../about/status/)。
+下表列出目录 `2026112601` 中各系列的 `stable` 版本。上游版本与验收结果见 [Debian 13.8 验收记录](/zh/blog/design/image-refresh-20261126/)，宿主平台兼容性详见[平台与限制](../../about/status/)。
 
 | 镜像系列 | 已发布 `stable` | 系列别名 | 架构别名（`arm64` / `amd64`） |
 |---|---|---|---|
 | `d12` | `20261117.2665.1` | `debian12`、`bookworm` | `d12a` / `d12x`、`d12i` |
-| `d13` | `20261116.2664.1` | `d`、`debian`、`debian13`、`trixie` | `d13a`、`da` / `d13x`、`d13i`、`dx`、`di` |
+| `d13` | `20261123.2671.1` | `d`、`debian`、`debian13`、`trixie` | `d13a`、`da` / `d13x`、`d13i`、`dx`、`di` |
 | `el7` | `7.9.20221112.0` | `c7`、`centos7`、`centos79` | — / `el7x`、`el7i`、`c7x`、`c7i` |
 | `el8` | `8.10.20240528.3` | `rocky8` | `el8a` / `el8x`、`el8i` |
 | `el9` | `9.9.20261112.1` | `rocky9`（1.2.0 中含 `rocky`） | `el9a` / `el9x`、`el9i` |
@@ -55,7 +55,7 @@ barn image list
 barn image info d13
 barn image info d13:stable
 barn image info el9@9.9
-barn image pull d13@20261116.2664.1
+barn image pull d13@20261123.2671.1
 barn image pull d13 --arch arm64
 ```
 
@@ -148,8 +148,8 @@ images:
 - 通道与按点号分段的数值前缀（如 `el9@9.9`、`el9@9`）会解析为精确版本或匹配的最高版本，最终落定为不可变的三元组标识 `(image, exact version, arch)`：
   ```text
   d13:stable + native
-    -> d13@20261116.2664.1 + arm64
-    -> images/d13-20261116.2664.1-arm64.qcow2
+    -> d13@20261123.2671.1 + arm64
+    -> images/d13-20261123.2671.1-arm64.qcow2
   ```
 - **`barn repo scan`** 为只读检查，不依赖 `qemu-img`；即使存在 `missing`（缺失）或 `unsafe`（命名/类型不安全）的文件也会返回退出码 `0`，自动化脚本需检查输出中的 `missing` 与 `unsafe` 数组是否为空。
 - **`barn repo build`** 与 **`barn repo verify`** 依赖本机 `qemu-img`。`build` 校验 `repo.yaml` 并完整检查每个 `qcow2` 文件后原子替换 `catalog.json`（存在 `missing` 或 `unsafe` 文件时拒绝构建，`untracked` 未声明文件则仅报告而不写入目录）；`verify` 要求现有 `catalog.json` 与重新生成的结果逐字节一致。每次修改目录内容都必须递增 `revision`，发布时先上传不可变的 `.qcow2` 文件，最后同步更新 `catalog.json` 与 `catalog.json.minisig`。
@@ -164,7 +164,7 @@ local-images.json # 已注册的 local-* 本地镜像别名索引
 local/
   <sha256>.qcow2 # 按内容摘要索引的本地导入 qcow2 镜像
 d13/
-  d13-20261116.2664.1-arm64.qcow2 # 按系列分目录存放的只读缓存镜像
+  d13-20261123.2671.1-arm64.qcow2 # 按系列分目录存放的只读缓存镜像
 u24/
   u24-20261017.0.1-arm64.qcow2
 ```
@@ -193,6 +193,6 @@ barn image prune --yes
 
 `barn image prune`（或 `barn image prune --dry-run`）只列出可回收的候选文件，传入 `--yes` 才会实际删除。
 
-`prune` 会自动保护当前所选仓库活动目录中的全部镜像、已应用节点正在引用的镜像摘要以及已注册的 `local-*` 别名（因此执行 `destroy` 或 `purge` 后基础镜像缓存依然保留）。只有不再受当前目录、节点或本地别名保护的旧镜像及过期暂存文件才会成为清理候选；已隔离的 `.corrupt-*` 文件会原样保留供排查，未知或不安全的文件则会触发报错。由于 `prune --yes` 按顺序逐个删除候选文件且在中途出错时不会回滚已删除的文件，清理前请先运行 `--dry-run` 确认列表（检查自定义仓库时请附上相同的 `--repo`）。
+`prune` 会保护所选仓库活动目录、已应用节点和已注册的 `local-*` 别名引用的镜像。清理范围包括未被引用的镜像、符合命名规则的暂存文件，以及以 `.qcow2.corrupt-<timestamp>` 或 `.img.corrupt-<timestamp>` 结尾的只读隔离文件。若需保留隔离文件供排查，请先将它复制到缓存目录以外。删除前可用 `--dry-run` 预览候选列表，使用自定义仓库时传入相同的 `--repo`。如果后续文件检查失败，`prune --yes` 已删除的文件不会恢复。
 
 如需在初始化镜像站时逐字节导出二进制内置的 Schema-3 镜像目录，可在源码仓库下运行 `go run ./tools/catalogexport /absolute/new/catalog.json`；任何使用内置修订号发布的公开目录都必须与导出的字节完全一致。

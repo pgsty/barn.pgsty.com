@@ -6,7 +6,7 @@ icon: fa-solid fa-file-code
 aliases: [/docs/concepts/project-model/]
 ---
 
-本文对应 **Barn 1.3.0**，Linux 默认规格为 1 vCPU、2 GiB（自 1.2.0 起；升级时如需保留 1.1.0 的默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`）。另见[版本基线](../commands/#versions)，并用 `barn version` 与 `--help` 核对已安装构建。
+本文对应 **Barn 1.4.0**，Linux 默认规格为 1 vCPU、2 GiB（自 1.2.0 起；升级时如需保留 1.1.0 的默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`）。另见[版本基线](../commands/#versions)，并用 `barn version` 与 `--help` 核对已安装构建。
 
 ## 发现顺序 {#discovery}
 

@@ -6,7 +6,21 @@ icon: fa-solid fa-clock-rotate-left
 ---
 
 > [!NOTE]
-> This page collects source, packaging, VM, and public-installation evidence through 2026-11-23. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/blog/release/).
+> This page collects source, packaging, VM, and public-installation evidence through 2026-11-27. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/blog/release/).
+
+## Barn 1.4.0 public release — 2026-11-27 {#release-1-4-0}
+
+The annotated tag `v1.4.0` points to `9382a996cf56b9c486bdb210a1b8dd00ecda2b6d`. This commit passed the macOS and Linux source checks and the full packaging snapshot. Apple accepted notarization submission `57772859-4d6a-4059-9d95-f8cd33a2f7ba`. In the final Apple Silicon archive, the CLI, hosts helper and app passed signature verification. The app's stapled ticket validated, and Gatekeeper reported `Notarized Developer ID`. [Source CI](https://github.com/pgsty/barn/actions/runs/45977498057) · [Packaging CI](https://github.com/pgsty/barn/actions/runs/45977498065) · [Tag workflow](https://github.com/pgsty/barn/actions/runs/45978202427)
+
+Both official image repositories served revision `2026112601`, signed by key `B848292042883667`. Each activated in a fresh data directory and matched the embedded catalog byte for byte. The release check verified all 17 stable artifact sizes on each mirror. The LAN mirror also passed the SHA-256 check for all 31 images and both network-helper archives. [Image catalog and guest checks](/blog/design/image-refresh-20261126/) · [Pre-release fixes and verification](/blog/design/release-1-4-0-readiness/)
+
+GitHub published release `460427007` as the latest stable version at `2026-11-27T10:08:20Z`. All 20 draft attachments and all 20 anonymous public downloads matched the locally assembled files in size and SHA-256. The 19 entries in `checksums.txt` verified, and the public latest redirect selected `v1.4.0`. [Release and downloads](https://github.com/pgsty/barn/releases/tag/v1.4.0)
+
+On Apple Silicon and Linux amd64, the public latest installer passed a fresh installation, upgrade from 1.3.0, and repeated installation. Both upgrades retained the test data marker and the runnable 1.3.0 executable. The new executables reported the tagged commit. The Apple Silicon app booted macOS 27.2.1 from the final archive. With the native window open, the runner reported a visible desktop and a ready guest. SSH returned build `26B131`. The isolated guest was destroyed and its base was preserved. [Installation guide](../../start/installation/#upgrade-barn)
+
+On Linux amd64, the CLI extracted from the release DEB previewed and downloaded Debian 13.8 (`d13@20261123.2671.1`). A separate SHA-256 calculation over the cached file matched the signed catalog. A second preview with `--prune` reported the cached image as unchanged. The Intel Mac and Linux arm64 release archives passed build and package verification. [Image update command](../../reference/commands/image/#barn-image-update)
+
+In an isolated Apple Silicon Homebrew prefix, `brew upgrade pgsty/infra/barn` upgraded 1.3.0 to 1.4.0. The installed CLI reported the tagged commit and passed `brew test`, including the CLI, helper and app signature checks. All four archive digests in the published formula matched the public release files. [Homebrew formula update](https://github.com/pgsty/homebrew-infra/commit/e27ebf5bfd71c3d2025670e55a00a5288303b2c3) · [Tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45980466244)
 
 ## Barn 1.3.0 public release — 2026-11-23 {#release-1-3-0}
 

@@ -7,7 +7,9 @@ icon: fa-solid fa-boxes-stacked
 
 本指南介绍 Linux 客机镜像的选择、镜像站切换、静态仓库构建与本地缓存清理。
 
-使用默认配置时，`barn up` 会自动按宿主架构解析 `u24:stable` 并按需下载经过校验的不可变 `qcow2` 镜像，无需提前手动拉取。Barn 初始使用二进制内置的签名镜像目录（revision `2026112101`，覆盖 9 个发行版家族的 17 个稳定制品，含保留历史版本共 29 个制品）；执行 `barn update` 可从远端仓库获取、校验并激活最新镜像目录（或用 `barn image sync` 从指定 URL 或本地文件加载目录）。
+使用默认配置时，`barn up` 会自动按宿主架构解析 `u24:stable` 并按需下载经过校验的不可变 `qcow2` 镜像，无需提前手动拉取。Barn 初始使用二进制内置的签名镜像目录（revision `2026112601`，覆盖 9 个发行版家族的 17 个稳定制品，含保留历史版本共 31 个制品）；执行 `barn update` 可从远端仓库获取、校验并激活最新镜像目录（或用 `barn image sync` 从指定 URL 或本地文件加载目录）。
+
+使用 `barn image update --dry-run` 预览已缓存家族和架构的更新，再运行 `barn image update` 下载。首次下载双架构 Debian 可指定 `d13i d13a`。[镜像更新命令](../../reference/commands/image/#barn-image-update)
 
 ## 选择镜像 {#choose-an-image}
 
@@ -35,7 +37,7 @@ all:
 ```yaml {title="barn.yml"}
 all:
   vars:
-    vm_image: d13@20261116.2664.1
+    vm_image: d13@20261123.2671.1
 ```
 
 修改 `vm_image` 或 `vm_version` 后，先运行 `barn plan` 查看变更。已有节点会保留当前根盘，直到显式执行 `barn recreate <node>`；运行 `barn update` 仅影响后续新建或重建的节点。

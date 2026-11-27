@@ -1,7 +1,7 @@
 ---
 title: Platforms and Limits
 linkTitle: Platforms and Limits
-description: Barn 1.3.0 host requirements, Linux guest compatibility, macOS requirements, and storage limits.
+description: Barn 1.4.0 host requirements, Linux guest compatibility, macOS requirements, and storage limits.
 weight: 10
 icon: fa-solid fa-laptop-code
 ---
@@ -10,14 +10,14 @@ Barn is built for **local development and testing**. Use this page to check host
 
 ## Version {#documentation-baseline}
 
-This documentation covers **Barn 1.3.0** (see the [Installation Guide](../../start/installation/) and [1.3.0 Release Notes](/blog/release/1.3.0/)). Run `barn version` to check your installed binary; the Linux image catalog updates independently via `barn update`.
+This documentation covers **Barn 1.4.0** (see the [Installation Guide](../../start/installation/) and [1.4.0 Release Notes](/blog/release/1.4.0/)). Run `barn version` to check your installed binary; the Linux image catalog updates independently via `barn update`.
 
-- **Stable channel**: [Barn 1.3.0](https://github.com/pgsty/barn/releases/tag/v1.3.0) (2026-11-23) is the current regular GitHub release, so `releases/latest`, the download installer without `BARN_VERSION`, and the Homebrew formula select it; DEB and RPM packages are downloaded from the release. Set `BARN_VERSION=1.3.0` to pin it.
+- **Stable channel**: [Barn 1.4.0](https://github.com/pgsty/barn/releases/tag/v1.4.0) (2026-11-27) is the current regular GitHub release, so `releases/latest`, the download installer without `BARN_VERSION`, and the Homebrew formula select it; DEB and RPM packages are downloaded from the release. Set `BARN_VERSION=1.4.0` to pin it.
 - **Native macOS component**: The Darwin arm64 archive and Apple Silicon Homebrew install include the signed, notarized `Barn.app` alongside the matching CLI and helper. Go and Xcode are not required; see [macOS Guests](../../start/macos/#install).
-- **Changes in 1.3.0**: Manual, startup, and optional scheduled Linux guest clock synchronization (`barn time`), shorthand family and architecture-suffixed image aliases (`e`/`el`/`rocky`, `u`/`ubuntu`, `d`/`debian`, `el10a`, `u24x`), embedded signed catalog `2026112101` (with `el8` and `u22` deprecated and Rocky 10 kernel modules included), macOS `27.2.1` (`26B131`) default base, and macOS network setup/repair fixes. Linux node defaults remain 1 vCPU / 2 GiB (introduced in 1.2.0; existing applied VMs retain their resources until changed explicitly).
+- Update cached Linux images, use Debian 13.8 on both architectures, and upgrade to the new catalog signing key.
 - **Historical verification**: Dated test records are archived in [Validation History](../history/) and [Barn 1.1.0 Local Acceptance](../local-acceptance-1.1.0/).
 
-See the [version baseline](../../reference/commands/#versions) for option availability and [Validation History](../history/#release-1-3-0-preparation) for pre-tag verification evidence.
+See the [version baseline](../../reference/commands/#versions) for option availability and [Validation History](../history/#release-1-4-0) for pre-tag verification evidence.
 
 ## Linux guests {#linux-guests}
 
@@ -29,7 +29,7 @@ See the [version baseline](../../reference/commands/#versions) for option availa
 
 Barn builds release binaries for all four host targets, with primary live-hypervisor test coverage on `darwin/arm64` and `linux/amd64`. On Linux hosts, Barn requires accessible `/dev/kvm` and either NetworkManager or `systemd-networkd`. Run `barn doctor` to inspect host readiness or `barn setup --dry-run` to preview dependency and network setup.
 
-The catalog embedded in Barn 1.3.0, revision `2026112101`, provides **9 distribution families, 17 stable image artifacts, and 29 total catalog artifacts** (including retained earlier versions) with `u24:stable` as the default: Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13, Rocky Linux 8/9/10, and CentOS 7 (see [Linux Images](../../reference/images/) for exact versions):
+The catalog embedded in Barn 1.4.0, revision `2026112601`, provides **9 distribution families, 17 stable image artifacts, and 31 total catalog artifacts** (including retained earlier versions) with `u24:stable` as the default: Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13, Rocky Linux 8/9/10, and CentOS 7 (see [Linux Images](../../reference/images/) for exact versions):
 
 - Each user manages one Linux lab in a private RFC1918 `/24`; the node count is limited only by the subnet's usable addresses and host resources.
 - Foreign-architecture guests run under QEMU TCG software emulation. Rocky Linux 8 `arm64` also uses TCG on Apple Silicon because its 64 KiB page-size kernel is incompatible with Apple HVF.
@@ -38,7 +38,7 @@ The catalog embedded in Barn 1.3.0, revision `2026112101`, provides **9 distribu
 
 ## macOS guests {#macos-guests}
 
-`barn mac` requires **Apple Silicon, macOS 27 or later, an active desktop login session, and the `Barn.app` native component**. Guests run macOS 27 (Barn 1.3.0 selects macOS `27.2.1` build `26B131` for fresh base images) on Apple's `Virtualization.framework` without needing QEMU or the Linux host network (see the [macOS Guests guide](../../start/macos/)):
+`barn mac` requires **Apple Silicon, macOS 27 or later, an active desktop login session, and the `Barn.app` native component**. Guests run macOS 27 (Barn 1.4.0 selects macOS `27.2.1` build `26B131` for fresh base images) on Apple's `Virtualization.framework` without needing QEMU or the Linux host network (see the [macOS Guests guide](../../start/macos/)):
 
 - **Disk space**: Preparing the first macOS VM requires roughly 65 GiB of free disk space for the cached `.ipsw` restore image, the unbooted base image, and the VM's APFS clone. Downloads support HTTP range resumption, or you can pass a local file via `--ipsw`.
 - **Concurrency limit**: Apple's framework allows at most two running macOS VMs at a time per Mac (counting VMs across all apps and any active `.ipsw` base installation); you can keep additional VMs in the `stopped` state.

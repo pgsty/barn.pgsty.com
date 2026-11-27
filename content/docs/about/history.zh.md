@@ -6,7 +6,21 @@ icon: fa-solid fa-clock-rotate-left
 ---
 
 > [!NOTE]
-> 本页汇集截至 2026-11-23 的源码、打包、虚拟机与公开安装验证记录，每条注明实测的源码或发行版本。当前宿主支持与版本行为请查阅[平台与限制](../status/)及[发布说明](/zh/blog/release/)。
+> 本页汇集截至 2026-11-27 的源码、打包、虚拟机与公开安装验证记录，每条注明实测的源码或发行版本。当前宿主支持与版本行为请查阅[平台与限制](../status/)及[发布说明](/zh/blog/release/)。
+
+## Barn 1.4.0 正式发布 — 2026-11-27 {#release-1-4-0}
+
+注解标签 `v1.4.0` 指向 `9382a996cf56b9c486bdb210a1b8dd00ecda2b6d`。该提交通过了 macOS 和 Linux 源码检查及完整打包快照。Apple 接受了公证请求 `57772859-4d6a-4059-9d95-f8cd33a2f7ba`。从 Apple Silicon 正式归档解出的 CLI、hosts helper 和应用均通过签名检查，应用随附的公证票据通过验证，Gatekeeper 返回 `Notarized Developer ID`。[源码 CI](https://github.com/pgsty/barn/actions/runs/45977498057) · [打包 CI](https://github.com/pgsty/barn/actions/runs/45977498065) · [标签工作流](https://github.com/pgsty/barn/actions/runs/45978202427)
+
+两座官方镜像仓库均已提供由密钥 `B848292042883667` 签名的目录 `2026112601`。在全新的数据目录中，两个源都成功验签并激活，目录与内置版本逐字节一致。发布检查在两座仓库上分别核对了 17 个稳定制品的大小。局域网镜像仓库的 31 个镜像和两份网络 helper 归档也全部通过 SHA-256 校验。[镜像目录与客机验收](/zh/blog/design/image-refresh-20261126/) · [发布前修复和验证](/zh/blog/design/release-1-4-0-readiness/)
+
+北京时间 2026 年 11 月 27 日 18:08:20，GitHub 将发布 `460427007` 设为最新稳定版。20 个草稿附件和 20 个匿名公开下载的大小、SHA-256 均与本地正式制品一致。`checksums.txt` 的 19 项全部通过校验，公开的 latest 地址已指向 `v1.4.0`。[发布与下载](https://github.com/pgsty/barn/releases/tag/v1.4.0)
+
+Apple Silicon 与 Linux amd64 均使用公网 latest 安装器完成了全新安装、从 1.3.0 升级和重复安装。两端升级后都保留了测试数据标记和可运行的 1.3.0，新的 CLI 返回正式标签对应的提交。Apple Silicon 正式归档中的应用启动了 macOS 27.2.1，打开原生窗口后，运行器报告桌面可见、客机就绪，SSH 返回构建号 `26B131`。验收结束后已销毁独立测试机并保留其基底。[安装与升级指南](../../start/installation/#upgrade-barn)
+
+在 Linux amd64 上，从正式 DEB 解出的 CLI 成功预览并下载了 Debian 13.8（`d13@20261123.2671.1`）。对缓存文件独立计算的 SHA-256 与签名目录一致。再次使用 `--prune` 预览时，CLI 确认该镜像已是最新。Intel Mac 和 Linux arm64 的正式归档通过了构建和制品检查。[镜像更新命令](../../reference/commands/image/#barn-image-update)
+
+在独立的 Apple Silicon Homebrew 安装目录中，`brew upgrade pgsty/infra/barn` 将 1.3.0 升至 1.4.0。安装后的 CLI 返回正式提交，`brew test` 通过了 CLI、helper 与应用的签名检查。已发布 Formula 的四个归档摘要均与对应的公开制品一致。[Homebrew 更新提交](https://github.com/pgsty/homebrew-infra/commit/e27ebf5bfd71c3d2025670e55a00a5288303b2c3) · [Homebrew CI](https://github.com/pgsty/homebrew-infra/actions/runs/45980466244)
 
 ## Barn 1.3.0 正式发布 — 2026-11-23 {#release-1-3-0}
 

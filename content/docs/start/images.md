@@ -7,7 +7,9 @@ icon: fa-solid fa-boxes-stacked
 
 This guide covers Linux guest image selection, mirrors, static repositories, and cache management.
 
-With the default inventory, `barn up` automatically resolves `u24:stable` for your host architecture and downloads the matching verified `qcow2` image on demand. Barn starts with the signed image catalog embedded in the binary (revision `2026112101`, 17 stable artifacts across 9 distribution families, 29 artifacts total including retained versions); run `barn update` whenever you want to fetch, verify, and activate the latest catalog from the repository (or `barn image sync` to load an exact catalog URL or local file).
+With the default inventory, `barn up` automatically resolves `u24:stable` for your host architecture and downloads the matching verified `qcow2` image on demand. Barn starts with the signed image catalog embedded in the binary (revision `2026112601`, 17 stable artifacts across 9 distribution families, 31 artifacts total including retained versions); run `barn update` whenever you want to fetch, verify, and activate the latest catalog from the repository (or `barn image sync` to load an exact catalog URL or local file).
+
+Preview updates to cached image families and architectures with `barn image update --dry-run`, then run `barn image update` to download them. Select `d13i d13a` for a first download of both Debian builds. [Image update command](../../reference/commands/image/#barn-image-update)
 
 ## Choose an image {#choose-an-image}
 
@@ -35,7 +37,7 @@ For strict reproducibility across catalog updates, pin the full version string r
 ```yaml {title="barn.yml"}
 all:
   vars:
-    vm_image: d13@20261116.2664.1
+    vm_image: d13@20261123.2671.1
 ```
 
 After changing `vm_image` or `vm_version`, preview the change with `barn plan`. Existing nodes keep their current root disk until you run `barn recreate <node>`; updating the catalog with `barn update` only affects newly created or recreated nodes.

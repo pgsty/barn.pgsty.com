@@ -7,7 +7,7 @@ date: 2026-11-11
 
 规划、创建、启停、调整、查看和显式删除 Linux 虚拟机。
 
-本参考对应 **Barn 1.3.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+本参考对应 **Barn 1.4.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
 
 节点参数使用 `meta`、`node-1` 等解析后的名称，省略时选择该命令清单或已应用范围内的全部节点；IP、组名、`vm_alias` 均不能作为选择器。`plan`、`up`、`reload`、`resize`、`recreate` 依次读取 `-f`、当前目录清单、已应用状态，其他生命周期命令直接使用已应用状态。
 
@@ -274,6 +274,8 @@ barn destroy --yes --purge
 barn purge [flags]
 ```
 
+`barn purge` 和 `barn destroy --yes --purge` 会立即关闭运行中的 Linux 虚拟机。需要让客机服务正常关机时，先运行 `barn stop`。
+
 立即删除整套 Linux 部署，包括根盘、持久数据盘、密钥、状态和默认 SSH 配置片段，不接受节点名或读取清单。没有 `--yes`、`-y`、`--force` 选项；需要先审阅范围时用 `--ask`，输入 `y/yes` 确认，回车取消。
 
 镜像缓存、宿主网络和 Mac VM 保留。部署不存在时幂等成功，遗留制品身份不明时仍需核验。`--parallel` 控制清理过程中的节点并发。
@@ -291,6 +293,6 @@ barn --json purge
 
 ## 实现依据 {#implementation}
 
-[command_lifecycle.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_lifecycle.go) · [main.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/main.go)
+[command_lifecycle.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_lifecycle.go) · [main.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/main.go)
 
-发布源码与 1.1.0–1.3.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。
+发布源码与 1.1.0–1.4.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

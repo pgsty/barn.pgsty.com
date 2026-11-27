@@ -6,7 +6,7 @@ icon: fa-solid fa-terminal
 aliases: [/docs/reference/json-api/]
 ---
 
-本页说明 Barn 1.3.0 的全局展示、Linux 生命周期语义、结构化输出与退出码；各命令的语法、选项、默认值与示例见[命令参考](../commands/)。原生 Mac 运行时契约见 [Mac 参考](../mac/)。
+本页说明 Barn 1.4.0 的全局展示、Linux 生命周期语义、结构化输出与退出码；各命令的语法、选项、默认值与示例见[命令参考](../commands/)。原生 Mac 运行时契约见 [Mac 参考](../mac/)。
 
 ```text
 barn [--json|--yaml] [-v|--verbose] <command> [flags] [node...]
@@ -176,7 +176,7 @@ barn restart meta node-1 -p 2
 
 启动工作线程在客机启动、等待 SSH 与就绪检查完成期间一直占用并发名额。传入 `--no-wait` 后，QEMU 启动且进程身份核验通过即可释放名额。磁盘准备阶段全部结束后才进入启动阶段。`provision --parallel` 保持独立的默认值 `1`；原生 macOS 客机的运行数量限制见 [Mac 命令](../mac/)。
 
-实现与回归测试：[`concurrency.go`](https://github.com/pgsty/barn/blob/v1.3.0/internal/private/concurrency.go)、[`concurrency_test.go`](https://github.com/pgsty/barn/blob/v1.3.0/internal/private/concurrency_test.go) 与 [`lifecycle_parallel_test.go`](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/lifecycle_parallel_test.go)。
+实现与回归测试：[`concurrency.go`](https://github.com/pgsty/barn/blob/v1.4.0/internal/linuxvm/concurrency.go)、[`concurrency_test.go`](https://github.com/pgsty/barn/blob/v1.4.0/internal/linuxvm/concurrency_test.go) 与 [`lifecycle_parallel_test.go`](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/lifecycle_parallel_test.go)。
 
 2026-11-10 真机验收在具有 18 个逻辑 CPU 的 macOS/arm64 宿主上，通过临时 `BARN_HOME` 管理六台 Debian 13 客机：自动默认值为 16，实际启动并发峰值为六；显式设为 1 时，启动与停止均为串行；显式设为 32 时，重启并发峰值为六。全部客机通过就绪检查，测试部署已在结束后销毁。
 

@@ -35,7 +35,9 @@ icon: fa-solid fa-diagram-project
 
 `packaging/image-pipeline/build-official.py` 封装了十个官方离线归一化目标——Debian 12/13（`d12`、`d13`）与 Rocky Linux 8/9/10（`el8`、`el9`、`el10`）各自的 `amd64` 与 `arm64` 变体，所有上游 `qcow2` URL、RPM/DEB 依赖包、发布版本号、SHA-256 摘要与 `SOURCE_DATE_EPOCH` 均锁定在 `official-v1.json` 中（目录中的 Ubuntu 制品由 `pipeline.py` 直接按同一配方构建；Ubuntu 云镜像自带 `xfsprogs`，无需离线依赖包锁定）。
 
-目录 `2026112101` 的输入已更新为 Debian 构建 `20261117-2665` / `20261116-2664` 与 Rocky Linux 9.9 / 10.3。Rocky 10 两种架构的内核软件包均锁定为 `6.12.0-264.16.1.el10_3`；真机验收与发布结果见[更新记录](/zh/blog/design/image-refresh-20261121/)。
+目录 `2026112601` 的输入已更新为 Debian 构建 `20261117-2665` / `20261123-2671` 与 Rocky Linux 9.9 / 10.3。Rocky 10 两种架构的内核软件包均锁定为 `6.12.0-264.16.1.el10_3`；真机验收与发布结果见[更新记录](/zh/blog/design/image-refresh-20261121/)。
+
+Debian 13.8 的两种架构均已通过原生启动与 XFS 验收。[镜像验收记录](/zh/blog/design/image-refresh-20261126/)
 
 ```bash
 ./packaging/image-pipeline/build-official.py --list

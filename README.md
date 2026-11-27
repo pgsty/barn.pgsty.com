@@ -21,7 +21,7 @@ This repository contains the bilingual documentation and blog site for Barn, pub
 
 Paper is the default visual preset. Readers can switch between Paper, Slate, Ink, and Terminal independently of light or dark mode from the Appearance menu.
 
-Current guides and command references cover **Barn 1.3.0**. It adds Linux guest clock synchronization (`barn time`), shorthand family and architecture-suffixed image aliases, signed catalog `2026112101`, macOS 27.2.1 base selection, and macOS network setup/repair fixes under Internet Sharing. New Linux VMs default to 1 vCPU and 2 GiB RAM. The Apple Silicon archive and Homebrew formula include the signed, notarized `Barn.app` alongside the CLI and helper; installation and use require no Go or Xcode. See the [1.3.0 release notes](content/blog/release/1.3.0.md), [command reference](content/docs/reference/commands/_index.md), and [validation history](content/docs/about/history.md).
+The guides and command reference cover **Barn 1.4.0**. The release adds `barn image update`, Debian 13.8 images for both architectures and signed catalog `2026112601`. [Release notes](content/blog/release/1.4.0.md) · [Command reference](content/docs/reference/commands/_index.md) · [Validation history](content/docs/about/history.md)
 
 Earlier release notes and validation records in [content/blog/release/](content/blog/release/) and [content/docs/about/history.md](content/docs/about/history.md) retain their original version numbers and test evidence.
 

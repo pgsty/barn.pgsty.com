@@ -7,7 +7,7 @@ date: 2026-11-11
 
 连接 Linux 客机、执行脚本、读取日志，以及发布 SSH 和 hosts 条目。
 
-本参考对应 **Barn 1.3.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+本参考对应 **Barn 1.4.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
 
 ## `barn ssh` {#barn-ssh}
 
@@ -164,6 +164,6 @@ barn hosts uninstall --yes
 
 ## 实现依据 {#implementation}
 
-[command_root.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_root.go) · [command_access.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_access.go) · [main.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/main.go)
+[command_root.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_root.go) · [command_access.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_access.go) · [main.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/main.go)
 
-发布源码与 1.1.0–1.3.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。
+发布源码与 1.1.0–1.4.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

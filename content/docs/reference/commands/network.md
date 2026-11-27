@@ -7,7 +7,7 @@ date: 2026-11-11
 
 Inspect, install, and remove the fixed-IP network used by Linux guests.
 
-This reference covers **Barn 1.3.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+This reference covers **Barn 1.4.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
 
 ## `barn network status` {#barn-network-status}
 
@@ -80,6 +80,6 @@ barn network uninstall --yes
 
 ## Implementation {#implementation}
 
-[command_network.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_network.go)
+[command_network.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_network.go)
 
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.4.0.

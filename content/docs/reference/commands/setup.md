@@ -7,7 +7,7 @@ date: 2026-11-11
 
 Initialize inventories, prepare the host, validate configuration, and inspect the CLI.
 
-This reference covers **Barn 1.3.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+This reference covers **Barn 1.4.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
 
 ## `barn setup` {#barn-setup}
 
@@ -155,6 +155,6 @@ barn completion powershell
 
 ## Implementation {#implementation}
 
-[command_setup.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_setup.go) · [command_misc.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_misc.go) · [command_root.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_root.go)
+[command_setup.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_setup.go) · [command_misc.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_misc.go) · [command_root.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_root.go)
 
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.
+The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.4.0.

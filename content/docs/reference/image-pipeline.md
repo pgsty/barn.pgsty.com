@@ -35,7 +35,9 @@ Host requirements:
 
 `packaging/image-pipeline/build-official.py` builds the ten offline-normalized official targets—Debian 12/13 (`d12`, `d13`) and Rocky Linux 8/9/10 (`el8`, `el9`, `el10`) on `amd64` and `arm64`—using the upstream URLs, package locks, release versions, SHA-256 digests, and `SOURCE_DATE_EPOCH` pinned in `official-v1.json` (the catalog's Ubuntu artifacts come from the same recipe run directly by `pipeline.py`; Ubuntu cloud images already ship `xfsprogs`, so they need no offline package lock).
 
-The inputs for catalog `2026112101` use Debian builds `20261117-2665` / `20261116-2664` and Rocky Linux 9.9 / 10.3. Both Rocky 10 architectures lock kernel packages to `6.12.0-264.16.1.el10_3`; the [refresh record](/blog/design/image-refresh-20261121/) covers native acceptance and publication.
+The inputs for catalog `2026112601` use Debian builds `20261117-2665` / `20261123-2671` and Rocky Linux 9.9 / 10.3. Both Rocky 10 architectures lock kernel packages to `6.12.0-264.16.1.el10_3`; the [refresh record](/blog/design/image-refresh-20261121/) covers native acceptance and publication.
+
+Both Debian 13.8 builds passed native boot and XFS persistence tests. [Debian image acceptance](/blog/design/image-refresh-20261126/)
 
 ```bash
 ./packaging/image-pipeline/build-official.py --list
