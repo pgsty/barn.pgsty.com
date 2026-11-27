@@ -20,7 +20,9 @@ On Apple Silicon and Linux amd64, the public latest installer passed a fresh ins
 
 On Linux amd64, the CLI extracted from the release DEB previewed and downloaded Debian 13.8 (`d13@20261123.2671.1`). A separate SHA-256 calculation over the cached file matched the signed catalog. A second preview with `--prune` reported the cached image as unchanged. The Intel Mac and Linux arm64 release archives passed build and package verification. [Image update command](../../reference/commands/image/#barn-image-update)
 
-In an isolated Apple Silicon Homebrew prefix, `brew upgrade pgsty/infra/barn` upgraded 1.3.0 to 1.4.0. The installed CLI reported the tagged commit and passed `brew test`, including the CLI, helper and app signature checks. All four archive digests in the published formula matched the public release files. [Homebrew formula update](https://github.com/pgsty/homebrew-infra/commit/e27ebf5bfd71c3d2025670e55a00a5288303b2c3) · [Tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45980466244)
+In an isolated Apple Silicon Homebrew prefix, `brew upgrade pgsty/infra/barn` upgraded 1.3.0 to 1.4.0. The installed CLI reported the tagged commit and passed `brew test`, including the CLI, helper and app signature checks. All four archive digests in the published formula matched the public release files. [Homebrew formula update](https://github.com/pgsty/homebrew-infra/commit/e27ebf5bfd71c3d2025670e55a00a5288303b2c3)
+
+The Barn formula passed `brew style` and `brew audit --strict --online`. The first tap CI run flagged two single-use methods in the shared updater. The fix reads each platform's URL and digest block once. The updater passed 168 assertions, and a before-and-after render of 32 formulae produced identical results for all 128 platform entries. Tap CI passed on Linux, Intel macOS and Apple Silicon. [Updater fix](https://github.com/pgsty/homebrew-infra/commit/729682d44ba523b3c2890d8df38b3a7135b7fe99) · [Three-platform tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45981430981)
 
 ## Barn 1.3.0 public release — 2026-11-23 {#release-1-3-0}
 

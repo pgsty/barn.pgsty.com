@@ -20,7 +20,9 @@ Apple Silicon 与 Linux amd64 均使用公网 latest 安装器完成了全新安
 
 在 Linux amd64 上，从正式 DEB 解出的 CLI 成功预览并下载了 Debian 13.8（`d13@20261123.2671.1`）。对缓存文件独立计算的 SHA-256 与签名目录一致。再次使用 `--prune` 预览时，CLI 确认该镜像已是最新。Intel Mac 和 Linux arm64 的正式归档通过了构建和制品检查。[镜像更新命令](../../reference/commands/image/#barn-image-update)
 
-在独立的 Apple Silicon Homebrew 安装目录中，`brew upgrade pgsty/infra/barn` 将 1.3.0 升至 1.4.0。安装后的 CLI 返回正式提交，`brew test` 通过了 CLI、helper 与应用的签名检查。已发布 Formula 的四个归档摘要均与对应的公开制品一致。[Homebrew 更新提交](https://github.com/pgsty/homebrew-infra/commit/e27ebf5bfd71c3d2025670e55a00a5288303b2c3) · [Homebrew CI](https://github.com/pgsty/homebrew-infra/actions/runs/45980466244)
+在独立的 Apple Silicon Homebrew 安装目录中，`brew upgrade pgsty/infra/barn` 将 1.3.0 升至 1.4.0。安装后的 CLI 返回正式提交，`brew test` 通过了 CLI、helper 与应用的签名检查。已发布 Formula 的四个归档摘要均与对应的公开制品一致。[Homebrew 更新提交](https://github.com/pgsty/homebrew-infra/commit/e27ebf5bfd71c3d2025670e55a00a5288303b2c3)
+
+Barn Formula 通过了 `brew style` 和 `brew audit --strict --online`。首轮 tap CI 在共享更新脚本中查出了两个仅调用一次的方法。修复后，每个平台的下载地址与摘要只需解析一次。更新脚本通过 168 项断言，对 32 个 Formula 的 128 个平台条目进行前后对比，生成结果完全一致。Linux、Intel macOS 和 Apple Silicon 的 tap CI 全部通过。[更新脚本修复](https://github.com/pgsty/homebrew-infra/commit/729682d44ba523b3c2890d8df38b3a7135b7fe99) · [三平台 Homebrew CI](https://github.com/pgsty/homebrew-infra/actions/runs/45981430981)
 
 ## Barn 1.3.0 正式发布 — 2026-11-23 {#release-1-3-0}
 
