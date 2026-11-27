@@ -344,6 +344,47 @@
   }
 }
 
+// Home: the copyable AI-agent prompt is an OINK command-box section with the
+// barn-agent-prompt class. Wrap its lines instead of scrolling them sideways.
+.td-home .barn-agent-prompt {
+  .td-landing-command-box {
+    max-width: 100%;
+    align-items: start;
+    gap: 1.25rem;
+    padding: 1.25rem 1.5rem;
+
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.75;
+    }
+
+    code {
+      white-space: inherit;
+      font-family: var(--bs-body-font-family);
+      font-size: 0.95rem;
+    }
+  }
+
+  .td-landing-command-box__note {
+    margin-block: 1rem 0;
+  }
+
+  // On phones, give the prompt the full width and move the copy button above it.
+  @media (max-width: 575.98px) {
+    .td-landing-command-box {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+      padding: 1rem 1.1rem;
+
+      button {
+        order: -1;
+        justify-self: end;
+      }
+    }
+  }
+}
+
 @media (max-width: 420px) {
   .td-home .td-landing-hero__title {
     font-size: clamp(1.75rem, 7.8vw, 2.3rem);

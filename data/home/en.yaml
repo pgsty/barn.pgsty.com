@@ -5,6 +5,7 @@ sections:
   - { type: cards, key: design }
   - faq
   - cta
+  - { type: command-box, key: agent }
 
 hero:
   eyebrow: Barn 1.4.0 · Stable · Apache-2.0
@@ -214,3 +215,14 @@ cta:
     - { label: Linux Lab Tutorial, url: docs/start/tutorial/, icon: fa-solid fa-terminal, style: primary }
     - { label: Native macOS Guide, url: docs/start/macos/, icon: fa-brands fa-apple, style: ghost }
     - { label: CLI Reference, url: docs/reference/commands/, icon: fa-solid fa-book, style: ghost }
+
+agent:
+  eyebrow: AI agents
+  title: Let an AI agent run your VMs
+  text: Replace the brackets with what you need, then paste it into Claude Code, Codex, or any coding agent.
+  class: barn-agent-prompt
+  code: |-
+    Use Barn to run virtual machines on this computer, following the Barn skill: https://barn.pgsty.com/skill.md
+    Check commands and configuration against the Barn docs (https://barn.pgsty.com/docs/); use the default Ubuntu 24.04 unless I say otherwise.
+    What I need: [purpose, nodes and sizes, OS and architecture, working directory, Pigsty or not, macOS VMs…]
+  note: 'To load the skill in every session, see [Use Barn with an AI agent](docs/start/agent/).'

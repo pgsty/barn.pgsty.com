@@ -5,6 +5,7 @@ sections:
   - { type: cards, key: design }
   - faq
   - cta
+  - { type: command-box, key: agent }
 
 hero:
   eyebrow: Barn 1.4.0 · 稳定版 · Apache-2.0
@@ -204,3 +205,14 @@ cta:
     - { label: Linux 实验环境教程, url: docs/start/tutorial/, icon: fa-solid fa-terminal, style: primary }
     - { label: 原生 macOS 指南, url: docs/start/macos/, icon: fa-brands fa-apple, style: ghost }
     - { label: CLI 命令参考, url: docs/reference/commands/, icon: fa-solid fa-book, style: ghost }
+
+agent:
+  eyebrow: AI Agent
+  title: 让 AI Agent 帮你拉起虚拟机
+  text: 把【】换成你的需求，再交给 Claude Code、Codex 或任意编程代理。
+  class: barn-agent-prompt
+  code: |-
+    请用 Barn 在本机拉起虚拟机，遵循 Barn 技能：https://barn.pgsty.com/skill.zh.md
+    命令与配置以 Barn 文档（https://barn.pgsty.com/zh/docs/）为准；没有特别说明时使用默认的 Ubuntu 24.04。
+    环境需求：【用途、节点数与规格、操作系统与架构、工作目录、是否部署 Pigsty、是否需要 macOS 虚拟机……】
+  note: '想让每次会话都自动带上这份技能，见[用 AI Agent 使用 Barn](docs/start/agent/)。'
