@@ -1,13 +1,39 @@
 ---
 title: Guest Access and Hosts
-description: Connect to Linux guests, run scripts, read logs, and publish SSH or hosts entries.
+description: Open a shell on Linux guests, run commands and scripts, read logs, and publish SSH aliases and /etc/hosts names.
 weight: 30
 date: 2026-11-11
+lastmod: 2026-11-27
 ---
 
-Connect to Linux guests, run scripts, read logs, and publish SSH or hosts entries.
+These commands reach running Linux guests from the host: `ssh` and `exec` run a shell or one command, `provision` streams a script to several nodes, and `logs` shows what a node printed. `ssh-config` and `hosts` publish node names so other host tools can reach the nodes too. Every command accepts the [global options](/docs/reference/commands/#global-options); **Available in** names the first release with each option ([version baseline](/docs/reference/commands/#versions)).
 
-This reference covers **Barn 1.3.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+## Remote commands and `--` {#remote-commands}
+
+`barn ssh` and `barn exec` share one argument rule: Barn flags and at most one node name, then `--`, then the remote command. They differ in what the guest receives:
+
+```text
+barn ssh  [node] [-- command...]   # words joined into one line for the guest shell
+barn exec [node] -- command...     # program and arguments passed separately
+```
+
+| | `barn ssh meta -- …` | `barn exec meta -- …` |
+|---|---|---|
+| Guest receives | One string, parsed by the guest shell, as with plain `ssh` | The program and its arguments, with no shell |
+| Pipes, `;`, `$VAR` | Work; quote them so your local shell leaves them alone | Wrap the command in `sh -c '…'` |
+| Spaces, quotes, empty arguments | Re-parsed by the guest shell | Preserved exactly |
+| No command | Opens an interactive login shell | Fails: `exec` requires `--` and a command |
+{.wide}
+
+- **Before `--`**: Barn flags such as `--json`, plus an optional node name. It must be a resolved node name, not an IP address, alias, or group; an unknown name exits `2`. Without one, Barn picks the prepared control node, or else the first prepared node.
+- **After `--`**: everything goes to the guest, including a second `--` and anything that looks like a Barn or OpenSSH flag. The first word must not be empty. For compatibility, `exec` also accepts one quoted string and hands it to the guest shell.
+- **Exit status**: Barn exits with the remote command's status, so `exit 17` in the guest makes `barn` exit `17`. Check whether a nonzero code came from the guest before reading it as a Barn [error class](../../cli/#exit-codes).
+
+```bash
+barn ssh meta -- 'df -h /data; id'           # a shell line, quoted like plain ssh
+barn exec meta -- printf '<%s>\n' 'a b' ''   # 'a b' stays one argument; '' is kept
+barn exec meta -- sh -c 'uptime; id'         # shell features through sh -c
+```
 
 ## `barn ssh` {#barn-ssh}
 
@@ -15,11 +41,9 @@ This reference covers **Barn 1.3.0**. Option tables mark the earliest version th
 barn ssh [flags] [node] [-- command...]
 ```
 
-Open an interactive SSH session on the selected prepared node, defaulting to the prepared control node (or first prepared node). Remote commands require `--`; arguments after it are joined for the remote shell like ordinary `ssh`. Put Barn options before the separator. Node selectors are resolved node names, not IP addresses, aliases, or groups.
+Open an interactive shell on a node, or run a shell line there ([argument rules](#remote-commands)). With `--json`, session output goes to stderr and the final report to stdout.
 
-A remote command returns its exit status unchanged. Structured interactive SSH sends session output to stderr and the final report to stdout. See [SSH argument rules](../../cli/#ssh-passthrough-and-completion).
-
-No local options beyond `--help`; global presentation options still apply.
+No options of its own.
 
 ```bash
 barn ssh
@@ -33,13 +57,9 @@ barn ssh meta -- 'df -h /data; id'
 barn exec [flags] [node] -- command...
 ```
 
-Run one remote command on the selected prepared node, with the same default-node selection as `ssh`. `--` and a non-empty first command argument are required. Separate arguments preserve spaces, quotes, and later empty values. Use `sh -c` for pipelines, redirection, or variable expansion; a single command string is also accepted as compatibility shell shorthand.
+Run one command on a node with no shell in between ([argument rules](#remote-commands)); scripts and agents should use this form. Text mode passes the guest's output and exit status straight through. With `--json`, the report has `success`, `exit_code`, `stdout`, and `stderr`.
 
-Text mode forwards the child output and exit status. Structured output includes `success`, `exit_code`, `stdout`, and `stderr`. A nonzero remote exit is passed through, so inspect that result before interpreting the number as a Barn error class.
-
-Aliases: `ex`.
-
-No local options beyond `--help`; global presentation options still apply.
+Aliases: `ex`. No options of its own.
 
 ```bash
 barn exec meta -- hostname
@@ -53,7 +73,9 @@ barn --json exec meta -- sh -c 'echo out; exit 17'
 barn logs [node] [flags]
 ```
 
-Read the selected node’s serial console or QEMU diagnostic log, defaulting to the prepared control/first node. `--source events` selects the deployment-wide bounded event log and takes no node argument; it can be read before deployment state exists. Following logs emits a stream rather than one final document. `-f` means follow here, not inventory. QEMU argv is hidden unless verbose output is enabled.
+Read a node's log; start here when a node does not become ready ([troubleshooting](../../../start/troubleshooting/#a-node-did-not-become-ready)). `--source serial` (the default) reads the guest serial console and `qemu` reads QEMU diagnostics, with the QEMU argv shown only under `--verbose`. Both take one node and default to the prepared control node, or else the first prepared node. `events` reads the deployment-wide, bounded Barn event log, including `setup`; it takes no node and works before any deployment exists.
+
+`--follow` keeps streaming: raw bytes in text mode, NDJSON with `--json`, and a YAML document stream with `--yaml`. Here `-f` means `--follow`, not `--file`.
 
 Aliases: `l`.
 
@@ -76,9 +98,9 @@ barn --json logs meta --follow
 barn provision [node...] [flags]
 ```
 
-Stream a local Bash script over the verified deployment SSH connection to selected running nodes, or all nodes if no names are supplied. The script is not left behind as a guest file; its digest is recorded for auditing. It does not create or start VMs.
+Run a local Bash script on running nodes, for example to bootstrap or check several at once; with no node names, it runs on all of them. Barn streams the script over the deployment's verified SSH connection, so no copy stays on the guest, and records its SHA-256. It never creates or starts VMs.
 
-`--script` is required. The default concurrency is 1 and the timeout is one hour for the operation. Unlike lifecycle concurrency, `--parallel 0` is invalid. `--sudo` uses noninteractive guest `sudo -n`; ensure the guest user has the required permission. Review per-node output and failures in structured mode.
+`--script` is required. Nodes run one at a time unless you raise `--parallel`, which must be positive: unlike lifecycle commands, `provision` rejects `0`. `--timeout` bounds the whole operation. `--sudo` runs the script through `sudo -n`, so the guest user needs passwordless `sudo`, as official images provide. `--json` returns `script.sha256` and per-node `results[]` with `node`, `success`, `exit_code`, `stdout`, and `stderr`; if only some nodes fail, the exit code is `5`.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -99,9 +121,9 @@ barn provision --script ./bootstrap.sh --sudo --parallel 2 --timeout 30m
 barn ssh-config [node...] [flags]
 ```
 
-Print the Linux deployment’s OpenSSH fragment. `--install` writes a fragment and one `Include` in `~/.ssh/config`; printing and installation accept node selectors. `--remove` removes only the named Barn fragment, needs no deployment state, and takes no nodes. Install and remove are mutually exclusive.
+Print the deployment's OpenSSH config fragment, which lets plain `ssh`, `scp`, and other OpenSSH tools reach nodes by name (`ssh meta`). Lifecycle commands such as `barn up` keep the default fragment, `~/.ssh/barn_config`, current, so you rarely need this by hand. Use it to inspect the fragment, to limit it to some nodes, or to install another one with `--name`.
 
-The default prefix is `barn` and its fragment is `~/.ssh/barn_config`. Normal lifecycle commands maintain the default fragment automatically. If the user’s SSH configuration cannot be safely edited, Barn reports the manual `Include` instruction; direct `barn ssh` remains usable.
+`--install` writes the fragment and adds one `Include` line to `~/.ssh/config`. `--remove` removes only the fragment and `Include` installed under that name; it needs no deployment, takes no node names, and cannot be combined with `--install`. If `~/.ssh/config` cannot be edited safely, for example because it is a symlink, Barn writes the fragment and prints the `Include` line for you to add.
 
 Aliases: `sc`.
 
@@ -125,9 +147,11 @@ barn ssh-config --remove --name lab
 barn hosts install [flags]
 ```
 
-Publish applied node names and aliases in the Barn-owned block of the host’s `/etc/hosts`, using the digest-matched privileged helper. On a terminal it shows the change and asks before applying; in noninteractive or structured mode it only previews unless `--yes` is passed. An unchanged block requires no privilege. This file is not automatically published by `up`.
+SSH aliases help only OpenSSH tools. To let browsers, `psql`, and other host programs resolve node names and aliases, publish them in a Barn-owned block of `/etc/hosts`; `barn up` does not do this.
 
-Barn 1.2.0 adds `-f pigsty.yml`, publishing inventory nodes plus `all.vars.vm_hosts` before VM creation. It replaces the whole Barn block, so a later call without `-f` drops inventory-only service names. See [local service names](../../configuration/#local-hosts).
+By default, the block lists the applied nodes' names and aliases. Since 1.2.0, `-f pigsty.yml` publishes the inventory's nodes plus `all.vars.vm_hosts` instead, even before the VMs exist ([local service names](../../configuration/#local-hosts)). Each run replaces the whole block, so a later run without `-f` drops names that came only from the inventory.
+
+On a terminal, Barn shows the change and asks `Apply this /etc/hosts change? [Y/n]`. Without a terminal, or with `--json` or `--yaml`, it only prints the plan; `--yes` applies it without asking, though `sudo` may still want a password. Barn edits the file through a root-owned helper, `/opt/barn/libexec/barn-hosts-helper`, which it installs on first use and verifies by digest. A block that is already current needs no privilege.
 
 Aliases: `i`.
 
@@ -140,6 +164,7 @@ Aliases: `i`.
 ```bash
 barn hosts install --json
 barn hosts install --yes
+barn hosts install -f pigsty.yml --yes
 ```
 
 ## `barn hosts uninstall` {#barn-hosts-uninstall}
@@ -148,7 +173,7 @@ barn hosts install --yes
 barn hosts uninstall [flags]
 ```
 
-Remove only the Barn-owned `/etc/hosts` block while retaining other entries. It needs no inventory or deployment state. Terminal mode displays a plan and asks; noninteractive/structured mode previews unless `--yes` is supplied. Removing the block does not delete VMs or change guest DNS configuration.
+Remove the Barn-owned block from `/etc/hosts`, keeping every other line. It needs no inventory or deployment. Confirmation works as for `hosts install`, except that the terminal question, `Remove the Barn block from /etc/hosts? [y/N]`, defaults to no.
 
 Aliases: `u`.
 
@@ -165,5 +190,3 @@ barn hosts uninstall --yes
 ## Implementation {#implementation}
 
 [command_root.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_root.go) · [command_access.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_access.go) · [main.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/main.go)
-
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.

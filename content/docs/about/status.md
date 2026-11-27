@@ -1,58 +1,64 @@
 ---
 title: Platforms and Limits
 linkTitle: Platforms and Limits
-description: Barn 1.3.0 host requirements, Linux guest compatibility, macOS requirements, and storage limits.
+description: Which hosts Barn runs on, which guests it supports, and the limits worth knowing before you plan a lab.
 weight: 10
+lastmod: 2026-11-27
 icon: fa-solid fa-laptop-code
 ---
 
-Barn is built for **local development and testing**. Use this page to check host requirements and guest capabilities before setting up a lab.
+Check here whether Barn runs on your machine, which guest systems it can boot, and which limits might matter for your lab. Barn is built for local development and testing, not for hosting production services.
 
-## Version {#documentation-baseline}
+## Hosts {#hosts}
 
-This documentation covers **Barn 1.3.0** (see the [Installation Guide](../../start/installation/) and [1.3.0 Release Notes](/blog/release/1.3.0/)). Run `barn version` to check your installed binary; the Linux image catalog updates independently via `barn update`.
+| Host | Linux guests | macOS guests |
+|---|---|---|
+| macOS on Apple Silicon | Yes — QEMU 8.2.1+ with HVF | Yes — macOS 27 or later on the host, `Barn.app` |
+| macOS on Intel | Yes — QEMU 8.2.1+ with HVF | No |
+| Linux on `amd64` or `arm64` | Yes — QEMU 6.2+ with KVM, NetworkManager or systemd-networkd | No |
+| Windows | No native release; run Barn on a Linux host instead ([options](/blog/design/windows-host-boundary/)) | No |
+{.platform-table .wide .expand}
 
-- **Stable channel**: [Barn 1.3.0](https://github.com/pgsty/barn/releases/tag/v1.3.0) (2026-11-22) is the current regular GitHub release, so `releases/latest`, the download installer without `BARN_VERSION`, and the Homebrew formula select it; DEB and RPM packages are downloaded from the release. Set `BARN_VERSION=1.3.0` to pin it.
-- **Native macOS component**: The Darwin arm64 archive and Apple Silicon Homebrew install include the signed, notarized `Barn.app` alongside the matching CLI and helper. Go and Xcode are not required; see [macOS Guests](../../start/macos/#install).
-- **Changes in 1.3.0**: Manual, startup, and optional scheduled Linux guest clock synchronization (`barn time`), shorthand family and architecture-suffixed image aliases (`e`/`el`/`rocky`, `u`/`ubuntu`, `d`/`debian`, `el10a`, `u24x`), embedded signed catalog `2026112101` (with `el8` and `u22` deprecated and Rocky 10 kernel modules included), macOS `27.2.1` (`26B131`) default base, and macOS network setup/repair fixes. Linux node defaults remain 1 vCPU / 2 GiB (introduced in 1.2.0; existing applied VMs retain their resources until changed explicitly).
-- **Historical verification**: Dated test records are archived in [Validation History](../history/) and [Barn 1.1.0 Local Acceptance](../local-acceptance-1.1.0/).
-
-See the [version baseline](../../reference/commands/#versions) for option availability and [Validation History](../history/#release-1-3-0-preparation) for pre-tag verification evidence.
+Release binaries cover all four macOS and Linux targets. Day-to-day testing on real hypervisors runs on Apple Silicon Macs and `amd64` Linux. `barn doctor` checks a host's readiness, and `barn setup --dry-run` shows what Barn would install.
 
 ## Linux guests {#linux-guests}
 
-| Host | Architecture | Native acceleration | Minimum QEMU |
+The built-in image catalog offers nine distribution families, each built for both CPU architectures unless noted. The default is Ubuntu 24.04.
+
+| Family | Name | Architectures | Notes |
 |---|---|---|---|
-| macOS | `arm64` (Apple Silicon), `amd64` (Intel) | HVF | `8.2.1` |
-| Linux | `amd64`, `arm64` | KVM | `6.2` |
-{.platform-table .wide .expand}
+| Ubuntu 26.04 LTS | `u26` | `amd64`, `arm64` | |
+| Ubuntu 24.04 LTS | `u24` | `amd64`, `arm64` | Default image |
+| Ubuntu 22.04 LTS | `u22` | `amd64`, `arm64` | Deprecated |
+| Debian 13 | `d13` | `amd64`, `arm64` | |
+| Debian 12 | `d12` | `amd64`, `arm64` | |
+| Rocky Linux 10 | `el10` | `amd64`, `arm64` | |
+| Rocky Linux 9 | `el9` | `amd64`, `arm64` | |
+| Rocky Linux 8 | `el8` | `amd64`, `arm64` | Deprecated; on Apple Silicon the `arm64` image runs under emulation, because its 64 KiB page kernel cannot run on HVF |
+| CentOS 7 | `el7` | `amd64` | Deprecated, end of life; native `amd64` Linux hosts only |
+{.wide .expand}
 
-Barn builds release binaries for all four host targets, with primary live-hypervisor test coverage on `darwin/arm64` and `linux/amd64`. On Linux hosts, Barn requires accessible `/dev/kvm` and either NetworkManager or `systemd-networkd`. Run `barn doctor` to inspect host readiness or `barn setup --dry-run` to preview dependency and network setup.
+Deprecated images still run, for compatibility testing, but support for them is being phased out. Exact versions, aliases, and how the catalog is updated are in [Linux Images](../../reference/images/).
 
-The catalog embedded in Barn 1.3.0, revision `2026112101`, provides **9 distribution families, 17 stable image artifacts, and 29 total catalog artifacts** (including retained earlier versions) with `u24:stable` as the default: Ubuntu 22.04/24.04/26.04 LTS, Debian 12/13, Rocky Linux 8/9/10, and CentOS 7 (see [Linux Images](../../reference/images/) for exact versions):
+Limits:
 
-- Each user manages one Linux lab in a private RFC1918 `/24`; the node count is limited only by the subnet's usable addresses and host resources.
-- Foreign-architecture guests run under QEMU TCG software emulation. Rocky Linux 8 `arm64` also uses TCG on Apple Silicon because its 64 KiB page-size kernel is incompatible with Apple HVF.
-- CentOS 7 (`el7`) is an EOL `deprecated` compatibility image restricted to native `linux/amd64`. Rocky Linux 8 (`el8`) and Ubuntu 22.04 LTS (`u22`) are also marked `deprecated` as support is phased out; they remain runnable for compatibility testing.
-- `vm_shares` (QEMU Virtio-9p) supports Linux and macOS hosts when QEMU and the guest kernel support 9p. SSH/SCP/rsync remain alternatives when a guest kernel lacks 9p.
+- **One lab per user.** All nodes live on one private `/24`, so a lab can hold as many nodes as that subnet has addresses and your host has memory for.
+- **One guest architecture per lab.** A guest of the other architecture runs under QEMU's TCG emulation. It works for compatibility testing but is much slower, so do not use it for performance numbers.
+- **Host shares need 9p.** `vm_shares` mounts host directories over Virtio-9p, which needs 9p support in both QEMU and the guest kernel. Where that is missing, copy files over SSH instead ([Storage and Access](../../start/storage/)).
+- **No snapshots or suspend.** `barn stop` shuts the guest down; `barn start` boots it again. Guest memory is not saved.
 
 ## macOS guests {#macos-guests}
 
-`barn mac` requires **Apple Silicon, macOS 27 or later, an active desktop login session, and the `Barn.app` native component**. Guests run macOS 27 (Barn 1.3.0 selects macOS `27.2.1` build `26B131` for fresh base images) on Apple's `Virtualization.framework` without needing QEMU or the Linux host network (see the [macOS Guests guide](../../start/macos/)):
+`barn mac` needs an Apple Silicon Mac running macOS 27 or later, a logged-in desktop session, and `Barn.app` from the same release as the CLI. It does not use QEMU or the Linux lab's host network, and it does not need `sudo`. Guests run macOS 27; fresh base images use macOS 27.2.1.
 
-- **Disk space**: Preparing the first macOS VM requires roughly 65 GiB of free disk space for the cached `.ipsw` restore image, the unbooted base image, and the VM's APFS clone. Downloads support HTTP range resumption, or you can pass a local file via `--ipsw`.
-- **Concurrency limit**: Apple's framework allows at most two running macOS VMs at a time per Mac (counting VMs across all apps and any active `.ipsw` base installation); you can keep additional VMs in the `stopped` state.
-- **Isolation and sharing**: Each macOS VM gets its own private `/24` NAT subnet, SSH keypair, login password, and APFS copy-on-write disk, plus VirtioFS directory shares (`--share`) and plain-text clipboard sync.
-- **Framework boundaries**: USB passthrough, VM snapshots, and suspend/resume are not supported, and Apple Account sign-in inside a virtual machine may be restricted by macOS.
-- **Damaged Mac state**: A malformed recovery journal stops `barn mac image ls`, the space estimate in `barn mac doctor`, and image pruning until it is repaired. One unreadable machine state stops `barn mac ls`, while the other machines stay usable by name.
+Limits:
 
-Use `barn mac doctor` and `barn mac ls` to inspect macOS VMs; top-level `barn status`, `destroy`, and `purge` apply only to the Linux lab.
+- **Two running VMs per Mac.** Apple's framework allows at most two macOS VMs running at once, across all apps on the Mac, including a base image being installed. You can keep any number stopped.
+- **Disk space.** The first VM needs about 65 GiB free for Apple's restore image and the base installation. [Details](../../start/macos/#requirements)
+- **Framework features.** USB passthrough, VM snapshots, and suspend/resume are not available. macOS may restrict Apple Account sign-in inside a virtual machine.
 
-## Data and lifecycle {#data-and-lifecycle}
+Mac VMs are separate from the Linux lab: `barn status`, `barn destroy`, and `barn purge` never touch them. Use `barn mac ls` and `barn mac doctor` instead. [macOS VMs guide](../../start/macos/)
 
-Keep important work backed up on the host or in version control:
+## Your data {#data-and-lifecycle}
 
-- **Linux lab**: `barn recreate` replaces root disks and non-persistent data disks while retaining `persistent: true` disks, and a whole-deployment `recreate` refuses an inventory that omits an existing node; `barn destroy` removes root and non-persistent disks. During recovery, `barn up` formats a data disk that carries no signature and resets an existing ext4 or XFS filesystem only when the checker reports recognized corruption. A partition table, a signature without a UUID, unsupported filesystem features, or an unknown checker failure keeps the data and reports a warning (see [Storage and Access](../../start/storage/)).
-- **macOS VMs**: `barn mac recreate` replaces the VM's disk with a fresh clone from the base image, and `barn mac destroy` deletes the VM's disk, keys, and state while leaving shared host directories untouched.
-
-For diagnostics, see [Troubleshooting](../../start/troubleshooting/); for privilege and trust boundaries, see [Security and Trust](../security/); and for build and release workflows, see [Contributing](../engineering/).
+Barn VMs are meant to be rebuilt. Root disks are replaced by `recreate` and deleted by `destroy`; only data disks marked `persistent: true` survive both. Keep anything you cannot regenerate on the host or in version control. [What survives each operation](../../start/storage/#what-survives-each-operation)

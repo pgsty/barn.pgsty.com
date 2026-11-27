@@ -1,98 +1,161 @@
 ---
 title: 参与贡献
-description: 参与 Barn 源码、文档、软件包与镜像目录的维护。
+description: Barn 的源码分布、改动必须通过的检查、如何修改本站文档，以及发布与镜像目录的维护流程。
 weight: 30
+lastmod: 2026-11-27
 icon: fa-solid fa-screwdriver-wrench
 ---
 
-Barn 采用 Apache-2.0 开源许可证，欢迎参与命令行工具、macOS 原生组件、文档站点与镜像构建流水线的改进。
+要修改 Barn，从这里开始：找到源码，跑通 PR 必须通过的检查，修改本站文档。最后两节面向负责发布版本和更新镜像目录的维护者。Barn 采用 Apache-2.0 许可证；较大的改动请先开 Issue 对齐方案。
 
 ## 选择仓库 {#choose-a-repository}
 
 | 修改内容 | 所在仓库 |
 |---|---|
 | 命令行行为、虚拟机生命周期、macOS 原生组件（`Barn.app`）、安装脚本与软件包 | [`pgsty/barn`](https://github.com/pgsty/barn) |
-| 文档网站、上手指南、命令参考手册与双语内容 | [`pgsty/barn.pgsty.com`](https://github.com/pgsty/barn.pgsty.com) |
+| 文档站、上手指南、命令参考与双语内容 | [`pgsty/barn.pgsty.com`](https://github.com/pgsty/barn.pgsty.com) |
 | 官方 Linux 镜像定义与离线归一化规则 | [`pgsty/barn`](https://github.com/pgsty/barn) 中的 `packaging/image-repository/` 与 `packaging/image-pipeline/` |
 {.wide .expand}
 
-提交问题报告时，请附上 `barn version` 输出、宿主操作系统与架构、执行的完整命令以及脱敏后的报错信息（移除私钥与密码）。安全漏洞请按[安全政策](https://github.com/pgsty/barn/blob/main/SECURITY.md)私下报告。准备进行较大规模的实现调整前，建议先提交 Issue 对齐方案；代码规范与 PR 要求详见 [`CONTRIBUTING.md`](https://github.com/pgsty/barn/blob/main/CONTRIBUTING.md)。
+有用的缺陷报告应包含 `barn version` 输出、宿主操作系统与架构、执行的完整命令，以及删去私钥和密码后的报错输出。安全问题请[私下报告](../security/#report-a-vulnerability)。代码风格、错误信息规范与提交约定见 [`CONTRIBUTING.md`](https://github.com/pgsty/barn/blob/main/CONTRIBUTING.md)。
+
+## 保持产品模型 {#product-model}
+
+Barn 刻意保持精简的产品模型，改动应当维持以下约束：
+
+- **每个 `BARN_HOME` 只有一套 Linux 部署**：没有项目、租约或工作区的概念（[范围](../../reference/configuration/#discovery)、[设计理由](../design/)）。
+- **只有一种清单格式**：兼容 Pigsty 的 Ansible 主机清单；出现未知的 `vm_*` 键即报错。
+- **缺失不等于销毁**：从清单中删掉主机不会删除对应虚拟机，销毁必须由显式命令完成。
+- **只有一条特权路径**：需要 root 的工作只经由 `barn-hosts-helper` 或经过审阅的网络计划完成。
+- **`barn mac` 保持独立**：它从不读取 Linux 主机清单，完全以调用者身份运行。
 
 ## 定位源码实现 {#find-the-implementation}
 
-当前稳定版对应 **`v1.3.0`** 标签，相对 1.2.0 的变更见 [1.3.0 发布说明](/zh/blog/release/1.3.0/)。各子系统的实现位置如下：
-
 | 子系统 | 源码路径 |
 |---|---|
-| 命令定义、参数解析、JSON/YAML 输出与错误渲染 | `cmd/barn/`、`internal/failure/` |
-| 主机清单解析、默认值填充与节点规格哈希计算 | `internal/config/`, `internal/spec/` |
-| Linux 节点收敛、事务日志、磁盘管理与 SSH 就绪检查 | `internal/linuxvm/`（v1.3.0 及更早为 `internal/private/`）、`internal/vm/`、`internal/cloudinit/`、`internal/state/` |
-| Linux 客机时钟测量、启动校时与定时校时调度 | `internal/timesync/`、`internal/timejob/` |
-| 宿主网络、进程身份核验与特权 `/etc/hosts` 更新 | `internal/network/`、`internal/process/`、`internal/hostconfig/`、`cmd/barn-hosts-helper/` |
-| 镜像目录验签、`qcow2` 结构检查与静态仓库构建/门禁工具 | `internal/image/`、`tools/catalogcheck/`、`tools/catalogexport/`、`tools/catalogsign/` |
-| 原生 macOS 虚拟机生命周期与桌面应用 | `internal/macvm/`, `native/mac-runner/` |
-| 打包配置、CI 工作流与集成测试套件 | `packaging/`、`.github/workflows/`、`tests/` |
+| 命令定义、参数、JSON/YAML 输出与错误渲染 | `cmd/barn/`、`internal/failure/` |
+| 主机清单解析、默认值与解析后的节点规格 | `internal/config/`、`internal/spec/` |
+| Linux 生命周期：收敛、事务日志、磁盘与 SSH 就绪检查 | `internal/linuxvm/`（v1.3.0 及更早为 `internal/private/`）、`internal/vm/`、`internal/cloudinit/`、`internal/state/` |
+| 宿主平台与 QEMU 启动参数 | `internal/platform/`、`internal/qemu/` |
+| 宿主准备、网络、进程身份与 `/etc/hosts` | `internal/setup/`、`internal/network/`、`internal/process/`、`internal/hostconfig/`、`cmd/barn-hosts-helper/` |
+| 部署 SSH 密钥与 `~/.ssh/config` 集成 | `internal/sshkeys/`、`internal/sshconfig/` |
+| 客机时钟检查与定时校时 | `internal/timesync/`、`internal/timejob/` |
+| 镜像目录验签、`qcow2` 校验与目录工具 | `internal/image/`、`tools/catalogcheck/`、`tools/catalogexport/`、`tools/catalogsign/` |
+| 原生 macOS 虚拟机与桌面应用 | `internal/macvm/`、`native/mac-runner/` |
+| 打包、镜像流水线、CI 工作流与集成测试 | `packaging/`、`.github/workflows/`、`tests/` |
 {.wide .expand}
 
-阅读实现代码时请同步查看同目录下的单元测试——测试完整界定了哪些故障支持自动恢复、哪些歧义状态必须安全中止。
+阅读实现时请同时看同目录的测试：哪些故障 Barn 会自动恢复、哪些必须安全中止，都由测试界定。
 
 ## 构建与测试 {#build-and-test}
 
-按[从源码构建](../../start/source-build/)安装锁定版本的工具链后，运行完整本地门禁：
+安装 Go 1.27.4，以及 `packaging/toolchain.env` 中锁定版本的静态检查工具；CI 会核对这些确切版本：
 
 ```bash
-make check
+go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
+go install golang.org/x/tools/cmd/deadcode@v0.53.0
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 ```
 
-`make check` 会依次执行 Go 模块与 Shell 脚本检查、单元测试与竞态检测、`go vet`、`staticcheck`、`govulncheck`、四平台交叉编译（`darwin/arm64`、`darwin/amd64`、`linux/amd64`、`linux/arm64`）、安装器与镜像流水线测试以及许可证检查。如果改动涉及虚拟化加速、宿主网络或 `Barn.app` 行为，请在对应宿主平台（macOS HVF / Virtualization.framework 或 Linux KVM）上执行真机虚拟机生命周期测试，并在 PR 中注明实测环境。
+把 `GOBIN`（或 `$(go env GOPATH)/bin`）加入 `PATH`。`make check` 还需要 Python 3、`jq`，以及供竞态检测使用的 C 编译器。
 
-修改打包逻辑时，安装 `packaging/toolchain.env` 中声明的工具版本并运行本地快照检查：
+| 目标 | 作用 | 何时运行 |
+|---|---|---|
+| `make build` | 为当前宿主构建 `bin/barn` 及配套的 `bin/barn-hosts-helper` | 日常迭代（[详情](../../start/source-build/#build-the-cli)） |
+| `make test` | `go test ./...` | 日常迭代 |
+| `make race` | `go test -race ./...` | 涉及并发的改动 |
+| `make check` | CI 执行的全部检查（见下文） | 每次提交 PR 前；必须通过 |
+| `make mac-native-test` | 原生 runner 的 C 与 Swift 测试；需要 Apple Silicon、macOS 27+ 与 Xcode 27+ | 原生 Mac 改动 |
+| `make release-snapshot` | 构建并校验完整的快照发行包，不上传任何内容 | 改动 `tools/`、`packaging/`、`.goreleaser.yaml` 或 `Makefile` 时 |
+{.wide .expand}
+
+`make check` 依次执行模块校验（`go mod verify`、`go mod tidy -diff`）、Shell 语法检查、维护归属检查、单元与竞态测试、`go vet`、Staticcheck、四平台 `deadcode` 交集检查、经由 `golangci-lint` 的 errcheck、`govulncheck`、`darwin/arm64`、`darwin/amd64`、`linux/amd64` 与 `linux/arm64` 四平台交叉编译、镜像流水线与安装器测试（含 `tests/mac-release-test.py`），以及依赖许可证检查。`tools/` 或 `packaging/` 下新增的文件如果没有被任何 Make 目标、工作流或 `CONTRIBUTING.md` 引用，维护归属检查就会失败。
+
+涉及虚拟化、网络或磁盘行为的改动，还需要在目标宿主上实际运行（Linux KVM、macOS HVF，或 `barn mac` 使用的 Virtualization.framework），并在 PR 中注明宿主环境。
+
+打包改动还会触发 `packaging` 工作流。要在本地复现，先按 `packaging/toolchain.env` 安装对应版本的 GoReleaser、nFPM 与 Syft，然后运行：
 
 ```bash
-make release-check
 make release-snapshot SNAPSHOT_DIST=.goreleaser-review
 ```
 
-`SNAPSHOT_DIST` 需指定工作树根目录下尚不存在的新目录；`release-snapshot` 会在本地生成并校验归档包、`.deb`/`.rpm` 软件包、SBOM 与校验和，不会上传任何产物。
+`release-snapshot` 先执行 `make release-check`（核对工具链版本并运行 `goreleaser check`），再构建并校验归档、`.deb`/`.rpm` 软件包、SBOM 与校验和。`SNAPSHOT_DIST`（默认 `.goreleaser-snapshot`）必须是仓库根目录下一个尚不存在的直接子目录。要包含原生 Mac 载荷，见 [Mac 发布](../mac-release/#snapshot-payload)。
 
 ## 编写与校验文档 {#edit-the-documentation}
 
-新的设计决策、研究结论与验收记录统一维护在本站的 `content/blog/design/` 与 `content/blog/release/`，注明日期、实现状态、来源依据和验收条件，入口为[设计文章](/zh/blog/design/)。任务指南和参考契约放在 `content/docs/`；源码仓库不再维护 `docs/` 目录。
+本站基于 Hugo 与 OINK 主题，仓库为 [`pgsty/barn.pgsty.com`](https://github.com/pgsty/barn.pgsty.com)；源码仓库不再保留 `docs/` 目录。
 
-文档站点的每篇文档均由英文 `page.md` 与中文 `page.zh.md` 成对组成。修改时请保持中英文的命令、默认值、显式 `{#id}` 标题锚点（供 OINK `v1.5.1` 双语对照模式 `compare: true` 同步章节）、表格与注意事项严格对齐，先说明用户要完成的任务，再展开实现细节，并将 Linux 实验环境与 `barn mac` 工作流区分清楚。
+| 内容 | 位置 |
+|---|---|
+| 任务指南 | `content/docs/start/` |
+| 命令与配置参考 | `content/docs/reference/` |
+| 项目说明（本栏目） | `content/docs/about/` |
+| 设计决策与研究结论，注明日期和实现状态 | `content/blog/design/` |
+| 发布说明 | `content/blog/release/` |
+{.wide .expand}
 
-在网站仓库根目录运行：
+每篇文档都由英文 `page.md` 与中文 `page.zh.md` 成对组成，两者的前置元数据路由字段相同，每个标题的显式 `{#id}` 也相同，OINK 的双语对照视图（Duo View）靠它对齐两种语言。写作规范见 [`STYLE_GUIDE.md`](https://github.com/pgsty/barn.pgsty.com/blob/main/STYLE_GUIDE.md)。CLI 示例请对照 `barn <command> --help` 核验，主机清单示例请在临时 `BARN_HOME` 下用 `barn validate` 与 `barn plan` 跑通。
+
+提交前校验站点：
 
 ```bash
 make check
 ```
 
-`make check` 会校验 Go 模块、在清除本地主题替换并关闭 Go workspace 的纯净环境下使用 Hugo Extended 与锁定的 OINK `v1.5.1` 构建全站，随后调用 `bin/check_internal_links.py public` 检查全部内部链接、标题锚点与静态资源。需要联调本地相邻的 OINK 主题工作区时，请使用 `make check-local` 或 `make build-local`。文中的命令行示例请对照 `barn <command> --help` 核验，YAML 清单示例请使用临时 `BARN_HOME` 跑通 `barn validate` 与 `barn plan`。
+它会校验 Go 模块依赖，在清除本地主题替换并关闭 Go workspace 的环境下用锁定的 OINK 模块构建生产站点，再运行 `bin/check_internal_links.py public` 检查所有内部链接、锚点与资源。需要联调相邻的 `../oink` 检出时，使用 `make dev`、`make build-local` 或 `make check-local`。
 
 ## 发布产物与门禁 {#release-outputs-and-gates}
 
-自 `1.0.0` 起的稳定版作为 GitHub 最新正式版（latest）发布；低于 `1.0.0` 或带预发布后缀的版本标记为 pre-release（预发布版），使用安装脚本时需显式指定 `BARN_VERSION`。每次发布包含 `darwin`/`linux` `.tar.gz` 归档（含 `bin/barn`、`bin/barn-hosts-helper` 与 `licenses/`）、Linux `.deb` 与 `.rpm` 软件包（安装至 `/usr/bin/barn` 与 `/opt/barn/libexec/barn-hosts-helper`）、`checksums.txt`、`release.json` 及 SPDX 物料清单。
+每次发布包含：
 
-从 **0.9.2** 开始，Darwin arm64 归档还包含 `bin/Barn.app`，CLI、helper 与 App 均经过 Developer ID 签名与 Apple 公证。Homebrew 将 App 安装在 `libexec` 下，普通安装无需 Go 或 Xcode。
+- `darwin` 与 `linux` 在 `amd64`、`arm64` 上的 `.tar.gz` 归档，每个都含 `bin/barn`、`bin/barn-hosts-helper` 与 `licenses/`。从 0.9.2 起，Darwin arm64 归档还包含 `bin/Barn.app`，其中 CLI、helper 与 App 均经过 Developer ID 签名和 Apple 公证。
+- Linux `.deb` 与 `.rpm` 软件包，安装 `/usr/bin/barn` 与 `/opt/barn/libexec/barn-hosts-helper`。
+- `checksums.txt`、`release.json`、SPDX 物料清单、Homebrew Formula 与安装脚本。
 
-自动发布工作流要求配齐全部 6 项 Apple 签名/公证密钥，并成功构建原生组件。6 项均未配置时跳过自动创建发布；仅配置部分时直接报错。[Mac 发布手册](../mac-release/)说明本地签名发布流程、载荷身份、CI 密钥与安装验收。
+自 1.0.0 起的稳定版会成为 GitHub 上的 latest 版本。低于 1.0.0 或带预发布后缀的版本标记为 GitHub pre-release，安装脚本需要显式指定 `BARN_VERSION` 才会安装它们。
 
-正式发布版本的验收步骤：
+按以下顺序发布：
 
-1. 执行 `make catalog-check`：在全新临时数据目录中验证两个官方源的签名，要求目录与内置 JSON 逐字节一致，并检查全部 stable 产物的 URL 与大小。目录有变更时先同步内置快照、修订号、时间及 `repo.yaml`。再运行镜像目录测试，并用全新临时 `BARN_HOME` 执行 `barn update`；`go run ./tools/catalogcheck -verify-bytes` 还会下载并校验全部 stable 产物摘要，不保留下载文件。正式原生构建与两条发布路径均强制执行目录门禁。
-2. 在目标提交上跑通源码 CI 与打包工作流，核对版本号、配对的 `barn-hosts-helper` 摘要、许可证、SBOM 与 `checksums.txt`。
-3. 完成 Linux 真机虚拟机验收测试（分发 `Barn.app` 时同步完成 Mac 真机虚拟机验收）。
-4. 公开 GitHub Release 并更新 Homebrew Formula（`pgsty/infra/barn`），最后发布文档站并验证公网安装脚本与包管理安装链路。
+1. 把 `CHANGELOG.md` 中 `Unreleased` 下的条目移到带日期的版本小节，更新 README 中的安装链接，并在 `.github/releases/<version>.md` 添加不含一级标题的英文发布说明。
+2. 运行 `make catalog-check` 通过目录门禁；目录有变化时先同步内置目录（见[下文](#maintain-the-image-catalog)）。
+3. 确认源码 CI 在发布提交上通过，打包快照在最新的打包改动上通过。
+4. 从标签构建发布资产：推送 `v<version>` 触发标签工作流（需要配齐全部 6 项 [Apple 签名密钥](../mac-release/#ci-signing)），或走[本地发布流程](../mac-release/#local-release)。两条路径都会先校验归档、软件包、SBOM、校验和与 CLI/helper 配对，再创建发布草稿。
+5. 完成 Linux 虚拟机真机验收；分发 `Barn.app` 时同时完成 [Mac 验收](../mac-release/#acceptance)。
+6. 检查并公开发布草稿，更新 Homebrew Tap（`pgsty/infra/barn`），再发布对应的双语文档。
+7. 用已发布的字节验证匿名下载、安装脚本与 Homebrew 升级。
 {.steps}
 
 ## 维护镜像目录 {#maintain-the-image-catalog}
 
-使用[镜像流水线](../../reference/image-pipeline/)工具（`packaging/image-pipeline/build.sh` 与 `build-official.py`）校验并离线归一化候选 `qcow2` 镜像，完成真机启动测试后更新 `repo.yaml` 并签发 `catalog.json`。
+`barn` 内置的镜像目录与镜像源上发布的目录在每个修订号上都必须逐字节一致；同一修订号出现两份不同目录时，Barn 会将其视为签名歧义（signed equivocation）并拒绝。不要以不同的字节重新发布同一修订号。
 
-将二进制内置的 Schema-3 镜像目录逐字节导出到新路径：
+使用[镜像流水线](../../reference/image-pipeline/)构建并归一化候选 `qcow2` 镜像（`packaging/image-pipeline/build-official.py --list` 列出十个镜像的矩阵）。流水线产出未签名的候选仓库，供 `barn repo build` 与 `barn repo verify` 使用；它不会修改 `repo.yaml`，也不会签名或发布，晋升始终是单独的一步。每个有改动的架构都通过原生启动与 SSH 检查后，镜像才能晋升。
+
+使用离线保存的 Minisign 密钥签名和验签：
 
 ```bash
-go run ./tools/catalogexport /absolute/new/catalog.json
+make catalog-export CATALOG_OUTPUT=./out/catalog.json
+make catalog-keygen CATALOG_KEY_DIR=/absolute/private CATALOG_KEY_NAME=barn-catalog-next
+make catalog-sign CATALOG_KEY=/absolute/private/barn-catalog-next.key CATALOG_FILE=/absolute/catalog.json
+make catalog-verify CATALOG_PUBLIC_KEY=/absolute/private/barn-catalog-next.pub CATALOG_FILE=/absolute/catalog.json
 ```
 
-`catalogexport` 采用原子写入并要求目标路径尚不存在，支持相对路径、`~/` 与目录符号链接，并自动创建缺失的父目录。使用 `make catalog-sign` 与 `make catalog-verify` 配合离线保存的 Minisign 密钥完成签名与验签（生产环境私钥严禁进入源码仓库或 CI）。客户端侧的验签与缓存策略见[镜像参考](../../reference/images/)。
+`catalog-export` 把当前源码内置的目录写入一个尚不存在的路径。`tools/catalogsign` 只从 `CATALOGSIGN_PASSWORD` 读取密钥口令（允许为空）。两把生产 Minisign 私钥都必须放在 Git、CI 与已发布的镜像仓库之外。
+
+已发布的目录发生变化后，在下一次发布前同步源码：
+
+1. 先验证新的签名目录，再复制到 `internal/image/default-catalog.json`。
+2. 更新 `internal/image/catalog.go` 中的 `EmbeddedManifestVersion` 与 `internal/image/manifest.go` 中的内置目录日期；仓库源有变化时同步更新 `packaging/image-repository/repo.yaml`。
+3. 运行镜像目录测试（`go test ./internal/image/...`），并用全新的临时 `BARN_HOME` 执行 `barn update`，确认远程目录能够验签并激活。
+4. 运行在线门禁：
+
+   ```bash
+   make catalog-check
+   go run ./tools/catalogcheck -verify-bytes
+   ```
+
+   `make catalog-check` 在全新的临时数据目录中激活每个官方镜像源的签名目录，要求它与内置目录逐字节一致，并检查每个 stable 产物的可达性与大小。`-verify-bytes` 还会下载并计算每个 stable 镜像的摘要（数 GB，不保留文件）。正式原生构建和两条发布路径都会自动运行 `catalog-check`；不要绕过它发布引用已下线镜像的版本。
+{.steps}
+
+客户端验签规则与仓库格式见 [Linux 镜像](../../reference/images/)。

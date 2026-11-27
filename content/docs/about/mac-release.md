@@ -1,59 +1,82 @@
 ---
 title: Shipping the Mac Component
 linkTitle: Mac Release
-description: Build, sign, notarize, and verify Barn's native macOS release payload.
+description: Maintainer runbook for building, signing, notarizing, and verifying Barn's native macOS release payload.
 weight: 35
+lastmod: 2026-11-27
 icon: fa-brands fa-apple
 ---
 
-Maintainers ship the native macOS component inside the ordinary `barn_VERSION_darwin_arm64.tar.gz` archive. Since `0.9.2`, the standard installer and `pgsty/infra/barn` Homebrew formula install the CLI, its matching hosts helper, and `Barn.app` together. This page is the maintained release handbook, checked against the `v1.3.0` release scripts on 2026-11-22. For a development build, use [Build from Source](../../start/source-build/#mac-component).
+Only maintainers cutting a Barn release need this page: it builds, signs, notarizes, and verifies the native macOS payload (the CLI, `barn-hosts-helper`, and `Barn.app`) inside `barn_VERSION_darwin_arm64.tar.gz`. To build `Barn.app` for your own use, see [Build from Source](../../start/source-build/#mac-component); for the overall release order, see [release gates](../engineering/#release-outputs-and-gates).
 
-## Keep one release identity {#release-identity}
+## Payload and signing order {#release-identity}
 
-The native payload and the GoReleaser archives must carry the same version and source commit. `packaging/mac-release.py` exports `MACOS.md`, `MACOS.json`, `bin/barn`, `bin/barn-hosts-helper`, and `Barn.app`; its manifest records file modes, digests, and signing state. VM disks, credentials, restore images, and installed services are outside this payload.
+`packaging/mac-release.py build` produces the payload: `MACOS.md`, `MACOS.json`, `bin/barn`, `bin/barn-hosts-helper`, and `bin/Barn.app`. `MACOS.json` records the version, source commit, file modes, digests, and signing state; the version and commit must match the GoReleaser archives the payload joins.
 
-The app's bundle identifier is `com.pgsty.barn`; its internal executable is `barn-mac-runner`. The CLI checks the versioned runner protocol and also recognizes the earlier `Barn Mac.app` bundle name. Replacing the app preserves VM state under `$BARN_HOME/mac`.
+The app's bundle identifier is `com.pgsty.barn` and its executable is `barn-mac-runner`. The CLI checks the runner's versioned protocol and still recognizes the `v0.9.0` bundle, `Barn Mac.app` (`io.pgsty.barn.mac-runner`). Replacing the app keeps VM state under `$BARN_HOME/mac`.
 
-Signing order matters because the CLI embeds the helper's digest:
+Because the CLI embeds the helper's SHA-256, the payload builder signs in this order and the archive verifiers reject any other result:
 
 1. Build and sign `barn-hosts-helper`.
-2. Embed that signed helper's SHA-256 when building `barn`, then sign the CLI.
+2. Build `barn` with the signed helper's SHA-256 embedded, then sign the CLI.
 3. Sign `Barn.app` with hardened runtime and a secure timestamp.
-4. Submit the CLI, helper, and app together to Apple for notarization. After acceptance, staple the app, validate its ticket, and check Gatekeeper.
-5. Export and re-extract the payload, then recheck signatures and the stapled ticket. During release assembly, replace the Darwin arm64 archive's CLI/helper with these exact signed bytes and regenerate its SPDX document and checksums.
+4. Submit the CLI, helper, and app to Apple together for notarization. After acceptance, staple the app, validate its ticket, and check Gatekeeper.
+5. Export the payload, extract it again, and recheck the signatures and the stapled ticket.
+6. During release assembly, replace the CLI and helper in the Darwin arm64 archive with these exact signed bytes, and regenerate its SPDX document and the checksums.
 {.steps}
 
-The payload builder and archive verifiers enforce this pairing. Signing the helper again after building the CLI changes the digest and breaks it.
+Signing the helper again after the CLI is built changes its digest and breaks the pair.
 
 ## Build a formal release locally {#local-release}
 
-Use an Apple Silicon Mac with macOS 27+, Xcode 27+, the [locked toolchain](../../start/source-build/), a Developer ID Application identity, and a stored `notarytool` profile. Select the identity with `security find-identity -v -p codesigning`; create the profile with `xcrun notarytool store-credentials`. Keep certificate private keys and passwords outside the repository.
+Use this path when the tag workflow has no signing secrets, or to produce release assets on a maintainer's Mac.
 
-Check out a clean source tree tagged `v$RELEASE_VERSION`, setting `RELEASE_VERSION` to the intended release version. Choose a new artifact directory outside the source repository:
+1. **Prepare the Mac.** You need Apple Silicon with macOS 27+ and Xcode 27+, the toolchain pinned in `packaging/toolchain.env`, and `goreleaser`, `syft`, `rpm`, `ruby`, `bsdtar`, `jq`, and `python3` on `PATH`. Find your Developer ID Application identity with `security find-identity -v -p codesigning`, and store a notarization profile with `xcrun notarytool store-credentials`. Keep certificate private keys and passwords outside the repository.
+2. **Check out the release tag.** `release-local` requires `HEAD` at tag `v<version>`, a clean working tree and index with no untracked files, and an `origin` remote.
+3. **Synchronize the catalog if it changed.** The formal payload build and `release-local` both run `make catalog-check` first and stop on any mismatch; see [Maintain the image catalog](../engineering/#maintain-the-image-catalog).
+4. **Build the signed payload and assemble the release** into a new directory outside the source tree:
+
+   ```bash
+   export BARN_CODESIGN_IDENTITY='Developer ID Application: your organization (TEAMID)'
+   export BARN_NOTARY_PROFILE=barn-release
+   export BARN_MAC_REQUIRE_NOTARIZATION=1
+   VERSION="${RELEASE_VERSION:?Set RELEASE_VERSION to the checked-out release tag version}"
+   COMMIT="$(git rev-parse HEAD)"
+   export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+   export BARN_BUILD_DATE="$(date -u -r "$SOURCE_DATE_EPOCH" +%Y-%m-%dT%H:%M:%SZ)"
+   RELEASE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/barn-release.XXXXXX")"
+
+   python3 packaging/mac-release.py build \
+     "$VERSION" "$COMMIT" "$SOURCE_DATE_EPOCH" "$RELEASE_DIR/native.tar.gz"
+   BARN_MAC_PAYLOAD="$RELEASE_DIR/native.tar.gz" \
+     make release-local VERSION="$VERSION" OUTPUT="$RELEASE_DIR/assets"
+   ```
+
+   | Variable | Effect |
+   |---|---|
+   | `BARN_CODESIGN_IDENTITY` | Developer ID identity used to sign the helper, CLI, and app; unset means ad-hoc signing |
+   | `BARN_NOTARY_PROFILE` | Stored `notarytool` profile; the payload is submitted to Apple for notarization |
+   | `BARN_MAC_REQUIRE_NOTARIZATION=1` | Fails the build unless it is Developer ID signed and notarized; `mac-release.py build` also runs the catalog gate first |
+   {.wide .expand}
+
+5. **Check the output.** `release-local` accepts only a Developer ID signed, notarized payload built from the same commit, so a snapshot or `uncommitted` payload fails here. It verifies archives, packages, SBOMs, checksums, and CLI/helper pairing, and writes the assets to `$RELEASE_DIR/assets`. Continue with [acceptance](#acceptance).
+{.steps}
+
+### Test packaging with a snapshot {#snapshot-payload}
+
+To exercise native payload composition while developing packaging, build an unsigned payload whose version matches the snapshot version from `.goreleaser.yaml` (the next patch with `-next`, for example `1.3.1-next` after `v1.3.0`) and whose commit is the full `HEAD` hash, or `uncommitted` for a dirty tree:
 
 ```bash
-export BARN_CODESIGN_IDENTITY='Developer ID Application: your organization (TEAMID)'
-export BARN_NOTARY_PROFILE=barn-release
-export BARN_MAC_REQUIRE_NOTARIZATION=1
-VERSION="${RELEASE_VERSION:?Set RELEASE_VERSION to the checked-out release tag version}"
-COMMIT="$(git rev-parse HEAD)"
-export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
-export BARN_BUILD_DATE="$(date -u -r "$SOURCE_DATE_EPOCH" +%Y-%m-%dT%H:%M:%SZ)"
-RELEASE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/barn-release.XXXXXX")"
-
 python3 packaging/mac-release.py build \
-  "$VERSION" "$COMMIT" "$SOURCE_DATE_EPOCH" "$RELEASE_DIR/native.tar.gz"
-BARN_MAC_PAYLOAD="$RELEASE_DIR/native.tar.gz" \
-  make release-local VERSION="$VERSION" OUTPUT="$RELEASE_DIR/assets"
+  1.3.1-next "$(git rev-parse HEAD)" "$(git show -s --format=%ct HEAD)" /absolute/native.tar.gz
+BARN_MAC_PAYLOAD=/absolute/native.tar.gz make release-snapshot
 ```
 
-The formal native build and `release-local` enforce the `make catalog-check` gate before building. Synchronize and test any changed official catalog first, following the [release gates](../engineering/#release-outputs-and-gates). A snapshot or `uncommitted` payload cannot serve as a formal local release. `release-local` verifies archives, packages, SBOMs, checksums, and CLI/helper pairing, and writes the assembled assets to the specified directory.
-
-For packaging development, `BARN_MAC_PAYLOAD=/absolute/native.tar.gz make release-snapshot` exercises native payload composition. Match the payload to the snapshot version selected by `.goreleaser.yaml`—for example, `1.3.1-next` after `v1.3.0`—and use `uncommitted` for a dirty checkout or the full commit for clean source. Snapshots accept ad-hoc signatures; formal release verification requires a notarized Developer ID payload.
+Snapshots accept ad-hoc signatures; only formal release verification requires a notarized Developer ID payload.
 
 ## Configure automated signing {#ci-signing}
 
-The tag workflow uses all six repository secrets below. With none configured, it skips automatic release creation so maintainers can use the local path. A partial set fails immediately; with all six present, a native build, signing, or notarization failure blocks release assembly.
+The tag workflow uses these six repository secrets:
 
 | Secret | Value |
 |---|---|
@@ -65,14 +88,40 @@ The tag workflow uses all six repository secrets below. With none configured, it
 | `MAC_NOTARY_ISSUER` | API issuer identifier |
 {.wide .expand}
 
-The [Mac workflow](https://github.com/pgsty/barn/blob/main/.github/workflows/mac.yml) imports signing material into an ephemeral runner keychain and removes it at the end of the job. Pull requests and snapshots use ad-hoc builds. The [release workflow](https://github.com/pgsty/barn/blob/main/.github/workflows/release.yml) creates a draft after verifying the assembled payload.
+| Secrets configured | Tag workflow behavior |
+|---|---|
+| None | Skips automatic release creation; use the [local path](#local-release) |
+| Some | Fails immediately |
+| All six | Builds, signs, and notarizes the payload; any failure blocks release assembly |
+{.wide .expand}
+
+The [Mac workflow](https://github.com/pgsty/barn/blob/main/.github/workflows/mac.yml) imports the signing material into an ephemeral runner keychain and removes it when the job ends; pull requests and snapshots use ad-hoc builds. The [release workflow](https://github.com/pgsty/barn/blob/main/.github/workflows/release.yml) creates the draft release only after verifying the assembled payload.
 
 ## Verify installation and publish {#acceptance}
 
-Run `make check`, `make mac-native-test`, and a full snapshot with the native payload. Exercise first installation, repeated installation, and upgrade in an isolated directory. On a supported physical Mac, verify startup, SSH, the desktop window, and normal shutdown using the packaged app. App replacement must preserve instance IDs, machine IDs, SSH keys, and host pins.
+1. **Run the gates**: `make check`, `make mac-native-test`, and a full snapshot with the native payload.
+2. **Test installation** in an isolated directory: first install, repeat install, and upgrade.
+3. **Run live acceptance on a supported physical Mac** with the packaged app. Check startup, SSH, the desktop window, and normal shutdown; replacing the app must keep instance IDs, machine IDs, SSH keys, and host pins. The harness automates this:
 
-The existing [`tests/mac-live-acceptance.py`](https://github.com/pgsty/barn/blob/main/tests/mac-live-acceptance.py) requires an absolute `--barn` path, a dedicated disposable `--home`, a separate new or empty `--output` evidence directory, and explicit `--allow-test-root` authorization for that test root. Inspect the sequence with `--plan` first. `--gui` adds desktop/clipboard checks; `--allow-download` adds Apple download when no base is prepared. The harness preserves failed state and evidence. Isolate the process's home directory as well as `BARN_HOME` when testing SSH integration, because managed `~/.ssh/config` entries live outside the VM state root.
+   ```bash
+   ARGS=(--barn /absolute/path/to/barn --home /absolute/disposable-home --output /absolute/new-evidence-dir)
+   python3 tests/mac-live-acceptance.py "${ARGS[@]}" --plan
+   python3 tests/mac-live-acceptance.py "${ARGS[@]}" --allow-test-root --gui
+   ```
 
-Release assembly generates `barn.rb` from `packaging/homebrew/barn.rb.tmpl`. The formula installs `barn` into `bin`, and the helper and app into `libexec`. Keep its install/test logic aligned with the tap. Versions with a suffix need an explicit `version` line because Homebrew may infer `64` from the architecture suffix; plain versions omit that line. The `0.9.1` public archive predates app delivery and supports Linux guests only.
+   | Option | Meaning |
+   |---|---|
+   | `--barn` | Absolute path to the packaged `barn` |
+   | `--home` | Dedicated, disposable `BARN_HOME`; `mac1` is recreated and destroyed |
+   | `--output` | New or empty evidence directory, separate from `--home` |
+   | `--allow-test-root` | Required the first time; marks `--home` as a destructive test root |
+   | `--plan` | Print the phases without running Barn or touching files |
+   | `--gui` | Add desktop and clipboard checks |
+   | `--allow-download` | Let `up` download macOS from Apple (about 26 GB) when no base is prepared |
+   {.wide .expand}
 
-After checking the local output, push the source and tag, upload the files to a draft GitHub Release, and verify the uploaded bytes before publishing. Mark versions below `1.0.0` and versions with a prerelease suffix as pre-releases; stable releases become latest. Update all four Homebrew platform URLs and checksums after the assets are public, then verify the public archives, installer, and Homebrew upgrade against those released bytes. Record signing, notarization, VM acceptance, and public installation results separately in the [validation history](../history/).
+   A failed run keeps the VM state and the evidence. When testing SSH integration, isolate the process's home directory as well as `BARN_HOME`, because the managed `~/.ssh/config` entries live outside the VM state root.
+4. **Publish the release.** On the local path, push the source and tag, upload the assets to a draft GitHub Release, and verify the uploaded bytes; the tag workflow creates the draft itself. Mark versions below 1.0.0 and versions with a prerelease suffix as pre-releases; stable releases become latest.
+5. **Update Homebrew.** Release assembly generates `barn.rb` from `packaging/homebrew/barn.rb.tmpl`, which installs `barn` into `bin` and the helper and app into `libexec`; keep its install and test logic aligned with the tap. Once the assets are public, update all four platform URLs and checksums. Versions with a suffix keep an explicit `version` line, because Homebrew may otherwise infer `64` from the architecture suffix; plain versions omit it.
+6. **Verify the public release.** Install from the public archives, the installer, and a Homebrew upgrade against the released bytes, and record signing, notarization, VM acceptance, and public installation results separately in [Validation History](../history/).
+{.steps}

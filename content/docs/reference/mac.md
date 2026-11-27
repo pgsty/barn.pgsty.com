@@ -1,55 +1,74 @@
 ---
 title: Mac Runtime Reference
-description: barn mac commands and flags, machine rules, JSON results, failure reasons, networks, and files.
+description: What a barn mac machine owns, how it is networked, and the JSON results, failure reasons, and files that scripts rely on.
 weight: 25
 icon: fa-brands fa-apple
+lastmod: 2026-11-27
 ---
+
+`barn mac` runs named macOS virtual machines on an Apple Silicon Mac, alongside the Linux lab but separate from it. This page defines what scripts and agents depend on: what each machine owns, how it is networked, what the commands return, how they fail, and where state lives. Per-command syntax and options are in the [macOS Command Reference](../commands/mac/); the walkthrough is [macOS Virtual Machines](../../start/macos/).
 
 ```text
 barn [--json|--yaml] [-v|--verbose] mac <command> [flags] [name...]
 ```
 
-Running macOS guests requires an Apple Silicon Mac on macOS 27 or later, invoked as the logged-in desktop user. Commands that talk to the native runner reject `root` with `mac_root` and unsupported hosts with `mac_host_unsupported`. Top-level `--help` hides `mac` on Linux and Intel Macs, while local-state queries such as `barn mac image ls` work without invoking the runner. Running `barn mac` with no subcommand executes `barn mac ls`.
+## Host and runner {#runner}
 
-This reference covers the **Barn 1.3.0** command interface and `Barn.app`, the native macOS app bundle that runs the VMs (runner protocol `2`). The Apple Silicon release and Homebrew installation include the app; see [macOS Guests](../../start/macos/#install).
+Barn drives Apple's Virtualization framework through `Barn.app`, the native macOS app bundle that ships with the Apple Silicon release and the Homebrew formula ([install](../../start/macos/#install)). The CLI and the app must come from the same build: before any VM operation the CLI checks that the app's runner speaks protocol `2`, and `barn mac doctor` also verifies the runner's local code signature.
 
-For complete per-command syntax, options, and examples, see the [macOS Command Reference](../commands/mac/). This page collects machine rules, networking, result formats, and state files.
+- Run `barn mac` as the logged-in desktop user. Commands that talk to the runner reject `root` with `mac_root`, and a host that is not Apple Silicon on macOS 27 or later with `mac_host_unsupported`. Disk space and the two-VM limit are under [requirements](../../start/macos/#requirements).
+- On Linux and Intel Macs, `barn --help` hides `mac`. Commands that only read local state, such as `barn mac image ls`, work without the runner.
+- `barn mac` with no subcommand runs `barn mac ls`.
+- The CLI looks for the runner relative to its own resolved binary path, covering the app bundle (`Barn.app/Contents/MacOS/barn-mac-runner`), the pkg installer, and Homebrew `libexec` layouts. `BARN_MAC_RUNNER` overrides the search with an absolute, relative, or `~/` path.
 
-## Commands {#commands}
+## Machines {#machines}
 
-| Command | Purpose |
-|---|---|
-| `ls` | List every VM with state, IP, SSH status, macOS build, resources, and shares (aliases: `list`, `status`, `st`) |
-| `up [name]` | Create the VM if needed, start it, and wait for SSH and passwordless sudo |
-| `start [name...]` | Start existing VMs |
-| `stop [name...]` | Request a clean macOS shutdown, powering off after two minutes if still running |
-| `restart [name]` | Stop and start a VM, applying any pending hardware, share, or subnet changes |
-| `open [name]` | Open the desktop window, starting the VM first if needed |
-| `ssh [name] [-- command...]` | Open an interactive shell, or pass a command string after `--` to the guest shell |
-| `exec [name] -- command...` | Execute a remote program while preserving argument boundaries |
-| `configure name` | Update CPUs, memory, shares, or subnet while stopped; clipboard can change while running |
-| `recreate name` | Replace a VM with a fresh macOS clone while keeping its hardware and network settings |
-| `destroy name...` | Delete one or more VMs |
-| `password [name]` | Print or copy the guest login password |
-| `ssh-config` | Print, install, or remove `~/.ssh/barn-mac_config` entries |
-| `logs [name]` | Read recent lines from the VM's `runner.log` |
-| `setup` | Download and prepare the default macOS base image without creating a VM |
-| `image ls` | List cached `.ipsw` restore files and prepared base images alongside the VMs using them (alias: `list`) |
-| `image update` | Download and prepare Apple's latest macOS 27 build as the default base image |
-| `image prune` | List unused images, or delete them when `--yes` is passed |
-| `doctor` | Check host eligibility, `Barn.app`, base images, and every VM slot |
+A machine is a named macOS VM with its own copy-on-write disk cloned from a shared base image, its own private network and fixed address, an administrator account with passwordless sudo, and its own SSH keys. Machines never join the Linux lab or read its inventory, and Linux `destroy` and `purge` leave them alone.
+
+Names are 1–32 characters: lowercase letters, digits, and internal hyphens, starting with a letter (`mac1`, `dev`, `build-2`). `mac1` is the default name.
+
+| Setting | New machine default | Change it with |
+|---|---|---|
+| CPUs | `4` | `configure --cpu`, while stopped |
+| Memory | `8 GiB` | `configure --memory`, while stopped |
+| Shared folders | none | `configure --share` / `--unshare`, while stopped |
+| Subnet | first free `/24` | `configure --subnet`, while stopped |
+| Clipboard sync | `on` | `configure --clipboard`, anytime; applies at the next start |
+| Disk capacity | the prepared base's capacity, or `100 GiB` for the first base | fixed |
+| Administrator account | your host macOS username, or `barn` if that is not a valid account name | fixed |
+| macOS build | the default base | `recreate --update` (erases the disk) |
 {.wide .expand}
 
-### SSH and exec {#ssh-and-exec}
+Disk capacity and the administrator account are fixed for the machine's lifetime and survive `recreate`; create a new machine to change them. Value ranges and syntax are in [`barn mac up`](../commands/mac/#barn-mac-up) and [`barn mac configure`](../commands/mac/#barn-mac-configure).
 
-> [!TIP]
-> Remote commands require `--`, for example `barn mac exec dev -- sw_vers`. Interactive `barn mac ssh dev` needs no separator.
+- **Administrator account**: passwordless sudo, Ed25519 SSH key authentication, automatic desktop login, and Remote Login enabled. SSH password authentication is off. A random local password, needed at the lock screen and in GUI administrator prompts, is saved in the machine's `password` file (mode `0600`) and printed by `barn mac password`.
+- **Hostnames**: the guest ComputerName is `<name>` and LocalHostName is `barn-<name>` (reachable as `barn-<name>.local`).
+- **Shared folders**: one VirtioFS device mounts every share at `/Volumes/My Shared Files/<name>` in the guest. Each host source must resolve to an existing directory; symlinks are followed. Share names may contain spaces and Unicode and must be valid UTF-8 of 1–255 bytes, other than `.` or `..`, without `/` or ASCII control characters. `configure --share` with an existing name replaces that share's path and mode.
+- **Clipboard sync**: plain text up to 1 MiB is synced over the machine's SSH connection whenever its desktop window gains or loses focus. Pasteboard items marked concealed are skipped.
+- **Host limit**: Apple runs at most two macOS VMs at a time per Mac, counted across all apps and including an in-progress base installation ([requirements](../../start/macos/#requirements)). Starting a third fails with `mac_vm_limit` and names a machine to stop.
 
-Before `--`, pass Barn flags and at most one existing VM name (omitting the name selects the sole VM or `mac1`). `ssh` without a command opens an interactive shell; `exec` requires a non-empty command after `--`. Unknown VM names or invalid arguments fail with exit code `2` (`usage`) before attempting a connection and point to `barn mac ls`.
+## Networks {#networks}
 
-`ssh` joins arguments after `--` into a command string for the guest shell, whereas `exec` passes the program and arguments separately (preserving spaces, quotes, and subsequent empty arguments). Use `sh -c '...'` for pipelines, redirection, or compound commands. Put Barn flags (`--json`, `-v`, `--help`) before `--`; everything after `--` belongs to the guest command.
+Each machine gets its own private `/24`, so its address stays the same across restarts and does not collide with another machine or the Linux lab. The machine's runner creates the network with Apple's [shared-mode `vmnet` API](https://developer.apple.com/documentation/vmnet/vmnet_network_configuration_create(_:_:)) when the machine starts and tears it down when it stops, without root or a background daemon.
 
-For compatibility, `exec` also accepts a single command string as shell shorthand. In new scripts, pass separate arguments or use an explicit `sh -c` so the intended shell interpretation is clear.
+| Item | Value |
+|---|---|
+| Subnet | First free `/24` from `10.10.20.0/24` through `10.10.59.0/24` that overlaps neither a host route nor another machine, or an explicit `--subnet` |
+| Gateway | `.1`, on the Mac host |
+| Guest IP | `.10`, a `vmnet` DHCP reservation for the machine's MAC address |
+| Reachability | Host-to-guest routing and outbound NAT; no LAN bridging and no inbound port forwards |
+{.wide .expand}
+
+If a route added later, such as a VPN, overlaps a machine's saved subnet, `start` refuses with `mac_subnet_in_use`. Run `barn mac configure NAME --subnet auto` to move it to a free subnet. SSH trust survives the move because Barn pins the guest host key to `barn-mac-<instance_id>`, not to the IP address.
+
+macOS Local Network privacy can block a third-party terminal or IDE from reaching the guest subnet, usually as `No route to host`. Allow that app under **System Settings → Privacy & Security → Local Network**. `barn mac ssh` and `exec` are unaffected: they run `/usr/bin/ssh`, and Barn's own SSH transport goes through `/usr/bin/nc`, both Apple system binaries.
+
+## SSH and exec {#ssh-and-exec}
+
+`barn mac ssh` and `barn mac exec` connect with the machine's own key and pinned host key and return the remote command's exit status. They differ in how they hand the command to the guest:
+
+- `ssh` joins the arguments after `--` into one command string for the guest shell, as plain `ssh` does. Without a command it opens an interactive shell.
+- `exec` passes the program and each argument separately, so spaces, quotes, and empty arguments arrive intact. It requires a command. Wrap pipelines, redirection, and compound commands in `sh -c '...'`. For compatibility `exec` also accepts a single command string as shell shorthand; new scripts should pass separate arguments or an explicit `sh -c`.
 
 ```bash
 barn mac ssh dev
@@ -60,81 +79,20 @@ barn mac exec dev -- sh -c 'sw_vers; id'
 barn --json mac exec dev -- sh -c 'echo out; exit 3'
 ```
 
-### Flags by command {#flags-by-command}
+Argument rules for both commands:
 
-| Command | Flags |
-|---|---|
-| `up` | `--cpu`, `--memory`, `--disk`, `--user`, `--share`, `--clipboard`, `--subnet`, `--ipsw`, `-y`/`--yes`, `-n`/`--no-wait`, `--open` |
-| `start` | `--all`, `-n`/`--no-wait`, `--open`, `--recovery` |
-| `stop` | `--all`, `--force` |
-| `restart` | `-n`/`--no-wait`, `--open` |
-| `configure` | `--cpu`, `--memory`, `--share`, `--unshare`, `--clipboard`, `--subnet` |
-| `recreate` | `--update`, `--yes`/`--force`, `-n`/`--no-wait` |
-| `destroy` | `--yes`/`--force` |
-| `password` | `-c`/`--copy` |
-| `ssh-config` | `-i`/`--install`, `--remove` |
-| `logs` | `-n`/`--lines` positive integer (default `100`); returns the requested line count |
-| `setup` | `--ipsw`, `--disk`, `-y`/`--yes` |
-| `image update` | `--ipsw`, `-y`/`--yes` |
-| `image prune` | `--installers`, `-y`/`--yes` |
-{.wide .expand}
-
-When a VM name is optional, omitting it selects the only existing VM or `mac1`; if multiple VMs exist and none is named `mac1`, Barn asks you to specify a name. `start` and `stop` accept multiple names or `--all`. On a terminal, `destroy` and `recreate` print what will be deleted and ask you to type the command name; `--yes` (or `--force`) skips the question and is required without a terminal. Neither command has a `-y` shorthand, and `mac stop --force` means immediate power-off.
-
-`--no-wait` returns as soon as the VM process is running; for a newly created VM, run `barn mac up NAME` without `--no-wait` to finish SSH key installation and sudo setup. Ordinary `start` requires a VM that has completed its first boot—if an uninitialized VM is already running, use `barn mac open NAME` to view its first boot, or `barn mac up NAME --open` if it is stopped. Passing `--recovery` boots directly into the macOS Recovery desktop without waiting for normal SSH readiness.
-
-### Flag values {#flag-values}
-
-| Flag | Value |
-|---|---|
-| `--cpu` | vCPU count: at least `2` and at most the Mac's logical CPU count (default `4`) |
-| `--memory` | Memory size in binary units (`16G`, `16GiB`, `16GB`) or exact bytes; must be a whole MiB between `4 GiB` and host RAM (default `8 GiB`) |
-| `--disk` | Base image disk capacity, minimum `32 GiB` (defaults to the prepared base image's capacity, or `100 GiB` for the first base image; requesting another size installs a matching base image if needed) |
-| `--user` | Guest administrator username (defaults to your host macOS username, or `barn` if the host name is not a valid account identifier) |
-| `--share` | `[name=]path[:ro\|:rw]`, repeatable; `name` defaults to the last path component and `~/` expands to your home directory |
-| `--clipboard` | `on` or `off` (also accepts `true`/`false`, `yes`/`no`; default `on`) |
-| `--subnet` | Canonical private `/24` such as `10.10.30.0/24`, or `auto` for the first free subnet |
-{.wide .expand}
-
-If you run `up` on an existing VM with creation flags that differ from its recorded settings, `up` exits with `mac_configuration_conflict` and prints the exact `configure` or `recreate` command in `next:`:
-
-- Use `barn mac configure` while the VM is stopped to change `--cpu`, `--memory`, `--share`/`--unshare`, `--subnet`, or `--clipboard` (clipboard changes can also be saved while the VM is running and take effect on the next start; use the menu bar item to toggle clipboard sync for the active session). Share names may contain spaces and Unicode, must be valid UTF-8 of 1–255 bytes, and cannot be `.`, `..`, or contain `/` or ASCII control characters; reusing a share name in `configure --share` updates its path and mode, while `--unshare` removes that share.
-- The guest administrator account (`--user`) and disk capacity (`--disk`) are fixed for the lifetime of a VM and preserved across `recreate`. Create a new VM if you need a different account or disk size.
-- To upgrade a VM to a newer macOS build, run `barn mac image update` followed by `barn mac recreate NAME --update`. Because `recreate --update` preserves the VM's disk capacity, if the new macOS build does not yet have a base image at a custom disk size (for example, `200G`), prepare it first with `barn mac setup --disk 200G`.
-
-## Machines {#machines}
-
-- **Names**: 1–32 characters starting with a lowercase letter and containing lowercase letters, digits, or internal hyphens (for example `mac1`, `dev`, `build-2`).
-- **Two-VM host limit**: Apple's Virtualization framework allows at most two macOS VMs to run simultaneously on a single Mac across all apps (including an active `.ipsw` base-image installation). Barn never stops a running VM to make room for another. `ls.running` counts VMs in the current `BARN_HOME`, while Apple's framework enforces the host-wide limit.
-- **Administrator account**: Configured with passwordless sudo, Ed25519 SSH key authentication, automatic desktop login, and Remote Login enabled. SSH password authentication is disabled, and the random local password is saved in the VM slot's `password` file (`0600`).
-- **Hostnames**: The guest ComputerName matches `<name>` and LocalHostName is `barn-<name>` (`barn-<name>.local`).
-- **Shared folders**: Mounted inside the guest via a single VirtioFS device at `/Volumes/My Shared Files/<name>`. Each host source must resolve to an existing directory; symlinks are supported. Names accept spaces and Unicode.
-- **Clipboard sync**: Syncs plain text up to 1 MiB over the VM's SSH connection whenever the desktop window gains or loses focus, skipping pasteboard items marked concealed.
-- **Shutdown**: `barn mac stop` requests a clean guest shutdown and waits up to two minutes before powering the VM off (`"forced": true`); `--force` powers off immediately.
-
-## Networks {#networks}
-
-Each VM's runner process creates an isolated user-space network at startup and tears it down on exit—without root privileges or a background daemon—using Apple's [shared-mode `vmnet` API](https://developer.apple.com/documentation/vmnet/vmnet_network_configuration_create(_:_:)):
-
-| Item | Value |
-|---|---|
-| Subnet | First free `/24` from `10.10.20.0/24` through `10.10.59.0/24` that avoids host routes and other VMs (or an explicit `--subnet`) |
-| Gateway | `.1` on the Mac host |
-| Guest IP | `.10`, assigned via a `vmnet` DHCP reservation for the VM's MAC address |
-| Topology | Host-to-guest routing and outbound NAT per VM subnet, with no LAN bridging or inbound port forwards |
-{.wide .expand}
-
-If a newly added host route (such as a VPN) overlaps the VM's saved subnet, `start` refuses to boot with `mac_subnet_in_use`; run `barn mac configure NAME --subnet auto` to move the VM to a free subnet. Because Barn pins SSH host keys to `barn-mac-<instance_id>` rather than the IP address, changing subnets keeps SSH trust intact.
-
-If macOS Local Network privacy blocks a third-party terminal or IDE from reaching the guest subnet (often surfacing as `No route to host`), enable that app under **System Settings → Privacy & Security → Local Network**. Barn routes its own Go SSH transport through `/usr/bin/nc` and invokes `/usr/bin/ssh` for user sessions so Apple system binaries handle the local-network socket directly.
+- A remote command always follows `--`, and its first argument must not be empty. Interactive `barn mac ssh dev` needs no separator.
+- Before `--`, pass Barn flags (`--json`, `-v`, `--help`) and at most one existing machine name; omit the name to select the default machine. Everything after `--` belongs to the guest command.
+- An unknown machine name or invalid arguments exit `2` (`usage`) before any connection is attempted, with `barn mac ls` as the next step.
+- `--json` needs a remote command; an interactive shell has no JSON form.
 
 ## JSON output {#json-output}
 
-All `barn mac` commands except interactive `ssh` support `--json` and `--yaml` on stdout while writing progress to stderr.
+Every `barn mac` command except interactive `ssh` supports `--json` and `--yaml`. The result goes to stdout; progress goes to stderr.
 
 ### `ls` {#ls}
 
-After `barn mac image update`, `base` identifies the default for future VMs. In this example, `mac1` still uses its 27.0 base, shown in `machines[0].image`.
+In this sample, `barn mac image update` has made 27.2.1 the default base (`base`), while `mac1` still runs the 27.0 base it was cloned from (`machines[0].image`).
 
 ```json
 {
@@ -173,17 +131,20 @@ After `barn mac image update`, `base` identifies the default for future VMs. In 
 
 | Field | Values |
 |---|---|
-| `state` | `prepared` (created, never completed first boot), `starting`, `running`, `stopping`, `stopped`, `unknown` |
-| `ready` | `true` when this check verified guest SSH connectivity and passwordless sudo |
+| `base` | The default base for new machines |
+| `machines[].image` | The base this machine was cloned from |
+| `state` | `prepared` (created, first boot not completed), `starting`, `running`, `stopping`, `stopped`, `unknown` |
+| `ready` | `true` when this check verified guest SSH and passwordless sudo |
 | `ssh` | `ready`, `pending` (first boot in progress), `unavailable`, `offline`, `unchecked` |
-| `observed` | Present when the running guest reports a macOS build different from its base image |
-| `window_visible` | Present while the VM's desktop window is open |
-| `error`, `warnings` | Last recorded failure on the slot and any SSH issues detected during this check |
+| `observed` | Present when the running guest reports a macOS build different from its base |
+| `window_visible` | Present while the desktop window is open |
+| `error`, `warnings` | The last failure recorded for the machine, and SSH issues found during this check |
+| `running`, `limit` | Machines running in this `BARN_HOME`, and Apple's per-host limit; the limit itself is enforced across the whole Mac |
 {.wide .expand}
 
 ### Lifecycle results {#lifecycle-results}
 
-Single-machine operations (`up`, `restart`, `open`, `recreate`, `configure`) return a single machine result object, while batch operations (`start`, `stop`, `destroy`) return `{"machines": [...]}` even when called with one name. If a multi-VM batch partially fails, the response includes both the succeeded entries and the failures and exits `5`.
+Single-machine commands (`up`, `restart`, `open`, `recreate`, `configure`) return one result object. Batch commands (`start`, `stop`, `destroy`) return `{"machines": [...]}`, even for one name. When a batch partly fails, the result lists both the machines that succeeded and the failures, and the command exits `5`.
 
 ```json
 {"name": "mac1", "action": "created", "state": "running", "ready": true,
@@ -193,22 +154,22 @@ Single-machine operations (`up`, `restart`, `open`, `recreate`, `configure`) ret
 | Field | Values |
 |---|---|
 | `action` | `created`, `started`, `running` (already running), `restarted`, `recreated`, `opened`, `configured`, `stopped`, `powered_off`, `already_stopped`, `destroyed`, `absent` |
-| `forced` | `true` when `stop` timed out and powered off the VM |
+| `forced` | `true` when the VM was powered off rather than shut down: the two-minute shutdown in `stop` or `restart` timed out, or `stop --force` was used (`action: powered_off`) |
 | `window` | `true` when the desktop window was opened |
-| `warnings` | Non-fatal notices, such as a clipboard change that takes effect on next start |
+| `warnings` | Non-fatal notices, such as a clipboard change that takes effect at the next start |
 {.wide .expand}
 
-Other structured responses:
+Other commands:
 
-- **`exec --json`**: Returns the same schema as Linux `barn exec --json` (`node`, `exit_code`, `stdout`, `stderr`).
-- **`password --json`**: Returns the password, or `{"name": "mac1", "copied": true}` when combined with `--copy`.
-- **`ssh-config --json`**: Returns `fragment` when printing, or installation status when combined with `--install`/`--remove`.
-- **`logs --json`**: Returns `name` and `logs`.
-- **`doctor --json`**: Returns `ok` and `checks[]` (`name`, `ok`, `detail`, and optional `next`), exiting `3` if any check fails.
+- **`exec --json`**: the same schema as Linux `barn exec --json` (`node`, `exit_code`, `stdout`, `stderr`).
+- **`password --json`**: `name` and `password`, or `{"name": "mac1", "copied": true}` with `--copy`.
+- **`ssh-config --json`**: `fragment` when printing; installation status with `--install` or `--remove`.
+- **`logs --json`**: `name` and `logs`.
+- **`doctor --json`**: `ok` and `checks[]` (`name`, `ok`, `detail`, optional `next`); exits `3` if any check fails.
 
 ## Failures {#failures}
 
-Exit codes follow the [Barn CLI exit code table](../cli/#exit-codes), and `ssh`/`exec` pass through the remote command's exit status. Structured error objects include stable `reason` codes and a `next` recovery command:
+A failed command reports a stable `reason` and, when there is one, a `next` command to run. Exit codes follow the [CLI exit code table](../cli/#exit-codes); `ssh` and `exec` pass the remote command's exit status through.
 
 | Reason | Exit | Meaning and next step |
 |---|---:|---|
@@ -254,12 +215,13 @@ slots/
 runtime/ # Global state lock and per-machine operation locks
 ```
 
-Additional host and guest paths:
+Outside `$BARN_HOME/mac`:
 
 - **Control sockets**: `/tmp/barn-mac-<uid>-<hash>/`.
-- **OpenSSH fragment**: `barn mac ssh-config` manages `~/.ssh/barn-mac_config` and a `# barn-mac:include` block in `~/.ssh/config` (independent of the Linux `# barn:include` block). Running `barn mac ssh-config --remove` sets `ssh_config_off` in `config.json` so subsequent lifecycle commands do not re-add the `Include` block until you run `barn mac ssh-config --install`.
-- **Desktop preferences**: Barn stores window positions in `~/Library/Preferences/com.pgsty.barn.plist` (`0.9.0` used `~/Library/Preferences/io.pgsty.barn.mac-runner.plist`).
-- **Runner discovery**: The `barn` CLI locates the runner relative to its resolved binary path across app bundle (`Barn.app/Contents/MacOS/barn-mac-runner`), pkg installer, and Homebrew `libexec` layouts, or via `BARN_MAC_RUNNER` with an absolute path, relative path, or `~/` path. Before executing VM operations, the CLI verifies runner protocol `2`; `barn mac doctor` also verifies the runner's local code signature.
-- **Guest configuration files**: Inside the macOS guest, Barn writes `~/.ssh/authorized_keys`, `/private/etc/sudoers.d/80-barn`, and `/etc/ssh/sshd_config.d/000-barn.conf`, configures `ComputerName` and `LocalHostName`, and disables idle sleep via `pmset`.
+- **OpenSSH fragment**: `barn mac ssh-config` manages `~/.ssh/barn-mac_config` and a `# barn-mac:include` block in `~/.ssh/config`, independent of the Linux `# barn:include` block. `barn mac ssh-config --remove` sets `ssh_config_off` in `config.json`, so lifecycle commands stop re-adding the `Include` block until you run `barn mac ssh-config --install`.
+- **Desktop preferences**: window positions live in `~/Library/Preferences/com.pgsty.barn.plist` (`0.9.0` used `~/Library/Preferences/io.pgsty.barn.mac-runner.plist`).
+- **Inside the guest**: Barn writes `~/.ssh/authorized_keys`, `/private/etc/sudoers.d/80-barn`, and `/etc/ssh/sshd_config.d/000-barn.conf`, sets `ComputerName` and `LocalHostName`, and disables idle sleep with `pmset`.
 
-Image pruning keeps base images that interrupted recreates still reference until recovery cleanup finishes. A malformed recovery journal stops `barn mac image ls`, the space estimate in `barn mac doctor`, and pruning until it is repaired, and every image stays in place. If one machine's state cannot be read, `barn mac ls` fails for all machines, while commands that name the other machines keep working.
+### Recovery state {#recovery-state}
+
+An interrupted `recreate` leaves a recovery journal, and `barn mac image prune` keeps every base that journal still references until recovery cleanup finishes. While a journal is malformed, `barn mac image ls`, the space estimate in `barn mac doctor`, and pruning fail until it is repaired, and every image stays in place. If one machine's state cannot be read, `barn mac ls` fails as a whole, while commands that name the other machines keep working.

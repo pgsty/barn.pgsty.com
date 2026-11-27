@@ -1,14 +1,15 @@
 ---
 title: Guest Time Synchronization
 linkTitle: Time
-description: Compare Linux guest clocks with the host and enable optional scheduled corrections.
+description: Measure Linux guest clocks against the host, correct them, and enable optional scheduled checks.
 weight: 35
 date: 2026-11-19
+lastmod: 2026-11-27
 ---
 
-This reference covers **Barn 1.3.0**, which adds `barn time` for measuring and synchronizing Linux guest clocks; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+While the host sleeps or a VM is paused, the guest does not run, so its clock falls behind the host's; in an offline lab, guest NTP has no source to correct it. `barn time` measures each Linux guest against the host clock and sets it over management SSH, so it works without guest Internet access. Barn checks clocks on demand with `barn time sync`, whenever `up`, `start`, or `restart` brings guests up, and, if you opt in, every minute from an OS timer.
 
-Barn uses the host wall clock as the reference and operates through management SSH, including when guests have no Internet access. Official Linux images provide the required Python 3 and passwordless sudo. The helper supports Python 3.6 and later. These commands apply to Linux guests in the deployment selected by `BARN_HOME`.
+The guest side needs Python 3.6 or later and passwordless `sudo`, both present in official images. `barn time` is new in 1.3.0 ([version baseline](/docs/reference/commands/#versions)), acts on the deployment that `BARN_HOME` selects, and accepts the [global options](/docs/reference/commands/#global-options).
 
 ## Measure and correct clocks {#commands}
 
@@ -19,11 +20,9 @@ barn time sync
 barn time sync meta node-1 --timeout 30s
 ```
 
-Omitted node names select the whole applied deployment. Stopped, uncreated, and exited nodes (after runtime state convergence under the deployment lock) are skipped. Positive offsets mean the guest is ahead of the host. Results include offset, half-round-trip uncertainty, and NTP synchronization, service, and source sampled before adjustment.
+`status` measures; `sync` sets each guest clock to the host's, forward or backward, and measures again. Without node names, both cover the whole applied deployment and skip stopped, exited, and uncreated nodes, which is not a failure. Results show the offset (positive means the guest is ahead), its uncertainty (half the round trip), and the guest's NTP synchronization state, service, and source before any change.
 
-`sync` forces a correction in either direction. A backwards correction moves application wall time backwards; choose the timing deliberately for time-sensitive workloads. Barn checks the VM process, instance SSH identity and guest readiness marker, then samples three times after authentication. It uses the shortest round trip, compensates transport time with the guest monotonic clock, and measures again after setting the clock.
-
-Measurements fail if all round trips exceed 250ms; post-adjustment verification fails if the remaining offset exceeds 500ms. Independent nodes continue after one fails. Failures produce per-node errors and a nonzero exit code; skipping stopped nodes is successful.
+A backward step moves application wall time backward too, so choose the moment deliberately when time-sensitive workloads run in the guest.
 
 | Command | Option | Default | Meaning | Available in |
 |---|---|---|---|---|
@@ -31,15 +30,15 @@ Measurements fail if all round trips exceed 250ms; post-adjustment verification 
 | `time sync [node...]` | `--timeout` | `1m` | Total deadline, from `1s` to `10m` | 1.3.0 |
 {.wide .expand}
 
-All commands accept [global presentation options](/docs/reference/commands/#global-options), including `--json` and `--yaml`.
+Barn checks the VM process, the instance SSH identity, and the guest readiness marker, takes three samples, and uses the one with the shortest round trip, compensating for transport time with the guest's monotonic clock. A measurement fails if all three round trips exceed 250 ms, and a `sync` fails if more than 500 ms of offset remains afterwards. Nodes fail independently, each with its own error, and any failure makes the exit code nonzero.
 
 ## Startup checks {#startup}
 
-Startup commands such as `up`, `start`, and `restart` check selected ready guests before returning and correct offsets greater than two seconds. Failures appear in top-level lifecycle `warnings[]` with code `time_sync`; management SSH readiness retains its normal meaning. `--no-wait` skips the check. A subsequent `barn provision` therefore follows the clock check, although services already enabled in the guest may start earlier during boot.
+`up`, `start`, and `restart` check the guests they bring to ready and correct offsets above two seconds before returning, so a `barn provision` that follows sees the corrected time; services already enabled in the guest may start earlier during boot. A failed check does not fail the command: it appears in the lifecycle result's top-level `warnings[]` with code `time_sync`, and its `next` suggests `barn time sync` for the affected nodes. `--no-wait` skips the check.
 
 ## Scheduled checks {#auto}
 
-Use an installed binary or another persistent executable path:
+Enable the timer when the host sleeps often or VMs stay paused between sessions:
 
 ```bash
 barn time auto enable
@@ -48,29 +47,23 @@ barn --json time auto status
 barn time auto disable
 ```
 
-Enable records the executable path, `BARN_HOME`, and `PATH`. Re-run it after moving Barn or selecting a different data root. One opt-in timer belongs to the invoking Unix user and checks every running Linux guest independently of the current directory or inventory.
+`enable` installs a timer for the invoking Unix user that records the executable path, `BARN_HOME`, and `PATH`. Run it from an installed binary, and again after moving Barn or switching `BARN_HOME`. The timer checks every running Linux guest of the recorded `BARN_HOME`, whatever the current directory or inventory.
 
 | Host | Scheduler | Job files |
 |---|---|---|
 | macOS | launchd calendar job | `~/Library/LaunchAgents/com.pgsty.barn.time.plist` |
 | Linux | systemd user timer and oneshot service | `${XDG_CONFIG_HOME:-~/.config}/systemd/user/barn-time-sync.{timer,service}` |
 
-Checks run every minute; calendar scheduling catches missed events after resume without waking the host itself. The corresponding user session/manager must be running. Each invocation has a 45-second budget and exits afterwards. Busy deployments are skipped until a later check. The deployment lock prevents overlapping corrections and lifecycle operations.
+A check runs every minute for at most 45 seconds, corrects offsets above two seconds, and skips the deployment while another `barn` command holds its lock. Missed checks run after the host resumes, but the timer never wakes the host, and it needs the user's launchd session or systemd user manager to be running.
 
-Automatic checks correct offsets above two seconds. If drift returns during continuous guest execution within ten minutes of a correction while guest NTP reports synchronization, Barn reports `source-conflict` and pauses automatic correction for that node. Host sleep, VM suspension, and guest reboots are distinguished using the guest monotonic clock so repeated sleep/resume cycles still correct cleanly. Align the NTP source with the host or explicitly run `barn time sync`; a later offset within the threshold or a guest reboot also clears the conflict.
+If drift returns within ten minutes of a correction while the guest ran continuously and its NTP reports synchronized, the guest's NTP source disagrees with the host. Barn reports `source-conflict` and stops correcting that node automatically, so the two do not keep pulling the clock apart. Host sleep, VM pause, and guest reboots do not count; the guest's monotonic clock tells them apart. To clear the conflict, align the guest's NTP source with the host or run `barn time sync`; an offset back within the threshold or a guest reboot also clears it.
 
-Status distinguishes installed files from an active scheduler registration and shows the latest scheduled result from `$BARN_HOME/time-last.json`. New results replace old results. Correction history lives in `$BARN_HOME/time-sync.json`, which is pruned when nodes or deployments are destroyed and removed alongside `time-last.json` by `barn purge`. Disable stops the task and removes its owned job files; manual and startup checks remain available.
+`status` shows whether the job files are installed and the scheduler has them active, plus the latest result from `$BARN_HOME/time-last.json`, which each run replaces. Correction history lives in `$BARN_HOME/time-sync.json`; Barn prunes it when nodes or deployments are destroyed, and `barn purge` removes it with `time-last.json`. `disable` stops the timer and removes its job files; manual and startup checks keep working.
 
 ## Host NTP and offline Pigsty {#ntp}
 
-Clock alignment and NTP synchronization are separate results. Direct clock correction does not establish an NTP source or guarantee that `node_timex_sync_status` becomes `1`.
-
-For continuous synchronization in an isolated lab, configure a host NTP server and point guest Chrony at its stable virtual-network address. macOS includes `sntpd`, disabled by default; Linux can serve time with chronyd. Configure the server to serve its local clock when no upstream source is reachable, and restrict access to the intended lab network.
-
-Pigsty rewrites Chrony configuration during NODE deployment. Set `node_ntp_servers` in the Pigsty inventory to the intended reachable source. Barn leaves host and guest NTP configuration to the administrator. Once Chrony provides continuous synchronization, the Barn timer can be disabled while retaining manual correction.
+`barn time` corrects the clock but gives the guest no NTP source, so Pigsty's `node_timex_sync_status` need not become `1`. For continuous synchronization in an offline lab, serve time from the host: macOS ships `sntpd`, disabled by default, and Linux can use chronyd. Let the server fall back to its local clock when no upstream source is reachable, and allow only the lab network. Pigsty rewrites the Chrony configuration when it deploys NODE, so point the guests at the host's `.1` address on the lab `/24` through `node_ntp_servers` in the Pigsty inventory. Once Chrony keeps the guests synchronized, you can disable the Barn timer and keep `barn time sync` for manual corrections.
 
 ## Implementation {#implementation}
 
 [command_time.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_time.go) · [timesync](https://github.com/pgsty/barn/tree/v1.3.0/internal/timesync) · [timejob](https://github.com/pgsty/barn/tree/v1.3.0/internal/timejob)
-
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.

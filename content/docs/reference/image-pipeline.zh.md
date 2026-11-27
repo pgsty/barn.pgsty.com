@@ -1,24 +1,25 @@
 ---
 title: 镜像流水线
-description: 不下载、不上传、不签名地校验或离线归一化显式 qcow2 候选镜像。
+description: 面向贡献者的工具，用于校验或离线归一化 Barn 官方 Linux 镜像的 qcow2 候选镜像。
 weight: 40
 icon: fa-solid fa-diagram-project
+lastmod: 2026-11-27
 ---
 
-在 Barn 源码仓库下使用 `packaging/image-pipeline/build.sh`，可对照已知的 SHA-256 摘要校验或离线归一化已下载的 `qcow2` 候选镜像。该工具全程在本地运行，不联网、不读取签名密钥、也不修改 Barn 运行时与网络状态，输出状态为 `testing` 的候选产物包，供后续真机冒烟测试与发布审核使用。
+本页面向构建 Barn 官方 Linux 镜像的贡献者；只使用镜像的读者可以跳过。要分享自己制作的镜像，请改为[构建静态仓库](../../start/images/#build-a-static-repository)。
 
-构建宿主环境要求：
+这些工具位于 Barn 源码仓库的 `packaging/image-pipeline/`。`build.sh` 接收一个已下载、SHA-256 已知的 `qcow2`，原样校验或离线归一化后生成状态为 `testing` 的候选产物包；`build-official.py` 对整个官方矩阵调用它，并组装出候选仓库。构建器不需要联网，不读取签名密钥，也不改动 Barn 的运行时状态。产物随后进入真机冒烟测试和发布审核。
 
-- **依赖工具**：所有模式均需 Python 3 与 `qemu-img`；`offline` 模式还需安装可用的 `libguestfs` 工具（`virt-customize` 与 `virt-cat`）。可通过 `--qemu-img`、`--virt-customize`、`--virt-cat` 参数或 `QEMU_IMG`、`VIRT_CUSTOMIZE`、`VIRT_CAT` 环境变量指定工具路径。
-- **工作树外存储**：请将源镜像、RPM/DEB 软件包缓存和输出目录放在 Git 工作树之外（源码仓库只跟踪构建配方与锁定清单）。
-- **架构匹配**：`--arch` 用于记录候选镜像的目标架构元数据；执行 `offline` 定制时，构建宿主上的 `libguestfs` 必须能够运行目标客机架构。
+- **工具**：需要 Python 3 和 `qemu-img`；`offline` 模式还需要可用的 `libguestfs` 工具（`virt-customize`、`virt-cat`）。可以用 `--qemu-img`、`--virt-customize`、`--virt-cat` 参数，或 `QEMU_IMG`、`VIRT_CUSTOMIZE`、`VIRT_CAT` 环境变量指定路径。
+- **存储**：源镜像、RPM/DEB 软件包缓存和输出目录放在 Git 工作树之外，工作树只跟踪构建配方和锁定清单。
+- **架构**：`--arch` 把目标架构写入元数据；执行 `offline` 定制时，`libguestfs` 必须能运行该架构。
 
 ## 模式与处理方案 {#modes-and-profiles}
 
-- **`validate`（校验模式）**：复制源镜像并重算哈希，调用 `qemu-img check` 强制检查单文件 `qcow2` 结构，不修改客机文件与凭据，直接生成证据产物包。
-- **`offline`（离线归一化模式）**：在暂存副本上运行 `virt-customize --no-network` 与 `virt-cat`：确认 UID/GID `88` 未被其他账号占用后，配置固定的 `dba`/`admin` 管理身份，禁用 SSH 密码登录与 root 登录，清理残留密钥、命令历史、机器标识与 `cloud-init` 缓存，恢复 SELinux 标签，并读回客机内的确定性标记以验证定制结果。
+- **`validate`** 复制源镜像并重算哈希，用 `qemu-img check` 确认它是单文件 `qcow2`，然后写出证据产物包，不改动客机文件和凭据。
+- **`offline`** 在暂存副本上用 `virt-customize --no-network` 和 `virt-cat` 归一化客机访问配置：确认 UID/GID `88` 未被无关账号占用，配置固定的 `dba`/`admin` 身份，禁用 SSH 密码登录和 root 登录，清除 SSH 主机密钥、命令历史、machine-id 和 `cloud-init` 缓存，恢复 SELinux 标签，最后读回客机内的确定性标记。
 
-`build.sh` 默认使用 `--profile base`。各处理方案（profile）的作用范围如下：
+处理方案（profile）追加针对发行版的步骤，`build.sh` 默认使用 `--profile base`：
 
 | 处理方案 | 归一化操作 | 软件包输入 |
 |---|---|---|
@@ -29,13 +30,11 @@ icon: fa-solid fa-diagram-project
 | `d12`、`d13` | 基础归一化 + 离线安装 XFS 用户态工具并生成 `en_US.UTF-8` / `C.UTF-8` 区域设置 | 锁定的 DEB 依赖包集合 |
 {.wide .expand}
 
-`validate` 模式仅支持 `--profile base`。在 `offline` 模式下使用 `el8`、`el10`、`d12` 或 `d13` 时，必须同时传入与方案及架构匹配的 `--package-lock` 和 `--package-cache`。构建官方镜像时，直接使用下方的 `build-official.py` 封装脚本即可自动传入锁定的软件包集合。
+`validate` 只接受 `--profile base`。`offline` 模式下使用 `el8`、`el10`、`d12` 或 `d13` 时，必须提供与处理方案和架构匹配的 `--package-lock` 和 `--package-cache`；构建官方目标时由 `build-official.py` 自动提供。
 
 ## 官方候选镜像矩阵 {#official-candidate-matrix}
 
-`packaging/image-pipeline/build-official.py` 封装了十个官方离线归一化目标——Debian 12/13（`d12`、`d13`）与 Rocky Linux 8/9/10（`el8`、`el9`、`el10`）各自的 `amd64` 与 `arm64` 变体，所有上游 `qcow2` URL、RPM/DEB 依赖包、发布版本号、SHA-256 摘要与 `SOURCE_DATE_EPOCH` 均锁定在 `official-v1.json` 中（目录中的 Ubuntu 制品由 `pipeline.py` 直接按同一配方构建；Ubuntu 云镜像自带 `xfsprogs`，无需离线依赖包锁定）。
-
-目录 `2026112101` 的输入已更新为 Debian 构建 `20261117-2665` / `20261116-2664` 与 Rocky Linux 9.9 / 10.3。Rocky 10 两种架构的内核软件包均锁定为 `6.12.0-264.16.1.el10_3`；真机验收与发布结果见[更新记录](/zh/blog/design/image-refresh-20261121/)。
+`build-official.py` 构建十个官方目标：Debian 12、13（`d12`、`d13`）和 Rocky Linux 8、9、10（`el8`、`el9`、`el10`），各有 `amd64` 与 `arm64` 两种架构，所用的上游 URL、软件包锁定清单、发布版本、SHA-256 摘要和 `SOURCE_DATE_EPOCH` 都锁定在 `official-v1.json` 中。`--list` 列出当前源码锁定的内容，当前输入的验收过程见[最近一次镜像更新](/zh/blog/design/image-refresh-20261121/)。Ubuntu 制品由 `pipeline.py` 直接按同一配方构建；Ubuntu 云镜像自带 `xfsprogs`，因此不需要离线软件包锁定。
 
 ```bash
 ./packaging/image-pipeline/build-official.py --list
@@ -47,12 +46,9 @@ icon: fa-solid fa-diagram-project
   --target d13/arm64 --fetch
 ```
 
-使用说明：
+预先创建 `--source-cache`、`--package-cache` 和 `--output` 目录，并传入规范化的绝对路径。`--fetch` 从锁定的 HTTPS 地址下载缺失的输入，并在 `virt-customize --no-network` 运行前校验 SHA-256；不加时，所有锁定输入都必须已在缓存中。省略 `--target` 构建全部十个目标，重复指定可构建其中一部分。
 
-- 运行前请预先创建好 `--source-cache`、`--package-cache` 与 `--output` 目录，并传入规范化的绝对路径。加上 `--fetch` 时，脚本会从锁定的 HTTPS URL 下载缺失输入并在调用 `virt-customize --no-network` 前校验 SHA-256；不加 `--fetch` 时，所有锁定输入必须已存在于两个缓存目录中。
-- 省略 `--target` 会构建全部十个目标，重复指定 `--target` 可构建指定子集。`--list` 会列出当前源码锁定的精确版本。
-
-十个目标全部构建完成后，将 **包含各产物包目录的父目录** 传给 `--assemble-from`（若分散在多个父目录可重复传入 `--assemble-from`），即可组装出静态候选仓库：
+十个产物包全部生成后，从存放它们的 **父目录** 组装静态候选仓库；产物包分散在多个父目录时重复使用 `--assemble-from`：
 
 ```bash
 ./packaging/image-pipeline/build-official.py \
@@ -60,7 +56,7 @@ icon: fa-solid fa-diagram-project
   --output /absolute/new-candidate-repository
 ```
 
-组装操作要求十个目标各有且仅有一个产物包，输出目标路径 `--output` 必须尚不存在，并会调用 `PATH` 中的 `barn`（或 `--barn /absolute/path/to/barn`）执行 `barn repo build` 与 `barn repo verify`。生成的候选仓库默认使用 `candidate` 通道（例如 `d13:candidate`）和 `testing` 状态，便于在提升为 `stable` / `supported` 之前执行真机冒烟测试。
+组装要求每个目标恰好有一个产物包，并写入尚不存在的新 `--output` 路径。它用 `PATH` 中的 `barn` 或 `--barn /absolute/path/to/barn` 执行 `barn repo build` 和 `barn repo verify`。组装结果把通道映射为 `candidate`（例如 `d13:candidate`），状态为 `testing`，可以先做真机验收，再提升为 `stable` 和 `supported`。
 
 ## 校验单个已下载镜像 {#validate-a-single-downloaded-image}
 
@@ -81,13 +77,9 @@ SOURCE_DATE_EPOCH=1787486400
   --manifest-version 2026082903
 ```
 
-路径与容量限制：
+`--source` 必须是规范化绝对路径下的普通文件（不能是符号链接），不超过 16 GiB；这个上限属于构建配方，运行时 Barn 按镜像目录声明的大小校验镜像（见[本地镜像导入](../images/#local-image-import)）。`--output` 必须是已存在目录下的新路径。构建器在输出路径旁获取锁文件，在权限为 `0700` 的临时目录中暂存，完成后把产物包重命名到位；失败时只清理自己的暂存目录。
 
-- `--source` 必须是规范化绝对路径的普通文件（非符号链接），大小不超过 16 GiB；`--output` 的父目录必须已存在，而目标目录本身必须尚不存在。
-- Barn 按镜像目录声明的大小（或本地导入文件的实际大小，详见[本地镜像导入](../images/#local-image-import)）校验运行时镜像产物；贡献者构建流水线仍遵循构建配方的大小边界。
-- 构建器会在输出路径旁创建排他锁，在权限 `0700` 的临时目录中完成暂存，最后通过原子重命名发布到 `--output`（失败时仅清理本次构建的暂存目录）。
-
-每个成功生成的产物包包含以下文件：
+每个完成的产物包包含：
 
 | 文件 | 用途 |
 |---|---|
@@ -101,4 +93,13 @@ SOURCE_DATE_EPOCH=1787486400
 | `package-lock.json` | 使用锁定 RPM/DEB 软件包输入时附带的锁定清单 |
 {.wide .expand}
 
-在输入文件与工具版本固定时，`validate` 模式可逐字节复现；使用 `offline` 模式准备发布证据时，请对同一候选镜像构建两次并比对结果。将候选镜像正式发布为 `supported` 状态时，还需在目标宿主与客机组合上完成真机启动测试、在 `repo.yaml` 中递增 `revision` 并更新状态、运行 `barn repo build` 与 `barn repo verify`、使用生产密钥签发 `catalog.json.minisig` 并验证公开仓库端点。
+## 提升候选镜像 {#promote-a-candidate}
+
+输入文件和工具版本固定时，`validate` 模式可以逐字节复现；`offline` 模式请将同一候选镜像构建两次并比对产物包，作为发布证据。将候选镜像提升为公开的 `supported` 版本：
+
+1. 在目标宿主与客机组合上完成真机冒烟测试。
+2. 在 `repo.yaml` 中写入新的目录 `revision`，并将状态更新为 `supported`。
+3. 运行 `barn repo build` 和 `barn repo verify`。
+4. 签发 `catalog.json.minisig`。
+5. 验证公开仓库端点。
+{.steps}

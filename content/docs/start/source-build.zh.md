@@ -1,88 +1,56 @@
 ---
 title: 从源码构建
-description: 构建 Barn 1.3.0 或开发分支，准备 Mac 原生组件，并运行贡献者检查。
+description: 从源码构建 Barn CLI 与原生应用包 Barn.app，试用 main 上尚未发布的改动，或复现某个发行版本。
 weight: 80
+lastmod: 2026-11-27
 icon: fa-solid fa-hammer
 ---
 
-开发新功能或审阅发行版本时，可从源码构建 Barn。预编译 CLI 与 Apple Silicon 发行包内的原生应用包 `Barn.app` 均可直接安装，详见[安装指南](../installation/)。
+想在发布前试用 `main` 上的改动，或从标签重新构建某个发行版本时，可以自己从源码构建 Barn。如果只是使用 Barn，请直接[安装发行版](../installation/)：它不需要 Go 和 Xcode，Apple Silicon 发行包已经附带签名的 `Barn.app`（macOS 宿主上的原生应用包）。
 
 ## 检出源码 {#check-out-the-source}
 
-克隆 **v1.3.0** 标签以复现本文档对应的发行版（开发主分支时可省略 `--branch v1.3.0`），并在提交构建记录时附上 `git log -1 --oneline` 与 `git status --short`：
-
 ```bash
-git clone --branch v1.3.0 https://github.com/pgsty/barn.git
+git clone https://github.com/pgsty/barn.git
 cd barn
 ```
 
-`v1.3.0` 标签用于复现 [Barn 1.3.0 发布说明](/zh/blog/release/1.3.0/)所描述的已发布版本。开发构建不要设置 `BARN_VERSION`，避免将开发构建标记为正式的 `1.3.0`。
+这样得到的是 `main`。要构建当前稳定版，克隆时加上 `--branch v1.3.0`。
 
 ## 构建 CLI {#build-the-cli}
 
-Barn `1.3.0` 在 `go.mod` 与 `packaging/toolchain.env` 中固定使用 **Go 1.27.4**，并依赖 Git、Make、Bash 与标准编译工具（仅编译 CLI 无需安装 QEMU 或配置宿主网络）：
+需要 Go 1.27.4（在 `go.mod` 中锁定）、Git、Make 与 Bash。编译不需要 QEMU，也不需要配置宿主网络。
 
 ```bash
-BARN_VERSION=1.3.0 make build
+make build
 export PATH="$PWD/bin:$PATH"
 barn version
 ```
 
-`make build` 会在 `bin/.barn-releases/` 下编译配套的 `barn` 与 `barn-hosts-helper`，将 helper 的 SHA-256 摘要嵌入 CLI，并在 `bin/` 下创建入口符号链接。请始终使用 `make build` 而非裸跑 `go build ./cmd/barn`；移动构建产物时请一并保留 `bin/.barn-releases/` 目录与 `bin/` 下的两个链接。
+未标记版本的构建报告版本 `dev`，工作树有改动时提交字段显示 `uncommitted`。要标记版本，设置 `BARN_VERSION`，例如在 `v1.3.0` 标签上执行 `BARN_VERSION=1.3.0 make build`。
 
-未指定 `BARN_VERSION` 时，开发构建默认将版本号标记为 `dev`，工作区存在未提交改动时 commit 字段会显示为 `uncommitted`。
+`make build` 把 CLI 和配套的 `barn-hosts-helper` 写入 `bin/.barn-releases/`，并以 `bin/barn` 与 `bin/barn-hosts-helper` 两个链接指向它们。请用它代替 `go build ./cmd/barn`：CLI 内嵌了 helper 的 SHA-256，只会调用摘要匹配的 helper。移动构建产物时，让 `bin/.barn-releases/` 与这两个链接保持在一起。
 
-执行 `make cross` 可在 `bin/darwin_amd64`、`bin/darwin_arm64`、`bin/linux_amd64` 与 `bin/linux_arm64` 下交叉编译四个目标平台的 Go CLI 与 helper。构建产物（`bin/`、`dist/`、`.goreleaser-*/`）及实验环境清单不应纳入版本控制；在工作树内生成前，请确认对应路径已被忽略。
-
-请针对准备使用的源码运行下方贡献者检查；历次带日期的验收记录见[验证历史](../../about/history/)。
-
-工具版本以当前检出的 `packaging/toolchain.env` 为准；正式发行包按[签名与公证流程](../../about/mac-release/)构建。
+要把四个目标平台（`darwin_amd64`、`darwin_arm64`、`linux_amd64` 与 `linux_arm64`）分别构建到 `bin/<os>_<arch>/`，运行 `make cross`。
 
 ## 构建 Mac 原生组件 {#mac-component}
 
-重新编译本地 Mac 组件前，请先停止正在使用它的所有 Mac 虚拟机。
-
-在运行 macOS 27+ 的 Apple Silicon Mac 上，确认 `xcrun` 已指向 **Xcode 27+**（提供 macOS 27 SDK 与 Swift 编译器），然后执行：
+在运行 macOS 27 或更高版本的 Apple Silicon Mac 上，确认 `xcrun` 指向 Xcode 27 或更高版本，先停止所有使用旧本地构建的 Mac 虚拟机，然后执行：
 
 ```bash
-BARN_VERSION=1.3.0 make mac-build
+make mac-build
 export PATH="$PWD/bin/mac:$PATH"
 barn mac doctor
 ```
 
-`make mac-build` 会在 `bin/mac` 下生成配套的 `barn`、`barn-hosts-helper`、独立运行器 `barn-mac-runner` 与原生应用包 `Barn.app`，同时打包生成 `bin/barn-mac-darwin-arm64.tar.gz`。可执行 `make mac-native-test` 运行原生组件测试套件，随后按 [macOS 虚拟机教程](../macos/)创建虚拟机。
+`make mac-build` 在 `bin/mac/` 下生成一套配套文件：`barn`、`barn-hosts-helper`、独立的 `barn-mac-runner` 与 `Barn.app`，同时生成 `bin/barn-mac-darwin-arm64.tar.gz`。`BARN_VERSION` 的用法与 `make build` 相同。请从 `bin/mac` 运行 CLI，确保它使用同批构建的 `Barn.app`。
 
-| 源码标签 | 原生应用包 | 应用标识符（Bundle ID） |
-|---|---|---|
-| `v0.9.0` | `Barn Mac.app` | `io.pgsty.barn.mac-runner` |
-| `v0.9.1` 及之后 | `Barn.app` | `com.pgsty.barn` |
+这样构建的组件使用 ad-hoc 签名，足以在你自己的 Mac 上运行虚拟机。Developer ID 签名与公证属于[发布流程](../../about/mac-release/)。接下来按 [macOS 虚拟机指南](../macos/)创建虚拟机。
 
-当前 CLI 同时兼容 `Barn.app` 与旧版 `Barn Mac.app`，而 `0.9.0` CLI 仅查找 `Barn Mac.app`——请始终使用 `bin/mac` 下同批构建出的 CLI 与应用包。
-
-### 代码签名与公证 {#code-signing-and-notarization}
-
-未设置签名环境变量时，`make mac-build` 默认使用供本机开发测试的 **ad-hoc 签名**。如需进行证书签名或公证分发：
-
-- 设置 `BARN_CODESIGN_IDENTITY` 以使用 Developer ID 证书为 `Barn.app` 签名。
-- 设置 `BARN_NOTARY_PROFILE` 与 `BARN_MAC_REQUIRE_NOTARIZATION=1`，使构建流水线自动校验签名、提交 Apple 公证、装订票据（staple）并验证 Gatekeeper 状态。
-- 设置 `BARN_CODESIGN_IDENTITY` 后，`make mac-build` 也会先签名 Go helper，将最终 SHA-256 嵌入 CLI，再签名 CLI。[Mac 发布手册](../../about/mac-release/)进一步说明 CLI/helper/App 联合公证及导出载荷的发行验证。
-
-## 运行贡献者检查 {#run-contributor-checks}
-
-执行完整的 `make check` 还需要 Python 3、`jq`、支持竞态检测（`-race`）的 C 编译器，以及 `packaging/toolchain.env` 中固定版本的静态检查工具：
-
-```bash
-go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
-go install golang.org/x/tools/cmd/deadcode@v0.53.0
-go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
-go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
-```
-
-将 `GOBIN`（或 `$(go env GOPATH)/bin`）加入 `PATH` 后运行：
+## 运行测试 {#run-contributor-checks}
 
 ```bash
 make test
-make check
 ```
 
-`make check` 会依次验证 Go 模块、Shell 脚本语法、仓库维护检查、单元与竞态测试、`go vet`、`staticcheck`、`deadcode`、`golangci-lint`、`govulncheck`、四平台交叉编译、镜像流水线与安装器测试以及依赖许可证合规性。打包快照验证流程请参阅[发布工程](../../about/engineering/)。
+提交 PR 前，请安装锁定版本的静态检查工具并跑通完整的 `make check` 门禁。所需工具与各目标的覆盖范围见[参与贡献](../../about/engineering/#build-and-test)。

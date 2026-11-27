@@ -3,79 +3,140 @@ title: Troubleshooting
 description: Short, safe runbooks for setup, networking, images, drift, interrupted state, and SSH.
 weight: 70
 icon: fa-solid fa-life-ring
+lastmod: 2026-11-27
 ---
 
-This guide covers Linux lab diagnostics. For macOS guests, run `barn mac doctor` and see the [Mac troubleshooting section](../macos/#troubleshooting).
+Linux lab problems in the order you are likely to hit them. Each entry gives the **Symptom**, a **Check** to confirm it, and the **Fix**. For macOS VMs, see [macOS troubleshooting](../macos/#troubleshooting).
 
-Start by collecting the three JSON diagnostic reports (`barn status` also reconciles interrupted process state when no other command holds the lock):
+## Run `barn doctor` first {#run-barn-doctor-first}
 
 ```bash
-barn doctor --json
-barn network status --json
-barn status --json
+barn doctor
+barn network status
+barn status
 ```
 
-`barn doctor` exits `0` whenever host compute checks pass, even if a `class: network` check reports an error—inspect both `checks[]` and `barn network status --json` before assuming `barn up` can attach to the private network.
+`barn doctor` probes the host without changing it: platform, QEMU and `qemu-img`, required QEMU devices, a short HVF or KVM boot, UEFI firmware, `/dev/kvm` on Linux, the OpenSSH client, deployment state and free space under `BARN_HOME`, and the host network. Each problem prints a `detail:` line and, when Barn knows one, a `fix:` line.
 
-## Download and PATH problems {#download-and-path-problems}
+A failed compute check exits `3`. Network problems show as `blocked` without changing the exit code, so read `barn network status` too. `barn status` also reconciles interrupted VM state when no other command holds the lock. Add `--json` to any of the three for scripts and bug reports.
 
-The release installer downloads binaries from GitHub Releases (`--mirror` only selects the guest image repository). If your network requires a proxy to reach GitHub, export `HTTPS_PROXY` or `ALL_PROXY` in your terminal session (macOS System Settings proxy entries are not inherited by CLI tools automatically).
+## Install fails or `barn` is not found {#download-and-path-problems}
 
-The user-scoped installer places binaries in `~/.local/bin`. If `barn` is not found or runs an older version after installation, verify your `PATH`:
+**Symptom**: The installer can't reach GitHub, or after installing, the shell says `barn: command not found` or `barn version` shows an older release.
+
+**Check**:
 
 ```bash
-export PATH="$HOME/.local/bin:$PATH"
 command -v barn
 barn version
+echo "$PATH"
 ```
 
-Always keep `barn` and its packaged `barn-hosts-helper` from the same release in their relative directory layout.
+**Fix**:
 
-## No inventory found {#no-inventory-found}
+- **Download fails**: the installer downloads from GitHub Releases (`--mirror` changes only the guest image repository). If you need a proxy, export `HTTPS_PROXY` or `ALL_PROXY` in the shell; CLI tools don't pick up proxies from macOS System Settings.
+- **Not found or old version**: the user-scoped installer puts binaries in `~/.local/bin`. Add it to `PATH` and run the check again:
 
-When neither an inventory file nor an applied deployment exists, an interactive `barn up` generates a starter `barn.yml`. To use an existing file, run `plan`, `up`, or `validate` in the directory containing `barn.yml` / `pigsty.yml` or pass `-f /path/to/file` (or generate a template first with `barn init`).
+  ```bash
+  export PATH="$HOME/.local/bin:$PATH"
+  ```
 
-Without `-f`, `plan`, `up`, `reload`, `resize`, and `recreate` check the current directory for `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml` in that order, falling back to the applied specification in `BARN_HOME` only when none of those files exist. If the first matching file contains syntax errors, Barn fails immediately rather than falling back; pass `-f pigsty.yml` when an older `barn.yml` sits in the same directory.
+  With two installs (for example `~/.local/bin` and Homebrew), update the one `PATH` selects; see [Upgrade Barn](../installation/#upgrade-barn).
+- Keep `barn` and `barn-hosts-helper` from the same release, in their packaged directory layout.
 
-If `barn status` reports `no deployment state found`, the active `BARN_HOME` has no applied deployment (either fresh or previously purged).
+## `barn up` finds no inventory {#no-inventory-found}
 
-## init output paths and symlinks {#linked-directory}
+**Symptom**: `plan`, `up`, or `validate` fails with `no inventory found in this directory` (exit `2`, `reason: no_inventory`), or `barn status` reports `no deployment state found`.
 
-`barn init` and `barn setup` work through directory symlinks, and `barn init -o ./lab/config/barn.yml` creates missing parent directories. An existing output file requires `--force`. Barn never writes through an output-file symlink: with `--force` it reports `will not overwrite …: it is a symlink`, so pass the link's target path instead:
+**Check**:
+
+```bash
+ls barn.yml barn.yaml pigsty.yml pigsty.yaml
+barn status
+```
+
+**Fix**: Run the command where the inventory is, pass `-f /path/to/file`, or create one with `barn init`. In a terminal, `barn up` writes a starter `barn.yml` itself; without one, run `barn setup --yes` and then `barn up`.
+
+Without `-f`, `plan`, `up`, `reload`, `resize`, and `recreate` look for `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml`, in that order, and fall back to the applied inventory in `BARN_HOME` only when none exists. A syntax error in the first match stops the command; pass `-f pigsty.yml` when an old `barn.yml` sits beside it. `no deployment state found` means the active `BARN_HOME` is new or was purged. See [Discovery](../../reference/configuration/#discovery).
+
+## First `barn up` or `barn setup` stops at sudo {#setup-needs-sudo}
+
+**Symptom**: The first `barn up` or `barn setup` asks for your password, or fails with `sudo needs a password, but stdin is not a terminal` (exit `3`, `reason: sudo_unavailable`).
+
+**Check**: Preview the host changes without applying them:
+
+```bash
+barn setup --dry-run
+```
+
+**Fix**: Run the command in a terminal. Barn prints the exact host change, then hands the terminal to `sudo`; one password covers the whole command. `--yes` accepts Barn's plan but can't answer `sudo`, so automation needs cached `sudo` credentials or a `NOPASSWD` sudoers rule. On macOS, `barn setup` downloads and verifies the pinned `socket_vmnet` package before asking for `sudo`, so a failed download never prompts. All setup options are in [`barn setup`](../../reference/commands/setup/#barn-setup).
+
+## `barn init` won't write through a symlink {#linked-directory}
+
+**Symptom**: `barn init --force` reports `will not overwrite …: it is a symlink`.
+
+**Check**:
+
+```bash
+readlink -f barn.yml
+```
+
+**Fix**: Barn never writes through an output-file symlink. Pass the link's target instead:
 
 ```bash
 barn init -o "$(readlink -f barn.yml)" --force
 ```
 
-## Setup needs sudo {#setup-needs-sudo}
+Directory symlinks are fine, and `barn init -o ./lab/config/barn.yml` creates missing parent directories.
 
-Before prompting for a password, `barn setup` prints the exact host mutation it is about to perform and hands the interactive terminal directly to `sudo`. Passing `--yes` auto-confirms Barn's plan prompt, while `sudo` authentication itself still requires an interactive terminal, cached credentials, or a `NOPASSWD` sudoers rule. Run `barn setup --dry-run` to preview the host plan without executing it.
+## HVF, KVM, or an emulator is unavailable {#native-acceleration-or-compatibility-runtime-is-unavailable}
 
-On macOS, `barn setup` downloads and verifies the pinned `socket_vmnet` package before requesting `sudo`, so a network failure never prompts for a password.
+**Symptom**: `barn doctor` reports an error for `hvf-real-smoke` or `kvm-real-smoke`, `accelerator`, `kvm`, `qemu`, or `firmware`; or a foreign-architecture guest fails with `QEMU is not installed (… not found in PATH)` (exit `3`, `reason: qemu_missing`).
 
-## Native acceleration or compatibility runtime is unavailable {#native-acceleration-or-compatibility-runtime-is-unavailable}
+**Check**:
 
-Barn requires HVF on macOS or KVM on Linux for native hardware acceleration, and uses QEMU TCG software emulation only when you explicitly request a foreign `vm_arch` or run an image covered by a built-in compatibility rule (such as `el8` `arm64` on Apple Silicon). It never falls back to TCG after a native HVF/KVM failure.
+```bash
+barn doctor
+ls -l /dev/kvm      # Linux hosts
+```
 
-Homebrew's `qemu` formula includes both `arm64` and `amd64` system emulators, whereas Linux `barn setup` installs only the host-native emulator—install the matching `qemu-system-*` binary and UEFI firmware manually before running foreign-architecture guests on Linux.
+**Fix**:
 
-## Network is partial or invalid {#network-is-partial-or-invalid}
+- **KVM on Linux**: enable KVM and give your user read/write access to `/dev/kvm`.
+- **QEMU or firmware missing**: run `barn setup` to install the host packages.
+- **Foreign architecture on Linux**: `barn setup` installs only the host-native emulator. Install the matching `qemu-system-*` binary and UEFI firmware before running a guest with a different `vm_arch`. Homebrew's `qemu` on macOS includes both the `arm64` and `amd64` emulators.
 
-When the Barn host network is intact but stopped, an interactive `barn up` includes the restart in its host-preparation plan and asks once before applying it; without a terminal, run `barn setup --yes`. If `barn network status` reports a `partial` or `invalid` state, inspect and apply Barn's managed cleanup plan instead of deleting system network files by hand:
+Barn runs native guests only with HVF (macOS) or KVM (Linux) and never falls back to TCG software emulation when they fail. TCG is used only for a foreign `vm_arch` or a built-in compatibility rule such as `el8` `arm64` on Apple Silicon; see [Runtime policy](../../reference/images/#runtime-policy).
+
+## Host network is stopped, partial, or invalid {#network-is-partial-or-invalid}
+
+**Symptom**: `barn doctor` shows `network-*` checks as `blocked` and warns `the Barn network is not ready; run barn setup to prepare it`, or `barn network status` reports `partial` or `invalid`.
+
+**Check**:
 
 ```bash
 barn network status --json --verbose
-barn network uninstall --json
-barn network uninstall --yes
 ```
 
-If the Linux bridge smoke test fails during `setup`, Barn rolls back the network changes automatically; only an explicit `automatic rollback failed` message requires manual cleanup.
+**Fix**:
 
-On macOS, `barn setup` automatically repairs a missing or overly restrictive `/var/log/barn-vmnet` directory (`root:wheel 0755`), while refusing to touch a symlink, foreign owner, or group/world-writable directory—follow the exact remediation command printed by `barn network status`.
+- **Stopped but intact**: in a terminal, `barn up` adds the restart to its host plan and asks once. Without a terminal, run `barn setup --yes`.
+- **`partial` or `invalid`**: let Barn remove what it owns instead of deleting system network files by hand. Stop the deployment first; uninstall refuses while any node is running. Then prepare the network again:
 
-## Linux bridge helper fails {#linux-bridge-helper-fails}
+  ```bash
+  barn network uninstall --json     # show the removal plan
+  barn network uninstall --yes
+  barn setup --yes
+  ```
 
-On Debian and Ubuntu hosts, check the ownership and setuid mode on `/usr/lib/qemu/qemu-bridge-helper` (expected `root:<caller-accessible-group> 4750`):
+- **Linux bridge test failed during setup**: Barn rolls the network changes back automatically. Clean up by hand only when it reports `automatic rollback failed`.
+- **macOS `/var/log/barn-vmnet`**: `barn setup` fixes a missing or too-restrictive directory (`root:wheel 0755`) but won't touch a symlink, a directory with a foreign owner, or a group- or world-writable one. Run the exact command `barn network status` prints.
+
+## Linux bridge helper is not usable {#linux-bridge-helper-fails}
+
+**Symptom**: `barn doctor` flags `bridge-helper`, for example `… is not yet usable by this user` or `… the invoking user is not in group …`.
+
+**Check**:
 
 ```bash
 id
@@ -83,68 +144,120 @@ stat -c '%U:%G %a %n' /usr/lib/qemu/qemu-bridge-helper
 dpkg-statoverride --list /usr/lib/qemu/qemu-bridge-helper
 ```
 
-## Plan reports recreate or missing {#plan-reports-recreate-or-missing}
+**Fix**:
 
-- **`recreate`**: The node's inventory specification changed. Inspect `barn plan` and back up any data on the root or non-persistent disks before running `barn recreate <node>` (pass `--yes` in non-interactive scripts).
-- **`missing`**: A provisioned node was removed from the YAML inventory. Either restore its YAML entry or run `barn destroy <node>` to delete the VM. While a node is missing, `barn recreate` without node names refuses to run before any VM stops (exit `4`, `reason: nodes_removed`).
-
-With [node selectors](../operations/#selected-nodes), `barn plan node-1` and `barn recreate node-1` retain unselected peers' applied definitions, so an unrelated peer edit does not have to be rebuilt at the same time. Real conflicts in addresses, aliases, control-node roles, or deployment-wide settings still need to be resolved.
+- **Debian and Ubuntu**: the helper should be `root:<group> 4750`, with a group your user belongs to. `barn setup` sets this through `dpkg-statoverride`, and `barn network uninstall` restores the original. If another user installed the Barn network, uninstall it as that user, then run `barn setup` as yourself.
+- **RPM-family hosts**: the packaged mode is `4755` and Barn doesn't change it. If the mode differs, reinstall the distribution's QEMU packages.
 
 ## A node did not become ready {#a-node-did-not-become-ready}
 
-Readiness requires a working management SSH connection and a verified guest instance UUID. When a node fails to create, boot, or become reachable over management SSH, `barn up` reports the failing node and stage and exits with code `5`. Inspect its logs:
+**Symptom**: `barn up` exits `5` with `N of M node(s) failed: <node> (<stage>: <error>)`, or it exits `0` but lists warnings under `nodes[].warnings`.
+
+**Check**:
 
 ```bash
+barn status
 barn logs <node>                  # guest serial console
 barn logs <node> --source qemu    # QEMU stderr and diagnostics
-barn logs --source events         # host setup and deployment event log
-barn status
+barn logs --source events         # host setup and deployment events
 ```
 
-Secondary guest stages—data disks, Virtio-9p shares, hostname, `/etc/hosts`, control-node SSH, and the fixed-IP private interface—run independently after management SSH comes up. If one of those stages fails, `barn up` exits `0` and records the limitation under `nodes[].warnings`:
+**Fix**: A node is ready when management SSH works and Barn has verified the guest's instance UUID. Fix the cause the logs show, then run `barn up` again. It retries only the unfinished stages and doesn't restart healthy VMs. Add `--rollback` to remove the artifacts of a failed first preparation in the same run.
 
-| Reported limitation | Remediation |
+After management SSH is up, the remaining guest stages run independently. A failure there leaves the node usable, so `barn up` exits `0` and records a warning:
+
+| Warning | Fix |
 |---|---|
-| Data disk unavailable | Resolve the missing device, filesystem tool, busy mount, or host I/O error, then re-run `barn up`. A disk with a partition table, a signature without a UUID, or unsupported filesystem features keeps its data and stays unmounted |
-| Shared directory is read-only | Check host and guest write permissions, then re-run `barn up` |
-| Guest hosts or control-node SSH incomplete | Re-run `barn up` to refresh the managed files inside the guest |
-| Private interface unavailable | Check `barn network status`, repair the host bridge/vmnet, and re-run `barn up` |
+| Data disk unavailable | Fix the missing device, missing filesystem tool, busy mount, or host I/O error, then run `barn up`. A disk with a partition table, a signature without a UUID, or unsupported filesystem features keeps its data and stays unmounted; see [what survives each operation](../storage/#what-survives-each-operation). |
+| Shared directory is read-only | Check write permissions on the host and in the guest, then run `barn up`. |
+| Guest hosts or control-node SSH incomplete | Run `barn up` to rewrite the managed files in the guest. |
+| Private interface unavailable | Check `barn network status`, repair the host bridge or vmnet, then run `barn up`. |
 {.wide .expand}
 
-Re-running `barn up` retries only the unfinished stages without restarting healthy VMs. It initializes blank data disks and resets an ext4 or XFS data filesystem only when the filesystem checker reports recognized corruption (see [Data disks](../../reference/configuration/#data-disks)). Pass `--rollback` to `barn up` if you want failed initial preparation artifacts removed in the same run.
+Linux shared folders need 9p support in both QEMU and the guest kernel, on macOS and Linux hosts alike. If the guest kernel lacks 9p, copy files with SSH, `scp`, or `rsync` instead.
 
-For Linux shared folders, both QEMU and the guest kernel need 9p support. A valid host path cannot make an unsupported guest kernel mount 9p; use SSH/SCP/rsync or a kernel with 9p support. This applies on macOS hosts as well as Linux hosts; native macOS guests use VirtioFS separately.
+## SSH to a node fails {#ssh-fails}
 
-## SSH fails {#ssh-fails}
+**Symptom**: `ssh meta` or `barn ssh meta` fails, or `barn up` reports a `control-ssh` warning.
 
-Check `barn status`, `barn ssh-config`, and `barn logs <node>`.
+**Check**:
 
-- **Deployment SSH keys**: If the host's `.pub` file is missing, Barn derives it from the intact private key on startup. If the private key itself is missing, restore it from backup—Barn never generates a replacement key for existing VMs. If the control node's copy of the private key is missing, `barn up` reports a `control-ssh` warning while host-to-guest management SSH continues to work.
-- **Port reassignment and host keys**: If another process occupies a stopped VM's loopback SSH port, the next `barn start` or `barn up` picks a free port and updates `~/.ssh/barn_config`. SSH host-key verification is scoped to each VM instance UUID, so recreating a node never triggers stale `known_hosts` errors.
-- **Dotfile-managed `~/.ssh/config`**: If `~/.ssh/config` is a symlink or hard link, Barn writes `~/.ssh/barn_config` and prints the `Include` line for you to add. If `barn ssh meta` works but `ssh meta` fails, verify that `Include` line.
-- **Remote command syntax**: Place `--` between the node name and remote command (`barn exec meta -- hostname`); see [SSH passthrough and completion](../../reference/cli/#ssh-passthrough-and-completion).
+```bash
+barn status
+barn ssh-config
+barn logs <node>
+```
+
+**Fix**:
+
+| What you see | Fix |
+|---|---|
+| `barn ssh meta` works but `ssh meta` doesn't | `~/.ssh/config` is a symlink or hard link, so Barn wrote `~/.ssh/barn_config` and printed an `Include` line instead. Add that line to your config. |
+| The deployment's private SSH key is missing | Restore it from a backup. Barn never generates a replacement key for existing VMs. A missing `.pub` file is rebuilt from the private key automatically. |
+| `control-ssh` warning | The control node's copy of the private key is missing; host-to-guest SSH still works. Run `barn up` to restore it. |
+| A remote command is parsed as Barn flags | Put `--` between the node name and the command: `barn exec meta -- hostname`. See [Remote commands](../../reference/commands/access/#remote-commands). |
+{.wide .expand}
+
+Two cases need no action: if another process takes a stopped VM's loopback SSH port, the next `barn start` or `barn up` picks a free port and updates `~/.ssh/barn_config`; and host keys are pinned per VM instance UUID, so a recreated node causes no stale `known_hosts` error.
+
+## `barn plan` says recreate or missing {#plan-reports-recreate-or-missing}
+
+**Symptom**: `barn plan` or `barn up` lists a node as `recreate` or `missing`, or `barn recreate` fails with exit `4` and `reason: nodes_removed`.
+
+**Check**:
+
+```bash
+barn plan
+barn --json plan
+```
+
+**Fix**:
+
+- **`recreate`**: the node's definition changed in a way that needs a new root disk. After `barn update`, this also happens to nodes whose image channel or version prefix now resolves to a newer build. Back up data on the root disk and any non-persistent data disks ([what survives](../storage/#what-survives-each-operation)), then run `barn recreate <node>` (`--yes` in scripts).
+- **`missing`**: a node with a VM was removed from the inventory. Restore its entry, or delete the VM with `barn destroy <node>`. While any node is missing, `barn recreate` without node names stops before touching any VM.
+
+To rebuild one node, name it: `barn plan node-1` and `barn recreate node-1` keep the applied definitions of unselected peers, so their unrelated edits can wait. Conflicts in addresses, aliases, control-node roles, or deployment-wide settings must still be resolved. See [Apply changes to selected nodes](../operations/#selected-nodes).
 
 ## Catalog or image verification fails {#catalog-or-image-verification-fails}
 
-Barn embeds active and standby Minisign public keys and rejects unknown signers, catalog revision rollbacks, file size or SHA-256 mismatches, and malformed `qcow2` files. A catalog signature or signed revision that does not verify exits `7` (`error: integrity`, `reason: catalog_signature` or `catalog_equivocation`); a permission or I/O error while reading a cached signature remains a runtime failure (exit `1`). Always pull from a validly signed repository or register local images through `barn image import --sha256 ...` rather than copying files directly into `~/.barn/images`.
+**Symptom**: `barn update`, `barn image pull`, or `barn up` exits `7` (`error: integrity`) with `reason: catalog_signature` or `catalog_equivocation`, or an image fails its size, SHA-256, or `qcow2` check.
 
-## A command was killed {#a-command-was-killed}
+**Check**:
 
-Pressing `Ctrl-C` or sending `SIGTERM` cancels a command with exit `130` (`cancelled`). Barn sends `SIGTERM` to the processes it started, which `sudo` forwards to privileged commands, and waits at most 10 seconds for them; a descendant that ignores `SIGTERM` keeps running until you stop it.
+```bash
+barn --json update
+barn image info <image>      # also verifies a cached copy with qemu-img
+```
 
-After an interruption, run `barn status` first. If another Barn process currently holds the deployment lock, `status` displays a `note`—wait for that operation to finish before intervening.
+**Fix**: Barn rejects unknown signers, catalog revision rollbacks, size or SHA-256 mismatches, and malformed `qcow2` files. Pull from a validly signed repository, such as the default or `--mirror`. Register your own images with `barn image import --sha256 ...` rather than copying files into `~/.barn/images`. A permission or I/O error while reading a cached signature exits `1` (runtime), not `7`; fix the file's permissions and retry. Trust rules are in [Trust and verification](../../reference/images/#trust-and-verification).
 
-When no command holds the lock, `barn status` verifies each recorded QEMU process identity (matching both PID and process start time) and reconciles the state automatically:
+## A command was interrupted {#a-command-was-killed}
 
-| Interrupted state | Automatic recovery / next step |
+**Symptom**: `Ctrl-C` or `SIGTERM` stopped a command, which exits `130` (`cancelled`), or the host rebooted in the middle of an operation.
+
+**Check**:
+
+```bash
+barn status
+```
+
+If another Barn process holds the deployment lock, `status` shows a `note`; wait for that command to finish. Otherwise `status` checks each recorded QEMU process by PID and start time and repairs the state.
+
+**Fix**:
+
+| Interrupted state | What `barn status` does / what to run |
 |---|---|
-| Host rebooted or QEMU PID was recycled by an unrelated process | `barn status` detects the mismatched process identity and marks the VM `stopped`; run `barn start` |
-| `barn stop` was interrupted while QEMU stayed running | `barn status` restores `running` state; re-run `barn stop` if you still want to shut it down |
-| Online `barn resize` was interrupted after changing the live guest | `barn status` reports `resize_incomplete`; re-run `barn resize <node>` or run `barn restart <node>` |
-| Initial `barn up` failed during preparation | Fix the inventory and re-run `barn up -f barn.yml`; Barn rolls back journaled unfinished artifacts |
-| `barn destroy` was interrupted midway | Re-run the same `barn destroy` or `barn purge` command to finish cleanup |
+| Host rebooted, or an unrelated process reused the QEMU PID | Marks the VM `stopped`; run `barn start` |
+| `barn stop` was interrupted while QEMU kept running | Restores `running`; run `barn stop` again if you still want it stopped |
+| Online `barn resize` was interrupted after changing the live guest | Reports `resize_incomplete`; run `barn resize <node>` again or `barn restart <node>` |
+| First `barn up` failed during preparation | Fix the inventory and run `barn up -f barn.yml`; Barn rolls back the journaled unfinished artifacts |
+| `barn destroy` was interrupted | Run the same `barn destroy` or `barn purge` again to finish |
 {.wide .expand}
 
-If Barn cannot confirm whether a recorded process belongs to the node (or if a QEMU process is alive but its QMP socket is missing), it blocks further mutations so it never kills an unrelated process. Preserve the state directory and logs (`barn logs <node> --source qemu --verbose`) rather than deleting PID or lock files by hand.
+When cancelled, Barn sends `SIGTERM` to the processes it started (`sudo` forwards it to privileged commands) and waits at most 10 seconds. A descendant that ignores `SIGTERM` keeps running until you stop it.
 
-When filing an issue on GitHub, include the exact command and exit code, `barn version`, host OS/architecture, QEMU version, and the JSON output of `barn doctor`, `barn network status`, and `barn status`.
+If Barn can't confirm that a recorded process belongs to the node, or QEMU is alive but its QMP socket is gone, it refuses further changes rather than risk killing an unrelated process. Keep the state directory and the logs (`barn logs <node> --source qemu --verbose`); don't delete PID or lock files by hand.
+
+## Report a bug {#report-a-bug}
+
+Include the exact command and its exit code, `barn version`, the host OS and architecture, the QEMU version, and the JSON output of `barn doctor`, `barn network status`, and `barn status`.

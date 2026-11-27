@@ -3,16 +3,39 @@ title: Automation and Guest Scripts
 linkTitle: Automation
 description: Prepare an unattended lab, check JSON results, and run repeatable scripts inside selected guests.
 weight: 60
+lastmod: 2026-11-27
 icon: fa-solid fa-gears
 ---
 
-This guide shows how to drive Barn from unattended scripts and CI pipelines. Run all commands as the Unix user who owns the deployment, and pass the same `-f <inventory>` and `BARN_HOME` across invocations.
+Barn commands print JSON with `--json` and return documented exit codes, so CI jobs and AI agents can drive a lab without a terminal. This page starts with a complete unattended run, then covers what a script needs to check and how to run commands inside guests. Run every command as the Unix user who owns the deployment, with the same `BARN_HOME` and `-f <inventory>` each time.
+
+## Run a lab end to end {#run-a-lab-end-to-end}
+
+```bash {title="ci-lab.sh"}
+#!/usr/bin/env bash
+set -euo pipefail
+trap 'barn purge' EXIT                 # discard the lab when the job ends, even on failure
+
+barn validate -f barn.yml              # committed inventory with a pinned vm_image
+barn setup -f barn.yml --yes           # install host packages and the Barn network
+barn up -f barn.yml --json > up.json   # non-zero exit if any node failed
+jq -e '.nodes | length > 0 and all(.ready and (.warnings // [] | length == 0) and (.repairs // [] | length == 0))' up.json
+
+barn exec meta -- hostname
+barn provision --script ./check-lab.sh --json > provision.json
+```
+
+1. `barn setup --yes` accepts the host-preparation plan without asking. It needs `sudo` that works without a password prompt (cached credentials or a `NOPASSWD` rule); what it installs is described in [`barn setup`](../../reference/commands/setup/#barn-setup).
+2. `barn up` exits non-zero when a node fails. A zero exit only means management SSH is up, so the `jq` check also rejects nodes that report `warnings` or `repairs`.
+3. `barn exec` and `barn provision` run commands and scripts in the guests; see [below](#run-single-commands-or-batch-scripts).
+4. `barn purge` deletes the deployment in this `BARN_HOME`, persistent disks and keys included, without asking. The image cache stays, so the next run does not download again. Use `barn destroy --yes` instead to keep persistent disks.
+{.steps}
 
 ## Prepare a predictable lab {#prepare-a-predictable-lab}
 
-Keep your inventory file in version control and pin `vm_image` to an exact version (such as `vm_image: u24@20261017.0.1`) so catalog updates never alter your base image mid-pipeline. Passing `-f` explicitly also prevents first-run setup from relocating an unedited default template to a different subnet. If you use a custom image repository, activate its catalog first with `barn update --repo URL` and pass the same `--repo` to `setup` and `up`.
+Commit the inventory and pin `vm_image` to an exact version, such as `vm_image: u24@20261017.0.1`; a channel like `u24:stable` can move to a new image after `barn update`. Always pass `-f`; it also stops first-run `setup` from moving an unedited generated template to a different subnet. With a custom image repository, run `barn update --repo URL` first and pass the same `--repo` to `setup` and `up`.
 
-Generate and validate the inventory before running host setup:
+To write and check an inventory, then preview the host changes:
 
 ```bash
 mkdir -p ~/barn-lab
@@ -25,26 +48,15 @@ barn plan -f barn.yml
 barn setup -f barn.yml --dry-run
 ```
 
-Once you have reviewed the host plan and ensured non-interactive `sudo` credentials (or a `NOPASSWD` policy) are available, prepare the host and bring up the lab:
+`barn init [template] --image <reference>` writes `all.vars.vm_image`, so every node uses the same image; the reference can be an alias (`el9`), a channel (`u24:stable`), or a version (`u24@20261017.0.1`). `barn init full -I u24 -A amd64` saves both image and architecture. `barn setup [template] --image` works the same way, but only when it generates the template.
 
-```bash
-barn setup -f barn.yml --yes
-barn up -f barn.yml --json > up.json
-```
+On `validate`, `plan`, `up`, `reload`, `recreate`, and `resize`, `--image/-I`, `--arch/-A`, `--cpu/-C`, `--mem/-M`, `--scale/-S`, and `--disk/-D` override the inventory for one invocation. Values come from the flag, then a nonempty `BARN_*` variable, then the inventory, then the default, so give `plan` and the command that applies it the same flags and environment: `barn plan -f barn.yml -I u24 -A arm64 --json`, then `barn up -f barn.yml -I u24 -A arm64`. Existing VMs need `recreate` to change image or architecture ([Image and architecture](../../reference/configuration/#image-and-architecture)).
 
-For a generated inventory, `barn init [template] --image <reference>` writes `all.vars.vm_image`, so every node inherits the same image. References can be catalog aliases (`el9`), channels (`u24:stable`), or version selectors (`u24@20261017.0.1`). `barn setup [template] --image <reference>` also selects an image during generation, but rejects this generation flag when using an existing inventory.
-
-`--image/-I` and `--arch/-A` share consistent spellings: `barn init full -I u24 -A amd64` saves both choices in a new inventory; the same flags on `validate`, `plan`, `up`, `reload`, `recreate`, and `resize` only override desired state for that invocation. For example, preview `barn plan -f barn.yml -I u24 -A arm64 --json`, then use the same overrides when applying it. Setup's `-I/-A` remain limited to template generation.
-
-The same commands also accept `--cpu/-C`, `--mem/-M`, `--scale/-S`, and `--disk/-D`. Each specification follows CLI flags → nonempty `BARN_*` environment variables → inventory → defaults. Reuse the same flags and environment for `validate`, `plan`, and the operation that applies the plan.
-
-Without an architecture flag, Barn uses `BARN_ARCH`, then inventory `vm_arch`, falling back to the host when unset; `-A native` overrides both and follows the host. Existing VMs require `recreate` to change image or architecture. For repeatable CI, save `vm_image`, `vm_arch`, and an exact image version; see the [configuration reference](../../reference/configuration/#image-and-architecture).
-
-`barn setup --yes` accepts the host-preparation plan without asking. On a terminal, `up`, `start`, `restart`, and `reload` show the same plan and ask once before installing packages or the Barn network; without a terminal they only report what is missing, so run `barn setup --yes` before them.
+Without a terminal, `up`, `start`, `restart`, and `reload` never prepare the host themselves; they report what is missing and fail. Run `barn setup --yes` before them.
 
 ## Validate JSON output alongside the exit code {#validate-json-output-alongside-the-exit-code}
 
-Barn writes structured JSON/YAML payloads to `stdout` and human diagnostics to `stderr`. Because `barn up` returns **exit code `0`** when management SSH is ready—even if an optional stage such as a secondary data disk, Virtio-9p share, or peer SSH config reported a limitation (`nodes[].warnings`) or reformatted a damaged test disk (`nodes[].repairs`)—automation scripts should inspect the JSON payload alongside the exit code:
+Barn writes JSON or YAML results to `stdout` and diagnostics to `stderr`. `barn up` exits `0` as soon as management SSH is ready, even if an optional stage such as a secondary data disk, a Virtio-9p share, or peer SSH configuration reported a limitation (`nodes[].warnings`), or Barn [reformatted a damaged test disk](../storage/#when-barn-resets-a-data-disk) (`nodes[].repairs`). A script that needs a fully working lab checks both:
 
 ```bash {title="up-check.sh"}
 #!/usr/bin/env bash
@@ -67,24 +79,29 @@ else
 fi
 ```
 
-When a subsequent pipeline step requires ready guests, omit `--no-wait` on `barn up` (`barn status --json` reads cached state without re-probing guest SSH).
+Don't pass `--no-wait` when a later step needs ready guests. `barn status --json` reports the recorded state without probing guest SSH again.
 
 ### Exit codes and command-specific payloads {#exit-codes-and-command-specific-payloads}
 
-Pair [CLI exit codes](../../reference/cli/#exit-codes) with each command's JSON schema:
+The full table and the JSON failure object are in [Exit codes](../../reference/cli/#exit-codes) and [Structured failures](../../reference/cli/#structured-failures). The codes scripts most often branch on:
 
-- **Exit `2` (`usage`)**: Missing inventory on first run, invalid flags, unknown image aliases, or `destroy`/`recreate` without `--yes` when stdin is not a terminal (`purge` runs without asking).
-- **Exit `4` (`conflict`)**: Inventory drift requiring explicit action (`reason: recreate_required` or `nodes_removed`), applied state that changed during a `recreate` preflight (`reason: deployment_changed`), or a deployment lock timeout (`reason: deployment_busy` after waiting up to 10 minutes).
-- **Exit `5` (`partial`)**: Multi-node `up` or `provision` where some nodes succeeded and others failed—inspect `nodes[]` or `results[]` before retrying.
-- **Exit `7` (`integrity`)**: A digest, signature, or identity check failed, including a catalog signature or signed revision that does not verify (`reason: catalog_signature` or `catalog_equivocation`).
-- **Command-specific reports**:
-  - `barn doctor --json` exits `0` when host compute passes even if a `class: network` check reports an error; check `checks[]` and `barn network status --json` before relying on the private bridge.
-  - `barn ssh` and `barn exec` return the remote command's exit status (or `255` on OpenSSH transport failure) and record `success`, `exit_code`, `stdout`, and `stderr` in `--json` mode.
-  - `network` and `hosts` `install`/`uninstall` without `--yes` only print the plan and exit `0` when stdin is not a terminal or the output is `--json`/`--yaml`; check `applied` in the result, or pass `--yes`.
+| Exit | `error` | Typical cause in automation |
+|---:|---|---|
+| `2` | `usage` | Missing inventory on first run, invalid flags, unknown image alias, or `destroy`/`recreate` without `--yes` when stdin is not a terminal |
+| `4` | `conflict` | Drift that needs an explicit command (`reason: recreate_required` or `nodes_removed`), state changed during a `recreate` preflight (`deployment_changed`), or another command held the deployment lock for 10 minutes (`deployment_busy`) |
+| `5` | `partial` | Some nodes of a multi-node `up` or `provision` failed; read `nodes[]` or `results[]` before retrying |
+| `7` | `integrity` | A digest, signature, or identity check failed, including `reason: catalog_signature` or `catalog_equivocation` |
+{.wide .expand}
+
+A few commands report success differently:
+
+- `barn doctor --json` exits `0` when host compute checks pass, even if a `class: network` check reports an error. Read `checks[]` and `barn network status --json` before relying on the fixed-IP network.
+- `barn ssh` and `barn exec` exit with the remote command's status (`255` can also mean an OpenSSH transport failure); with `--json` they return `success`, `exit_code`, `stdout`, and `stderr`.
+- `barn network` and `barn hosts` `install`/`uninstall` only print their plan and exit `0` when `--yes` is missing and stdin is not a terminal or output is `--json`/`--yaml`. Pass `--yes`, or check `applied` in the result.
 
 ## Run single commands or batch scripts {#run-single-commands-or-batch-scripts}
 
-Always place `--` between the node selector and the remote command, and put Barn flags (`--json`, `--verbose`) before `--`:
+Put `--` between the node and the remote command, and Barn flags such as `--json` before it:
 
 ```bash
 barn exec meta -- hostname
@@ -92,9 +109,9 @@ barn exec node-1 -- sh -c 'id; df -h /data'
 barn exec meta --json -- uname -a > uname.json
 ```
 
-Pass the program and its arguments as separate tokens to `barn exec`, using `sh -c` explicitly for pipes, redirection, or shell variables (see [SSH passthrough and completion](../../reference/cli/#ssh-passthrough-and-completion)).
+`barn exec` passes the program and each argument separately, so use `sh -c` for pipes, redirection, or variables ([Remote commands](../../reference/commands/access/#remote-commands)).
 
-To run a health check or setup script across multiple running Linux nodes, save a local Bash script (a regular file or symlink to one, up to 4 MiB):
+For anything longer, write a local Bash script (a regular file, or a symlink to one, up to 4 MiB):
 
 ```bash {title="check-lab.sh"}
 #!/usr/bin/env bash
@@ -105,28 +122,37 @@ findmnt /data
 test -d /data
 ```
 
-Execute it with `barn provision`:
+Run it on selected nodes, or on every node when you name none; all targets must be running:
 
 ```bash
 barn provision --script ./check-lab.sh meta node-1
 barn provision --script ./check-lab.sh --parallel 2 --timeout 5m --json > provision.json
 ```
 
-Omitting node selectors runs the script on every node in the deployment (all target nodes must already be running). Barn streams the verified script bytes directly to Bash over SSH without writing a temporary script file in the guest, and records the script's SHA-256 in the audit result.
+Barn streams the script to Bash over SSH, so no copy is left in the guest, and records its SHA-256 in the event log and in the result (`script.sha256`).
 
-- **Concurrency and timeouts**: Serial by default; `--parallel` accepts positive integers, with workers capped at the selected node count. `--timeout` bounds the whole operation, defaults to `1h`, and accepts any positive duration. `--sudo` uses non-interactive `sudo -n`.
-- **Output capture and idempotency**: Each node captures up to 1 MiB of `stdout` and 1 MiB of `stderr` (setting `stdout_truncated` / `stderr_truncated` when exceeded). Because partial runs leave completed guest changes in place, write idempotent scripts that are safe to re-run.
-- **Exit codes**: `provision` exits `5` when some nodes succeed and others fail, passes through a single target's positive non-`255` exit code on failure, and exits `1` otherwise.
+| Option or limit | Behavior |
+|---|---|
+| `--parallel` | Positive integer; default `1` (serial). Workers never exceed the number of selected nodes |
+| `--timeout` | Deadline for the whole operation; default `1h`, any positive duration |
+| `--sudo` | Runs the script through non-interactive `sudo -n` |
+| Output | Up to 1 MiB each of `stdout` and `stderr` per node; `stdout_truncated` / `stderr_truncated` mark a cut |
+| Exit code | `5` when some nodes succeed and others fail; a single target's own positive exit code other than `255`; `1` otherwise |
+{.wide .expand}
+
+A failed run does not undo what already ran in the guests, so write scripts that are safe to run again.
 
 ## Pair the lab with Pigsty {#pair-the-lab-with-pigsty}
 
-Barn and [Pigsty](https://pigsty.io/docs/) share the same Ansible YAML format. While `barn init` generates VM hardware topology, Pigsty provides complete service inventories (`pigsty.yml`) for PostgreSQL, Redis, and monitoring stacks. Provision the VMs with Barn first:
+Barn reads the same Ansible inventory that [Pigsty](https://pigsty.io/docs/) uses, so the VMs come up with the names and fixed IPs Pigsty expects to deploy to. Let Pigsty write the inventory, then create the VMs from it:
 
 ```bash
+cd pigsty                 # your Pigsty checkout
+./configure -c full       # writes the four-node pigsty.yml
 barn validate -f pigsty.yml
 barn plan -f pigsty.yml
 barn up -f pigsty.yml
 barn ssh
 ```
 
-During `barn up`, Barn provisions the guest administrator account and installs the deployment private key on the control node designated by `admin_ip`, configuring its `~/.ssh/config` so Ansible can reach all peer nodes over their fixed private IPs (see [Security and Trust](../../about/security/)). Once `barn up` completes, SSH into the control node and run Pigsty's deployment playbooks.
+`barn up` creates the admin account in every guest and gives the control node at `admin_ip` the deployment key and an SSH configuration that reaches every peer on its fixed IP, which is what Ansible needs ([Security and Trust](../../about/security/)). `barn ssh` logs in to that control node; run Pigsty's playbooks from there.

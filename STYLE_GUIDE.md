@@ -1,6 +1,6 @@
 # Barn documentation style
 
-Write for engineers who want to install Barn, bring up a VM, or look up a specific configuration field or CLI option. Use clear, direct technical prose in both English and Simplified Chinese.
+Write for two readers at once: an engineer deciding whether Barn is worth trusting and then getting a lab running, and an AI agent driving Barn on a user's behalf. Both need the same things: what a feature is for, the working command, and exact facts in tables and code blocks. Use clear, direct technical prose in both English and Simplified Chinese.
 
 ## Core razor
 
@@ -15,7 +15,12 @@ If the answer is "nothing", delete it immediately.
 - Lead with the goal and prerequisites, then show the steps and expected output.
 - Introduce a concept when the reader first needs it, explaining what it does before how it works internally.
 - Keep tutorials focused on one working path; leave exhaustive option tables for the reference pages.
-- Give each shared concept one authoritative home (`BARN_HOME` deployment scope, data-disk recovery boundaries, pre-release packaging, or CLI argument separators) and link to it from other pages instead of repeating boilerplate paragraphs.
+- Open every page with what it helps the reader do and when they need it. Never open with a version stamp or a sentence about the page itself ("This page describes Barn 1.3.0 …").
+- Say why. When a mechanism first appears, give one sentence on the problem it solves (two NICs: peers need fixed, mutually reachable addresses; the management NIC gives internet access without host firewall rules). The design page and essays carry the longer argument.
+- Put the main path first. Precedence rules, rare failures, and corner cases follow the common case, or move to reference and troubleshooting.
+- Give each shared concept one authoritative home and link to it from other pages instead of repeating boilerplate paragraphs: deployment scope (`reference/configuration#discovery`), data-disk retention and recovery resets (`start/storage`), host preparation and sudo (`reference/commands/setup#barn-setup`), image and architecture precedence (`reference/configuration#image-and-architecture`), upgrade-time default changes (`start/installation#upgrade-barn`), the Mac VM limits (`start/macos#requirements`), and exit codes and the JSON envelope (`reference/cli`).
+- Mention a version only where behavior differs: option availability columns, upgrade notes, and the download table. Keep release dates, catalog revisions, commit hashes, and verification counts out of guides and reference intros; they belong in release notes and the validation records.
+- Write troubleshooting entries as *Symptom → Check → Fix* so a person or an agent can follow them step by step.
 - Place specific data-loss warnings immediately before the affected command, stating the trigger condition, what gets overwritten, and how to inspect the plan first.
 
 ## Write natural, connected prose

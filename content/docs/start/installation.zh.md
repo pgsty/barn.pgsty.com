@@ -1,44 +1,35 @@
 ---
 title: 下载与安装 Barn
 linkTitle: 安装
-description: 在 macOS 或 Linux 上安装 Barn 1.3.0，检查系统要求，并了解升级方式。
+description: 在 macOS 或 Linux 上安装 Barn，检查宿主要求，并升级已有安装。
 weight: 5
+lastmod: 2026-11-27
 icon: fa-solid fa-download
 aliases: [/docs/start/upgrade/]
 ---
 
-Barn 1.3.0 提供 macOS 与 Linux 的 **arm64 和 amd64** 归档包，以及 Linux DEB 和 RPM 软件包。请始终以普通 Unix 用户身份运行 `barn`；安装完成后，可继续阅读 [Linux 快速上手](../tutorial/)或 [macOS 虚拟机教程](../macos/)。
+Barn 就是一个命令行工具 `barn`，外加一个负责修改 `/etc/hosts` 的小型配套程序。在 Apple Silicon 上还附带 `Barn.app`，这是运行 macOS 客机的原生组件。请以普通用户身份安装：宿主准备步骤需要 `sudo` 时，Barn 会自己申请。
 
-> [!NOTE]
-> [Barn 1.3.0](https://github.com/pgsty/barn/releases/tag/v1.3.0) 是当前稳定版，通过 GitHub 正式发布频道发布：`releases/latest`、不带 `BARN_VERSION` 的安装脚本与 Homebrew 配方都会选择此版本；需要固定版本时设置 `BARN_VERSION=1.3.0`。Apple Silicon 归档包含配套的 `barn`、`barn-hosts-helper` 与 macOS 原生应用包 `Barn.app`，均经过 Developer ID 签名与 Apple 公证。只有[从源码构建](../source-build/)时才需要 Go 和 Xcode。
+当前稳定版为 **1.3.0**。Homebrew 和安装脚本总是选择最新稳定版；设置 `BARN_VERSION=1.3.0` 可固定版本。
 
-| 组件 | 用途 | 1.3.0 发行包是否包含 |
-|---|---|---|
-| `barn` | 管理 Linux 实验环境与 macOS 虚拟机生命周期的 Go CLI | 四种平台归档及 Linux 软件包均包含 |
-| `barn-hosts-helper` | 负责 `/etc/hosts` 主机名集成的受限辅助程序 | 与同版本 CLI 配套打包 |
-| `Barn.app` | 基于 `Virtualization.framework` 的原生运行器与 macOS 客机桌面 | Darwin arm64 归档与 Apple Silicon Homebrew 安装包含；仅 macOS 客机需要 |
-{.wide .expand}
-
-## 安装发行版本 {#install-the-release}
-
-运行 Barn 的电脑称为 **宿主**。请按宿主操作系统选择安装方式：macOS 推荐使用 Homebrew，Linux 推荐使用安装脚本。
+## 安装 {#install-the-release}
 
 {{< tabs group="barn-install" default="macos" label="宿主操作系统" >}}
 {{< tab label="macOS" value="macos" >}}
 
-在普通用户终端中使用 [Homebrew](https://brew.sh/) 安装 Barn 及 QEMU 依赖：
+用 [Homebrew](https://brew.sh/) 安装，Linux 客机所需的 QEMU 会一并装好：
 
 ```bash
 brew install pgsty/infra/barn
 barn version
 ```
 
-在 Apple Silicon 上，[Homebrew Formula](https://github.com/pgsty/homebrew-infra/blob/main/Formula/barn.rb) 还会将 `Barn.app` 安装至 `libexec`，CLI 会自动找到它。macOS 27+ 用户可运行 `barn mac doctor`，随后按 [Mac 指南](../macos/#install)创建客机。Intel Mac 使用 CLI 与 helper 运行 Linux 客机。
+在 Apple Silicon 上，这个 [formula](https://github.com/pgsty/homebrew-infra/blob/main/Formula/barn.rb) 还会安装经 Developer ID 签名、Apple 公证的 `Barn.app`，CLI 会自动找到它。要运行 macOS 客机，接着按 [macOS 指南](../macos/#install)执行 `barn mac doctor`。Intel Mac 只能运行 Linux 客机。
 
 {{< /tab >}}
 {{< tab label="Linux" value="linux" >}}
 
-下载并运行 `install.sh`。未设置 `BARN_VERSION` 时，脚本安装最新稳定版；设置 `BARN_VERSION=1.3.0` 可固定为本版本。脚本会自动识别 `amd64` 或 `arm64` 架构，校验归档 SHA-256，并将 CLI 与配套的 `barn-hosts-helper` 安装到 `~/.local/bin`（无需 `sudo`）：
+安装脚本会选择 `amd64` 或 `arm64` 归档，对照发布页的 `checksums.txt` 校验 SHA-256，然后安装到 `~/.local/bin`，不需要 `sudo`：
 
 ```bash {wrap=true}
 curl -fLO https://github.com/pgsty/barn/releases/latest/download/install.sh
@@ -47,47 +38,54 @@ export PATH="$HOME/.local/bin:$PATH"
 barn version
 ```
 
-请将 `export PATH="$HOME/.local/bin:$PATH"` 加入 `~/.bashrc` 或 `~/.zshrc` 等 Shell 启动文件，并保留 `.barn-releases/` 下的版本化目录结构。如果你在 macOS 上不想使用 Homebrew，也可以直接运行这段安装命令，后续再通过 `barn setup` 配置 QEMU 与宿主网络依赖。
+把 `export PATH=…` 这一行加入 `~/.bashrc` 或 `~/.zshrc`。不想用 Homebrew 的话，这个脚本在 macOS 上同样可用。脚本会把各版本保存在 `~/.local/bin/.barn-releases/` 下，请保持这个目录结构不变。
 
 {{< /tab >}}
 {{< /tabs >}}
 
-首次交互式执行 `barn up` 时，Barn 会检查 Linux 客机所需的宿主依赖与私有网络，展示宿主准备计划，并在安装任何内容前询问一次；只有具体步骤需要时才请求管理员权限（`sudo`）。没有终端时，`barn up` 只报告缺少的条件，无人值守准备请执行 `barn setup --yes`。你也可以先运行 `barn setup --dry-run` 预览宿主准备计划。
+装完就可以用了。首次交互式执行 `barn up` 时，Barn 会检查 QEMU、固件和宿主网络，列出要安装的内容并只询问一次。在脚本或 CI 中，先用 `barn setup --yes` 准备宿主，或用 `barn setup --dry-run` 预览改动（[详情](../../reference/commands/setup/#barn-setup)）。
 
 ## 系统要求 {#system-requirements}
 
-| 客机 | 宿主 | 运行时依赖 |
+| 客机 | 宿主 | 依赖 |
 |---|---|---|
-| Linux | macOS（Apple Silicon 或 Intel） | QEMU 8.2.1+、HVF |
-| Linux | Linux（arm64 或 amd64） | QEMU 6.2+、可用的 KVM、NetworkManager 或 systemd-networkd |
-| macOS 27 | Apple Silicon、macOS 27+、已登录图形桌面会话 | 原生应用包 `Barn.app`（无需 QEMU） |
+| Linux | Apple Silicon 或 Intel 的 macOS | QEMU 8.2.1 及以上（HVF 加速） |
+| Linux | `amd64` 或 `arm64` 的 Linux | QEMU 6.2 及以上、可用的 `/dev/kvm`，以及 NetworkManager 或 systemd-networkd |
+| macOS 27 | 运行 macOS 27 及以上的 Apple Silicon，且已登录桌面会话 | `Barn.app`，无需 QEMU |
 {.platform-table .wide .expand}
 
-一台默认规格的 Linux 虚拟机分配 **1 vCPU 与 2 GiB 内存**，搭配按需增长的 `qcow2` 稀疏磁盘（64 GiB 根盘与 128 GiB 测试数据盘）。
+Linux 虚拟机默认 1 vCPU、2 GiB 内存、64 GiB 根盘和 128 GiB 数据盘。磁盘为精简置备，客机写入数据时才增长。
 
-首次创建 macOS 虚拟机建议预留 **65 GiB 可用磁盘空间**，用于下载 Apple 恢复镜像并安装基础镜像。Mac 虚拟机默认分配 4 vCPU、8 GiB 内存和 100 GiB APFS 克隆磁盘。后续新建虚拟机默认沿用基础镜像的磁盘容量，也可用 `--disk` 指定。下载大小和恢复安装的空间要求见 [macOS 虚拟机前提条件](../macos/#requirements)。
+macOS 虚拟机默认 4 vCPU、8 GiB 内存和 100 GiB 磁盘。第一台需要约 **65 GiB** 空闲空间，用于存放 Apple 恢复镜像和基础安装；之后的虚拟机都是 APFS 克隆，初始几乎不占空间。详见 [macOS 要求](../macos/#requirements)。
 
 ## 下载 Barn 1.3.0 {#release-downloads}
 
-正式版发布于 **2026-11-22**，请按宿主系统与处理器架构选择文件：
+发布于 2026-11-22。按宿主操作系统和 CPU 架构选择：
 
 | 宿主系统 | 架构 | 归档 | Debian / Ubuntu | RHEL / Fedora |
 |---|---|---|---|---|
-| macOS | Apple Silicon (`arm64`) | [tar.gz](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_darwin_arm64.tar.gz) | — | — |
-| macOS | Intel (`amd64`) | [tar.gz](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_darwin_amd64.tar.gz) | — | — |
-| Linux | x86-64 (`amd64`) | [tar.gz](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_amd64.tar.gz) | [DEB](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_amd64.deb) | [RPM](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_amd64.rpm) |
-| Linux | ARM64 (`arm64`) | [tar.gz](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_arm64.tar.gz) | [DEB](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_arm64.deb) | [RPM](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_arm64.rpm) |
+| macOS | Apple Silicon（`arm64`） | [tar.gz](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_darwin_arm64.tar.gz) | — | — |
+| macOS | Intel（`amd64`） | [tar.gz](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_darwin_amd64.tar.gz) | — | — |
+| Linux | x86-64（`amd64`） | [tar.gz](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_amd64.tar.gz) | [DEB](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_amd64.deb) | [RPM](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_amd64.rpm) |
+| Linux | ARM64（`arm64`） | [tar.gz](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_arm64.tar.gz) | [DEB](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_arm64.deb) | [RPM](https://github.com/pgsty/barn/releases/download/v1.3.0/barn_1.3.0_linux_arm64.rpm) |
 {.wide .expand}
 
-[SHA-256 校验表](https://github.com/pgsty/barn/releases/download/v1.3.0/checksums.txt) · [发行元数据](https://github.com/pgsty/barn/releases/download/v1.3.0/release.json) · [安装脚本](https://github.com/pgsty/barn/releases/download/v1.3.0/install.sh)
+[SHA-256 校验和](https://github.com/pgsty/barn/releases/download/v1.3.0/checksums.txt) · [发布元数据](https://github.com/pgsty/barn/releases/download/v1.3.0/release.json) · [安装脚本](https://github.com/pgsty/barn/releases/download/v1.3.0/install.sh)
 
-每个归档和软件包均提供同名的 `.spdx.json` 依赖清单，见 [GitHub Release](https://github.com/pgsty/barn/releases/tag/v1.3.0)。Darwin arm64 归档包含签名并公证的 `Barn.app`。
+每个归档和软件包在 [GitHub 发布页](https://github.com/pgsty/barn/releases/tag/v1.3.0)上都有对应的 `.spdx.json` 软件物料清单。
+
+| 文件 | 用途 | 包含于 |
+|---|---|---|
+| `barn` | 管理 Linux 实验环境和 macOS 虚拟机的 CLI | 所有归档和软件包 |
+| `barn-hosts-helper` | 为 `barn hosts install` 修改 `/etc/hosts` 的配套程序 | 所有归档和软件包，与同版本 CLI 配对 |
+| `Barn.app` | macOS 客机的原生运行器和桌面窗口 | macOS `arm64` 归档，以及 Apple Silicon 上的 Homebrew 安装 |
+{.wide .expand}
 
 ## 其他安装方式 {#other-installation-methods}
 
 ### Linux 软件包 {#linux-packages}
 
-DEB 与 RPM 软件包已声明 QEMU、UEFI 固件和 OpenSSH 依赖。ARM64 宿主请将文件名中的 `amd64` 替换为 `arm64`：
+DEB 和 RPM 软件包会自动安装 QEMU、UEFI 固件和 OpenSSH 依赖。ARM64 宿主请把文件名中的 `amd64` 换成 `arm64`：
 
 ```bash {tab="Debian / Ubuntu" group="linux-package" value="deb"}
 barn_release=https://github.com/pgsty/barn/releases/download/v1.3.0
@@ -109,7 +107,7 @@ barn version
 
 ### 手动安装归档 {#manual-archives}
 
-从 [GitHub Barn 1.3.0 发布页](https://github.com/pgsty/barn/releases/tag/v1.3.0)下载对应宿主系统的 `barn_1.3.0_<os>_<arch>.tar.gz`（`darwin` 或 `linux`，`arm64` 或 `amd64`）与 `checksums.txt`，解压前先校验 SHA-256：
+下载 `barn_1.3.0_<os>_<arch>.tar.gz` 和 `checksums.txt`，解压前先校验摘要：
 
 ```bash
 barn_release=https://github.com/pgsty/barn/releases/download/v1.3.0
@@ -118,17 +116,15 @@ curl -fLO "$barn_release/checksums.txt"
 shasum -a 256 -c checksums.txt --ignore-missing
 ```
 
-校验通过后解压归档，将其中的 `bin/` 目录加入 `PATH`。请保持发行包目录结构完整：`barn` 与 `barn-hosts-helper` 必须配套，Darwin arm64 归档还包含 `bin/Barn.app`。CLI 调用 helper 前会核对其内嵌的 SHA-256 摘要，并自动发现旁边的 App。
+解压后把其中的 `bin/` 目录加入 `PATH`。这些文件要放在一起：CLI 运行配套程序前会核对其内嵌的 SHA-256，并在自身旁边查找 `bin/Barn.app`。
 
 ### 从源码构建 {#build-from-source}
 
-如需参与开发或自行编译 macOS 原生应用包 `Barn.app`，请参阅[从源码构建](../source-build/)。
+想试用未发布的改动或自行构建 `Barn.app`，见[从源码构建](../source-build/)。
 
 ## 升级 Barn {#upgrade-barn}
 
-从 **1.2.0 升级到 1.3.0** 会保留 `~/.barn` 下的虚拟机磁盘、SSH 密钥、状态和配置。先停止正在运行的 Mac 虚拟机，再通过原安装渠道一起替换 CLI、`barn-hosts-helper` 与 `Barn.app`。清单中的 `vm_image: rocky` 与 `vm_image: ubuntu` 现分别指向 `el10` 与 `u26`；如需保留 1.2.0 的目标版本，请显式改为 `el9` 或 `u24`，并在应用变更前检查 `barn plan`（省略镜像时默认仍为 `u24`）。从 1.1.0 直接跨版本升级时，如需保留旧默认规格，请显式设置 `vm_cpu: 2` 与 `vm_mem: 4GiB`。详见 [1.3.0 发布说明](/zh/blog/release/1.3.0/)。
-
-请沿用最初的安装方式执行升级。macOS Homebrew 用户可直接运行：
+通过原来的安装渠道升级。使用 Homebrew 时：
 
 ```bash
 brew update
@@ -137,15 +133,25 @@ command -v barn
 barn version
 ```
 
-Linux 用户可重新运行 `install.sh`（未设置 `BARN_VERSION` 时选择最新稳定版），或安装新版 `.deb` / `.rpm` 软件包，随后通过 `command -v barn` 和 `barn version` 确认当前生效的二进制路径。 若用户目录和系统包/Homebrew 中都安装了 Barn，请更新当前 `PATH` 选中的安装，或调整 `PATH` 后再次核验版本。
+在 Linux 上，重新执行 `install.sh` 或安装更新的 DEB/RPM 软件包，然后用 `command -v barn` 和 `barn version` 确认。如果 `~/.local/bin` 和系统软件包各有一份，实际运行哪个由 `PATH` 决定；升级那一份，或删掉另一份。
 
-Barn 将程序升级与客机镜像更新解耦，避免升级工具时意外改动现有虚拟机的系统版本：
+升级会保留 `~/.barn` 下的一切：虚拟机磁盘、SSH 密钥、状态和配置。在 Mac 上升级前，先停止正在运行的 macOS 虚拟机（`barn mac stop NAME`），因为 CLI、配套程序和 `Barn.app` 会一起替换。
 
-| 更新对象 | 命令 | 对现有虚拟机的影响 |
+有些版本修改了默认值。在已有实验环境上执行 `barn up` 前先核对下表，并用 `barn plan` 查看影响：
+
+| 从哪个版本升级 | 变化 | 保持旧行为 |
 |---|---|---|
-| Barn CLI、helper 与随包 App | 重新安装或 `brew upgrade` | 保留所有现有虚拟机磁盘与状态 |
-| Linux 镜像目录 | `barn update`（或 `barn update --mirror`） | 仅对新建或显式 `recreate` 的节点生效 |
-| macOS 基础镜像 | `barn mac image update` | 准备新基础镜像；已有虚拟机需执行 `barn mac recreate NAME --update` 才会切换 |
+| 1.2.x | `vm_image: rocky` 改指 Rocky Linux 10（`el10`），`vm_image: ubuntu` 改指 Ubuntu 26.04（`u26`）；未设置镜像时仍为 `u24` | 设置 `vm_image: el9` 或 `vm_image: u24` |
+| 1.1.x | 新节点默认规格从 2 vCPU / 4 GiB 改为 1 vCPU / 2 GiB；已有虚拟机保持原规格，直到你显式修改 | 设置 `vm_cpu: 2` 和 `vm_mem: 4GiB` |
 {.wide .expand}
 
-如遇下载代理或 `PATH` 问题，请参阅[故障排查](../troubleshooting/#download-and-path-problems)；如需移除程序与宿主状态，请参阅[卸载与清理](../uninstall/)。
+升级 Barn 不会改变已有虚拟机里的操作系统。客机镜像单独更新：
+
+| 要更新 | 执行 | 对已有虚拟机的影响 |
+|---|---|---|
+| Barn 本身 | `brew upgrade`、`install.sh` 或更新的软件包 | 无，磁盘和状态全部保留 |
+| Linux 镜像目录 | `barn update`（或 `barn update --mirror`） | 无，新建和重建的节点使用新镜像 |
+| macOS 基础镜像 | `barn mac image update` | 无，用 `barn mac recreate NAME --update` 应用到某台虚拟机 |
+{.wide .expand}
+
+全部变更见 [1.3.0 发布说明](/zh/blog/release/1.3.0/)。代理和 `PATH` 问题见[故障排查](../troubleshooting/#download-and-path-problems)，卸载见[卸载](../uninstall/)。

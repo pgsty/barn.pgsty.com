@@ -1,29 +1,32 @@
 ---
 title: macOS Commands
-description: Manage named native macOS VMs, desktop access, restore images, and shared bases.
+description: Syntax, options, and examples for every barn mac subcommand.
 weight: 70
 date: 2026-11-11
+lastmod: 2026-11-27
 ---
 
-Manage named native macOS VMs, desktop access, restore images, and shared bases.
+Syntax, options, and examples for every `barn mac` subcommand. The machine model, networks, JSON results, and failure reasons these commands share are defined in the [Mac Runtime Reference](../../mac/); a guided first run is in [macOS Virtual Machines](../../../start/macos/).
 
-This reference covers **Barn 1.3.0**. All options below were also available in 1.1.0 and 1.2.0.
+## Common rules {#common-rules}
 
-Native macOS VMs require Apple Silicon, macOS 27+, and the matching `Barn.app` native app bundle, invoked as the logged-in desktop user. Their state lives under `$BARN_HOME/mac` and is independent of the Linux inventory.
+- **Host.** The commands need an Apple Silicon Mac on macOS 27 or later with the matching `Barn.app`, run as the logged-in desktop user ([requirements](../../../start/macos/#requirements)). At most two macOS VMs run at a time per Mac; starting a third fails with `mac_vm_limit`.
+- **Machine names.** A command with an optional `[name]` uses the only existing machine, or `mac1`. With several machines and none named `mac1`, pass a name. `configure`, `recreate`, and `destroy` always need one. `start` and `stop` take several names or `--all`, not both.
+- **Sizes.** `--memory` and `--disk` are binary even when written `GB`: `16G`, `16GiB`, and `16GB` all mean 16 GiB, and a bare number is bytes. Linux inventory `GB` is decimal.
+- **Confirmation.** `recreate` and `destroy` print what they will delete and ask you to type the command name. `--yes` or `--force` skips the question and is required without a terminal; neither command has a `-y` shorthand. Commands that download macOS from Apple (`up`, `setup`, `image update`) ask first; `-y`/`--yes` skips that question and is required without a terminal.
+- **State.** Machines live under `$BARN_HOME/mac`, separate from the Linux inventory. These commands ignore the Linux `BARN_IMAGE/BARN_ARCH/BARN_CPU/BARN_MEM/BARN_SCALE/BARN_DISK` overrides.
 
-For an optional name, Barn selects the sole existing VM or `mac1`; multiple VMs without `mac1` require an explicit name. `configure`, `recreate`, and `destroy` always require names. `start` and `stop` accept multiple names or `--all`. At most two macOS VMs can run concurrently across apps on the host, including an active base installation. See [machine rules, networking, output, and files](../../mac/).
-
-Mac resource sizes use binary units even for `GB`, unlike Linux inventory decimal `GB`; a bare Mac size is bytes. These commands ignore Linux `BARN_IMAGE/BARN_ARCH/BARN_CPU/BARN_MEM/BARN_SCALE/BARN_DISK` overrides.
+Every option below has been available since 1.1.0.
 
 ## `barn mac ls` {#barn-mac-ls}
+
+Start here to see what exists: every machine with its state, address, SSH readiness, macOS build, resources, and shares.
 
 ```text
 barn mac ls [flags]
 ```
 
-Show every machine: its state, address, SSH readiness, macOS version and resources. It reads local records and asks each running machine, and never creates, downloads or starts anything.
-
-Running `barn mac` without a subcommand also lists machines.
+It reads local records and queries running machines; it never creates, downloads, or starts anything. `barn mac` without a subcommand runs `ls`. The JSON shape is in [`ls` output](../../mac/#ls).
 
 Aliases: `list`, `status`, `st`.
 
@@ -36,15 +39,17 @@ barn --json mac ls
 
 ## `barn mac up` {#barn-mac-up}
 
+Use `up` to get a machine running: it creates the machine the first time, starts it afterwards, and returns once SSH and passwordless sudo work.
+
 ```text
 barn mac up [name] [flags]
 ```
 
-Create the named machine (`mac1` by default), start it, and wait until SSH and passwordless sudo work. Without a prepared macOS base, `up` first downloads the restore image from Apple after confirmation and installs it once; later machines clone that base.
+The default name is `mac1`. On a Mac without a prepared macOS base, `up` first downloads the restore image from Apple after you confirm and installs it once; later machines clone that base in seconds. A `--disk` size that differs from the prepared base's capacity installs a matching base first.
 
-Creation options apply to a new machine. For an existing machine, `up` starts it and rejects options that differ from its configuration; use `configure` for supported setting changes.
+Creation options apply only to a new machine. On an existing machine `up` just starts it; an option that differs from the recorded setting fails with `mac_configuration_conflict`, and the `next:` line prints the command to use instead. `--share` names default to the folder's last path component, and `~/` expands to your home directory.
 
-`--no-wait` returns once the VM is running. First-boot provisioning may still be in progress; run `barn mac up NAME` again to wait for SSH and finish initialization.
+`--no-wait` returns once the VM is running. On a first boot, provisioning may still be in progress; run `barn mac up NAME` again to wait for SSH and finish initialization before using `ssh` or `exec`.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -69,13 +74,13 @@ barn mac up build --yes --no-wait
 
 ## `barn mac start` {#barn-mac-start}
 
+Use `start` to boot machines that have already completed their first `up`. It waits for SSH and never creates a machine or downloads anything.
+
 ```text
 barn mac start [name...] [flags]
 ```
 
-Start existing machines and wait for SSH without creating machines or downloading images. `--recovery` boots macOS Recovery with its desktop shown.
-
-Select names or `--all`, not both. Ordinary start requires completed first-boot initialization; use `up` to finish an uninitialized VM.
+Select names or `--all`, not both. A machine that has not finished its first boot fails with `mac_not_initialized`: if it is running, watch its first boot with `barn mac open NAME`; if it is stopped, continue with `barn mac up NAME --open`. `--recovery` boots macOS Recovery with its desktop shown and does not wait for SSH.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -93,11 +98,13 @@ barn mac start mac1 --recovery
 
 ## `barn mac stop` {#barn-mac-stop}
 
+Use `stop` to shut machines down cleanly through macOS; disks and settings stay as they are.
+
 ```text
 barn mac stop [name...] [flags]
 ```
 
-Shut machines down normally through macOS. A machine that has not stopped after two minutes is powered off, and the result says so. `--force` powers off at once, like holding a power button; unsaved work in the guest is lost.
+A machine that has not stopped after two minutes is powered off, and the result says so (`"forced": true`). `--force` powers off at once, like holding the power button; unsaved work in the guest is lost.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -113,13 +120,13 @@ barn mac stop dev --force
 
 ## `barn mac restart` {#barn-mac-restart}
 
+Use `restart` to apply settings saved with `configure`, or to reboot a guest that misbehaves.
+
 ```text
 barn mac restart [name] [flags]
 ```
 
-Shut a machine down normally and start it again, applying configuration changes.
-
-Accepts at most one name; there is no `--all`. Omitted names follow the default-machine rule above.
+It shuts the machine down normally and starts it again. It takes at most one name and has no `--all`.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -134,13 +141,15 @@ barn mac restart dev --open
 
 ## `barn mac configure` {#barn-mac-configure}
 
+Use `configure` to change a machine's CPUs, memory, shared folders, network, or clipboard setting without touching its disk or account.
+
 ```text
 barn mac configure <name> [flags]
 ```
 
-Change settings of an existing machine without touching its disk or account. CPUs, memory, shared folders and the network change while the machine is stopped; the clipboard setting can change anytime. Saved configuration, including clipboard changes, applies at the next start; use the menu-bar control to toggle clipboard sharing in the current session.
+CPUs, memory, shared folders, and the subnet change only while the machine is stopped; otherwise the command fails with `mac_running`. The clipboard setting can change anytime. Saved configuration, including a clipboard change, applies at the next start; to toggle clipboard sharing for the current session, use the menu bar.
 
-An explicit name is required. Omitted flags retain their values. `--share` adds or replaces a named share; `--unshare` removes one.
+Omitted options keep their values. `--share` adds a share or replaces the share of that name; `--unshare` removes one. `--subnet auto` moves the machine to the first free subnet, which is the fix for `mac_subnet_in_use`.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -161,13 +170,18 @@ barn mac start dev
 
 ## `barn mac recreate` {#barn-mac-recreate}
 
+Use `recreate` to get a clean disk from the base image while keeping the machine's name and settings, or, with `--update`, to move the machine to the newest prepared macOS.
+
+> [!WARNING]
+> `recreate` erases the machine's disk: files, apps, and settings inside the guest are lost. Shared folders on the host are untouched. Copy anything you need off the guest first.
+
 ```text
 barn mac recreate <name> [flags]
 ```
 
-Erase the machine's disk and start a fresh macOS with the same name, account, resources, shared folders and address. `--update` uses the newest prepared base (see `barn mac image update`). Its files, apps and settings are lost.
+The new machine keeps its name, account, CPUs, memory, disk capacity, shared folders, clipboard setting, and address, and gets a new login password and new SSH keys.
 
-A terminal asks you to type `recreate`; scripts require `--yes` or `--force`, with no `-y` shorthand.
+`--update` clones the default base that `barn mac image update` prepared, at the machine's own disk capacity. If the new macOS build is prepared only at another capacity, prepare it first, for example `barn mac setup --disk 200G`.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -185,13 +199,16 @@ barn mac recreate dev --update --yes
 
 ## `barn mac destroy` {#barn-mac-destroy}
 
+Use `destroy` to delete machines you no longer need.
+
+> [!WARNING]
+> `destroy` powers each named machine off and deletes its disk, SSH keys, password, and settings. The shared macOS base, other machines, and shared folders on the host are kept.
+
 ```text
 barn mac destroy <name...> [flags]
 ```
 
-Power machines off and delete them: disk, keys, password and settings. The shared macOS base and other machines are kept; `barn mac image prune` removes unused bases.
-
-Explicit names are required. A terminal asks you to type `destroy`; scripts require `--yes` or `--force`, with no `-y`. Shared host folders are retained.
+Explicit names are required. Run `barn mac image prune` afterwards to remove bases that no machine uses.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -206,13 +223,13 @@ barn mac destroy mac1 mac2 --yes
 
 ## `barn mac open` {#barn-mac-open}
 
+Use `open` to see and use the machine's desktop; it starts a stopped machine first.
+
 ```text
 barn mac open [name] [flags]
 ```
 
-Show the machine's desktop window, starting the machine first when it is stopped. Closing the window keeps the machine running in the background; the clipboard is shared while the window is focused.
-
-An uninitialized running VM can be viewed here; for a stopped uninitialized VM use `mac up NAME --open`.
+Closing the window keeps the machine running in the background, and the clipboard is shared while the window is focused. A running machine that has not finished its first boot can be watched here; for a stopped one, use `barn mac up NAME --open`.
 
 No local options beyond `--help`; global presentation options still apply.
 
@@ -223,11 +240,13 @@ barn mac open dev
 
 ## `barn mac ssh` {#barn-mac-ssh}
 
+Use `ssh` for an interactive shell in the machine, or to run a shell command line in it.
+
 ```text
 barn mac ssh [flags] [name] [-- command...]
 ```
 
-Connect with the machine's own key and pinned host key. Everything before -- must be empty or one known machine name, apart from Barn flags. A remote command requires --, and its first argument must not be empty. For exec, pass the program and its arguments separately to preserve argument boundaries, including later empty values. Use sh -c explicitly for shell expressions. A single command string remains supported as shell shorthand for compatibility. exec requires a command. ssh passes the command line to the remote shell like plain ssh. Without a command, ssh opens an interactive session.
+Without a command, `ssh` opens an interactive session. A command after `--` is joined into one line for the guest shell, as plain `ssh` does, and its exit status is returned. Argument rules are in [SSH and exec](../../mac/#ssh-and-exec).
 
 No local options beyond `--help`; global presentation options still apply.
 
@@ -238,11 +257,13 @@ barn mac ssh dev -- 'sw_vers; id'
 
 ## `barn mac exec` {#barn-mac-exec}
 
+Use `exec` in scripts: it runs one program with its arguments passed exactly as given and returns the program's exit status.
+
 ```text
 barn mac exec [flags] [name] -- command...
 ```
 
-Connect with the machine's own key and pinned host key. Everything before -- must be empty or one known machine name, apart from Barn flags. A remote command requires --, and its first argument must not be empty. For exec, pass the program and its arguments separately to preserve argument boundaries, including later empty values. Use sh -c explicitly for shell expressions. A single command string remains supported as shell shorthand for compatibility. exec requires a command. ssh passes the command line to the remote shell like plain ssh. Without a command, ssh opens an interactive session.
+A command after `--` is required. Use `sh -c` explicitly for pipelines and other shell expressions. With `--json` the result carries `exit_code`, `stdout`, and `stderr`. Argument rules are in [SSH and exec](../../mac/#ssh-and-exec).
 
 No local options beyond `--help`; global presentation options still apply.
 
@@ -254,11 +275,13 @@ barn --json mac exec dev -- sh -c 'echo out; exit 3'
 
 ## `barn mac password` {#barn-mac-password}
 
+Use `password` when the guest desktop asks for the login password, at the lock screen or an administrator prompt.
+
 ```text
 barn mac password [name] [flags]
 ```
 
-Show the password of the machine's login account, needed for the lock screen and administrator prompts in its desktop. It is stored next to the machine's SSH key with the same protection. `--copy` puts it on the clipboard instead of printing it.
+The password is stored next to the machine's SSH key with the same protection. `--copy` puts it on the clipboard instead of printing it.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -272,13 +295,15 @@ barn mac password dev --copy
 
 ## `barn mac ssh-config` {#barn-mac-ssh-config}
 
+Use `ssh-config` to let `ssh`, `scp`, `rsync`, and editors reach each machine by name, with its own key and pinned host key.
+
 ```text
 barn mac ssh-config [flags]
 ```
 
-Print the OpenSSH fragment that lets ssh, scp, rsync and editors reach each machine by name with its own key and pinned host key. The first machine to become ready installs it as one Include in ~/.ssh/config, and lifecycle commands keep it current. --remove deletes only what Barn installed and keeps it out until --install. A name that ~/.ssh/config already uses for another host is published by address only.
+Without options it prints the OpenSSH fragment. The first machine to become ready installs the fragment as one `Include` in `~/.ssh/config`, and lifecycle commands keep it current. `--remove` deletes only what Barn installed and keeps it out until `--install`. A name that `~/.ssh/config` already uses for another host is published by address only. If `~/.ssh/config` is a symlink or hard link, the command fails with `ssh_config_linked` and prints the `Include` line for you to add.
 
-`--install` and `--remove` are mutually exclusive. This command takes no machine selectors.
+`--install` and `--remove` are mutually exclusive. This command takes no machine names.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -294,13 +319,13 @@ barn mac ssh-config --remove
 
 ## `barn mac logs` {#barn-mac-logs}
 
+Use `logs` when a machine fails to start, loses its network, or does not shut down: it shows the last lines of the machine's runtime log, including Apple Virtualization errors.
+
 ```text
 barn mac logs [name] [flags]
 ```
 
-Show the last lines of the machine's runtime log: startup, network, shutdown and Apple Virtualization errors.
-
-`--lines/-n` must be positive and defaults to 100. There is no follow flag; `-n` means lines, not no-wait.
+`--lines`/`-n` must be positive and defaults to 100. Here `-n` means lines, not no-wait. There is no follow option.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -314,11 +339,13 @@ barn mac logs dev --lines 200
 
 ## `barn mac setup` {#barn-mac-setup}
 
+Use `setup` to prepare the macOS base ahead of time, for example in a provisioning script, so the first `up` only has to clone it.
+
 ```text
 barn mac setup [flags]
 ```
 
-Download macOS from Apple after you confirm, or read --ipsw, and install it once into the unbooted base that every machine is cloned from. up does this automatically; setup lets you do it ahead of time.
+It downloads macOS from Apple after you confirm, or reads `--ipsw`, and installs it once into the unbooted base that every machine is cloned from. `up` does the same automatically when no base is prepared.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -334,13 +361,13 @@ barn mac setup --ipsw ~/Downloads/restore.ipsw --disk 200G
 
 ## `barn mac image ls` {#barn-mac-image-ls}
 
+Use `image ls` to see which restore images and bases take up disk space, and which machines use them.
+
 ```text
 barn mac image ls [flags]
 ```
 
-List restore images and bases with their state, disk usage and the machines that use them.
-
-This local-state query does not invoke the native runner.
+It lists each restore image and base with its state and disk usage. It reads local state only and does not start the native runner.
 
 Aliases: `list`.
 
@@ -353,11 +380,13 @@ barn --json mac image ls
 
 ## `barn mac image update` {#barn-mac-image-update}
 
+Use `image update` to move to Apple's newest macOS 27 build.
+
 ```text
 barn mac image update [flags]
 ```
 
-Ask Apple for the newest macOS 27 restore image, download it after you confirm, and install it as the default base for new machines. Existing machines keep their base until barn mac recreate --update.
+It asks Apple for the newest macOS 27 restore image, downloads it after you confirm, and installs it as the default base for new machines. Existing machines keep their base until you run `barn mac recreate NAME --update`.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -372,11 +401,13 @@ barn mac image ls
 
 ## `barn mac image prune` {#barn-mac-image-prune}
 
+Use `image prune` to reclaim disk space from bases that no machine uses.
+
 ```text
 barn mac image prune [flags]
 ```
 
-List unused bases except the current default base. `--installers` also includes downloaded restore images and partial downloads. Deletion requires `--yes`.
+It lists unused bases other than the current default. `--installers` adds downloaded restore images and partial downloads. Nothing is deleted without `--yes`.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -391,11 +422,13 @@ barn mac image prune --installers --yes
 
 ## `barn mac doctor` {#barn-mac-doctor}
 
+Run `doctor` first when something goes wrong, and after installing or upgrading Barn.
+
 ```text
 barn mac doctor [flags]
 ```
 
-Check macOS and Apple Silicon support, the Mac component's signature, free disk space, the prepared base, and every machine: its files, keys, shared folders, network and SSH. It changes nothing and starts nothing.
+It checks macOS and Apple Silicon support, the Mac component's signature, free disk space, the prepared base, and every machine: its files, keys, shared folders, network, and SSH. It changes nothing and starts nothing, and exits `3` if any check fails.
 
 No local options beyond `--help`; global presentation options still apply.
 
@@ -407,5 +440,3 @@ barn --json mac doctor
 ## Implementation {#implementation}
 
 [command_mac.go](https://github.com/pgsty/barn/blob/v1.3.0/cmd/barn/command_mac.go)
-
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.3.0.

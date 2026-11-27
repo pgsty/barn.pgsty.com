@@ -1,11 +1,12 @@
 ---
 title: Contributing
-description: Work on Barn's source, documentation, packages, and image catalog.
+description: Where Barn's code lives, the checks a change must pass, how to edit these docs, and how releases and the image catalog are maintained.
 weight: 30
+lastmod: 2026-11-27
 icon: fa-solid fa-screwdriver-wrench
 ---
 
-Barn is an Apache-2.0 open-source project. Contributions to the CLI, native macOS component, documentation, and image pipeline are welcome.
+Start here to change Barn: find the code, run the checks a pull request must pass, and edit these docs. The last two sections are for maintainers cutting a release or refreshing the image catalog. Barn is Apache-2.0; for a large change, open an issue first to agree on the design.
 
 ## Choose a repository {#choose-a-repository}
 
@@ -16,83 +17,145 @@ Barn is an Apache-2.0 open-source project. Contributions to the CLI, native macO
 | Official Linux image definitions or offline normalization rules | `packaging/image-repository/` and `packaging/image-pipeline/` in [`pgsty/barn`](https://github.com/pgsty/barn) |
 {.wide .expand}
 
-When filing a bug report, include `barn version`, your host OS and architecture, the exact command you ran, and the error output with private keys and passwords removed. Report security vulnerabilities privately via the [security policy](https://github.com/pgsty/barn/blob/main/SECURITY.md). For major behavioral changes, open an issue first to align on the design, and see [`CONTRIBUTING.md`](https://github.com/pgsty/barn/blob/main/CONTRIBUTING.md) for coding and pull-request conventions.
+A useful bug report has `barn version`, the host OS and architecture, the exact command, and the error output with private keys and passwords removed. Report security problems [privately](../security/#report-a-vulnerability). Coding style, error-message rules, and commit conventions are in [`CONTRIBUTING.md`](https://github.com/pgsty/barn/blob/main/CONTRIBUTING.md).
+
+## Keep the product model {#product-model}
+
+Barn keeps a deliberately small product model, and changes should preserve it:
+
+- **One Linux deployment per `BARN_HOME`**: no projects, leases, or workspaces ([scope](../../reference/configuration/#discovery), [rationale](../design/)).
+- **One inventory format**: a Pigsty-compatible Ansible inventory; an unknown `vm_*` key is an error.
+- **Absence never destroys**: removing a host from the inventory does not delete its VM; destruction is always an explicit command.
+- **One privileged path**: root work goes through `barn-hosts-helper` or the reviewed network plan, nowhere else.
+- **`barn mac` stays separate**: it never reads the Linux inventory and runs entirely as the invoking user.
 
 ## Find the implementation {#find-the-implementation}
-
-Tag **`v1.3.0`** is the current stable release; its changes since 1.2.0 are listed in the [1.3.0 release notes](/blog/release/1.3.0/). Find each subsystem here:
 
 | Subsystem | Source paths |
 |---|---|
 | CLI commands, flags, JSON/YAML output, and error rendering | `cmd/barn/`, `internal/failure/` |
-| Inventory parsing, defaults, and resolved node hashes | `internal/config/`, `internal/spec/` |
-| Linux convergence, journals, disks, and SSH readiness | `internal/linuxvm/` (`internal/private/` in v1.3.0 and earlier), `internal/vm/`, `internal/cloudinit/`, `internal/state/` |
-| Linux guest clock measurement, startup sync, and scheduled timers | `internal/timesync/`, `internal/timejob/` |
-| Host networking, process identity, and privileged `/etc/hosts` updates | `internal/network/`, `internal/process/`, `internal/hostconfig/`, `cmd/barn-hosts-helper/` |
-| Image catalog trust, `qcow2` verification, and repository build/check tools | `internal/image/`, `tools/catalogcheck/`, `tools/catalogexport/`, `tools/catalogsign/` |
-| Native macOS VM lifecycle and desktop app | `internal/macvm/`, `native/mac-runner/` |
-| Packaging, CI workflows, and integration suites | `packaging/`, `.github/workflows/`, `tests/` |
+| Inventory parsing, defaults, and resolved node specs | `internal/config/`, `internal/spec/` |
+| Linux lifecycle: convergence, journals, disks, and SSH readiness | `internal/linuxvm/` (`internal/private/` in v1.3.0 and earlier), `internal/vm/`, `internal/cloudinit/`, `internal/state/` |
+| Host platform and QEMU arguments | `internal/platform/`, `internal/qemu/` |
+| Host preparation, networking, process identity, and `/etc/hosts` | `internal/setup/`, `internal/network/`, `internal/process/`, `internal/hostconfig/`, `cmd/barn-hosts-helper/` |
+| Deployment SSH keys and the `~/.ssh/config` integration | `internal/sshkeys/`, `internal/sshconfig/` |
+| Guest clock checks and scheduled sync | `internal/timesync/`, `internal/timejob/` |
+| Image catalog trust, `qcow2` verification, and catalog tools | `internal/image/`, `tools/catalogcheck/`, `tools/catalogexport/`, `tools/catalogsign/` |
+| Native macOS VMs and the desktop app | `internal/macvm/`, `native/mac-runner/` |
+| Packaging, image pipeline, CI workflows, and integration tests | `packaging/`, `.github/workflows/`, `tests/` |
 {.wide .expand}
 
-Read each package's tests alongside the implementation—they codify the exact boundary between automatic recovery and fail-closed safety checks.
+Read each package's tests alongside the code: they pin down which failures Barn recovers from automatically and which ones must stop safely.
 
 ## Build and test {#build-and-test}
 
-Install the pinned toolchain listed in [Build from Source](../../start/source-build/) and run the full local gate:
+Install Go 1.27.4 and the linters pinned in `packaging/toolchain.env`; CI asserts these exact versions:
 
 ```bash
-make check
+go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
+go install golang.org/x/tools/cmd/deadcode@v0.53.0
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 ```
 
-`make check` runs Go module and shell checks, unit and race-detector tests, `go vet`, `staticcheck`, `govulncheck`, four-target cross-builds (`darwin/arm64`, `darwin/amd64`, `linux/amd64`, `linux/arm64`), installer and image-pipeline tests, and license verification. When changing hypervisor, networking, or `Barn.app` behavior, also run live VM lifecycle tests on the target host (macOS HVF / Virtualization.framework or Linux KVM) and record the tested host environment in your pull request.
+Put `GOBIN` (or `$(go env GOPATH)/bin`) on your `PATH`. `make check` also needs Python 3, `jq`, and a C compiler for the race detector.
 
-To verify packaging changes locally with the tools pinned in `packaging/toolchain.env`:
+| Target | What it does | Run it |
+|---|---|---|
+| `make build` | Builds `bin/barn` and its matching `bin/barn-hosts-helper` for this host | While iterating ([details](../../start/source-build/#build-the-cli)) |
+| `make test` | `go test ./...` | While iterating |
+| `make race` | `go test -race ./...` | For concurrency changes |
+| `make check` | Everything CI runs (below) | Before every pull request; it must pass |
+| `make mac-native-test` | C and Swift tests for the native runner; needs Apple Silicon, macOS 27+, and Xcode 27+ | For native Mac changes |
+| `make release-snapshot` | Builds and verifies a complete snapshot release without uploading anything | For changes under `tools/`, `packaging/`, `.goreleaser.yaml`, or the `Makefile` |
+{.wide .expand}
+
+`make check` runs module verification (`go mod verify`, `go mod tidy -diff`), shell syntax checks, the maintenance-ownership check, unit and race tests, `go vet`, Staticcheck, the four-target `deadcode` intersection, errcheck through `golangci-lint`, `govulncheck`, cross-compilation for `darwin/arm64`, `darwin/amd64`, `linux/amd64`, and `linux/arm64`, the image-pipeline and installer tests (including `tests/mac-release-test.py`), and the dependency-license check. The maintenance check fails when a new file under `tools/` or `packaging/` is not referenced by a Make target, a workflow, or `CONTRIBUTING.md`.
+
+Changes to virtualization, networking, or disk behavior also need a live run on the target host (Linux KVM, macOS HVF, or Virtualization.framework for `barn mac`); name the host in the pull request.
+
+Packaging changes also run the `packaging` workflow. To reproduce it locally, install GoReleaser, nFPM, and Syft at the versions in `packaging/toolchain.env`, then run:
 
 ```bash
-make release-check
 make release-snapshot SNAPSHOT_DIST=.goreleaser-review
 ```
 
-`SNAPSHOT_DIST` must be a new directory path inside the repository root; `release-snapshot` builds and verifies archives, `.deb`/`.rpm` packages, SBOMs, and checksums locally without uploading artifacts.
+`release-snapshot` first runs `make release-check` (toolchain versions and `goreleaser check`), then builds and verifies archives, `.deb`/`.rpm` packages, SBOMs, and checksums. `SNAPSHOT_DIST` (default `.goreleaser-snapshot`) must name one new directory directly under the repository root. To include the native Mac payload, see [Mac Release](../mac-release/#snapshot-payload).
 
 ## Edit the documentation {#edit-the-documentation}
 
-Maintain new design decisions, research conclusions, and acceptance records in this site's `content/blog/design/` and `content/blog/release/`, with their date, implementation status, source evidence, and acceptance conditions. The [design notes](/blog/design/) collect the durable explanations; task guides and reference contracts stay in `content/docs/`. The source repository no longer maintains a `docs/` directory.
+The site is Hugo with the OINK theme, in [`pgsty/barn.pgsty.com`](https://github.com/pgsty/barn.pgsty.com); the source repository keeps no `docs/` directory.
 
-Every documentation page is maintained as an English/Chinese pair (`page.md` and `page.zh.md`). Keep commands, defaults, explicit `{#id}` heading anchors (required by OINK `v1.5.1` Duo View `compare: true`), tables, and warnings in 1:1 parity across both languages, lead with the user's task, and keep Linux lab and `barn mac` workflows clearly separated.
+| Content | Location |
+|---|---|
+| Task guides | `content/docs/start/` |
+| Command and configuration reference | `content/docs/reference/` |
+| Project pages (this section) | `content/docs/about/` |
+| Design decisions and research, with date and implementation status | `content/blog/design/` |
+| Release notes | `content/blog/release/` |
+{.wide .expand}
 
-Validate the website repository with:
+Every page is an English/Chinese pair, `page.md` and `page.zh.md`, with the same front matter routing fields and the same explicit `{#id}` on every heading, which OINK's Duo View uses to align the two languages. Follow [`STYLE_GUIDE.md`](https://github.com/pgsty/barn.pgsty.com/blob/main/STYLE_GUIDE.md). Check CLI examples against `barn <command> --help`, and inventory examples with `barn validate` and `barn plan` under a temporary `BARN_HOME`.
+
+Validate the site before committing:
 
 ```bash
 make check
 ```
 
-`make check` verifies the Go module graph, builds the site with Hugo Extended against the pinned OINK `v1.5.1` module (clearing any local theme replacements and disabling Go workspaces), and runs `bin/check_internal_links.py public` to verify all internal links, anchors, and assets. When testing against a local sibling OINK checkout, use `make check-local` or `make build-local`. Check CLI examples against `barn <command> --help` and test inventory examples with `barn validate` and `barn plan` using a temporary `BARN_HOME`.
+It verifies the Go module graph, builds the production site with the pinned OINK module (clearing local theme replacements and disabling Go workspaces), and runs `bin/check_internal_links.py public` over every internal link, anchor, and asset. To work against a sibling `../oink` checkout, use `make dev`, `make build-local`, or `make check-local`.
 
 ## Release outputs and gates {#release-outputs-and-gates}
 
-Stable versions from `1.0.0` on are published as the latest GitHub release; versions below `1.0.0` and versions with a prerelease suffix are GitHub pre-releases and need an explicit `BARN_VERSION` in the installer. Each release ships `darwin`/`linux` `.tar.gz` archives (containing `bin/barn`, `bin/barn-hosts-helper`, and `licenses/`), Linux `.deb` and `.rpm` packages (installing `/usr/bin/barn` and `/opt/barn/libexec/barn-hosts-helper`), `checksums.txt`, `release.json`, and SPDX SBOMs.
+Each release publishes:
 
-Since **0.9.2**, the Darwin arm64 archive also contains `bin/Barn.app`. Its CLI, helper, and app use Developer ID signatures and Apple notarization. Homebrew installs the app under `libexec`; ordinary installation needs no Go or Xcode.
+- `.tar.gz` archives for `darwin` and `linux` on `amd64` and `arm64`, each with `bin/barn`, `bin/barn-hosts-helper`, and `licenses/`. Since 0.9.2 the Darwin arm64 archive also carries `bin/Barn.app`, with the CLI, helper, and app signed with Developer ID and notarized.
+- Linux `.deb` and `.rpm` packages that install `/usr/bin/barn` and `/opt/barn/libexec/barn-hosts-helper`.
+- `checksums.txt`, `release.json`, SPDX SBOMs, the Homebrew formula, and the installer.
 
-The automatic release workflow requires all six Apple signing/notarization secrets and a successful native build. With none configured, it skips automatic release creation; partial configuration fails. The [Mac release handbook](../mac-release/) covers the local signed-release process, payload identity, CI secrets, and installation acceptance.
+Stable versions from 1.0.0 on become GitHub's latest release. Versions below 1.0.0 and versions with a prerelease suffix are GitHub pre-releases, and the installer needs an explicit `BARN_VERSION` for them.
 
-Before publishing a release:
+Cut a release in this order:
 
-1. Run `make catalog-check`: it verifies both official mirrors' signatures in fresh temporary data roots, requires the exact embedded catalog bytes, and checks all stable artifact URLs and sizes. If the catalog changed, synchronize the embedded snapshot, revision, date, and `repo.yaml` first. Run catalog tests and `barn update` with a fresh temporary `BARN_HOME`; `go run ./tools/catalogcheck -verify-bytes` also downloads and hashes every stable artifact without retaining it. Formal native builds and both release paths enforce the catalog gate.
-2. Run the source CI and packaging workflows on the target commit and verify version strings, paired `barn-hosts-helper` digests, licenses, SBOMs, and `checksums.txt`.
-3. Run live Linux VM acceptance tests (and live macOS VM acceptance when shipping `Barn.app`).
-4. Publish the GitHub Release and update the Homebrew tap (`pgsty/infra/barn`), then publish the documentation site and verify the public download and package installation paths.
+1. Move the `Unreleased` entries in `CHANGELOG.md` into a dated section, update the README installation links, and add an English release note without a top-level heading at `.github/releases/<version>.md`.
+2. Pass the catalog gate with `make catalog-check`, synchronizing the embedded catalog first if it changed ([below](#maintain-the-image-catalog)).
+3. Require source CI to pass on the release commit, and a packaging snapshot to pass on the latest packaging changes.
+4. Build the assets from the tag: push `v<version>` to run the tag workflow, which needs all six [Apple signing secrets](../mac-release/#ci-signing), or use the [local release path](../mac-release/#local-release). Both verify archives, packages, SBOMs, checksums, and CLI/helper pairing before creating a draft release.
+5. Run live Linux VM acceptance, plus [Mac acceptance](../mac-release/#acceptance) when shipping `Barn.app`.
+6. Inspect and publish the draft, update the Homebrew tap (`pgsty/infra/barn`), then publish the matching bilingual documentation.
+7. Verify anonymous downloads, the installer, and the Homebrew upgrade against the published bytes.
 {.steps}
 
 ## Maintain the image catalog {#maintain-the-image-catalog}
 
-Use the [Image Pipeline](../../reference/image-pipeline/) tools (`packaging/image-pipeline/build.sh` and `build-official.py`) to validate and offline-normalize candidate `qcow2` images before running live hypervisor smoke tests, updating `repo.yaml`, and signing `catalog.json`.
+The catalog embedded in `barn` and the one published on the mirrors must be byte-identical at every revision; Barn rejects two different catalogs with the same revision as signed equivocation. Never republish a revision with different bytes.
 
-To export the binary's embedded schema-3 catalog to a new path:
+Build and normalize candidate `qcow2` images with the [Image Pipeline](../../reference/image-pipeline/) (`packaging/image-pipeline/build-official.py --list` shows the ten-image matrix). The pipeline produces an unsigned candidate repository for `barn repo build` and `barn repo verify`; it never edits `repo.yaml`, signs, or publishes, so promotion stays a separate step. Promote an image only after native startup and SSH checks on each changed architecture.
+
+Sign and verify catalogs with an offline Minisign key:
 
 ```bash
-go run ./tools/catalogexport /absolute/new/catalog.json
+make catalog-export CATALOG_OUTPUT=./out/catalog.json
+make catalog-keygen CATALOG_KEY_DIR=/absolute/private CATALOG_KEY_NAME=barn-catalog-next
+make catalog-sign CATALOG_KEY=/absolute/private/barn-catalog-next.key CATALOG_FILE=/absolute/catalog.json
+make catalog-verify CATALOG_PUBLIC_KEY=/absolute/private/barn-catalog-next.pub CATALOG_FILE=/absolute/catalog.json
 ```
 
-`catalogexport` writes atomically to a non-existent target path; it accepts relative paths, `~/`, and directory symlinks and creates missing parent directories. Use `make catalog-sign` and `make catalog-verify` with the offline Minisign keypair (keeping production private keys outside Git and CI). See [Linux Images](../../reference/images/) for the repository and client verification rules.
+`catalog-export` writes the catalog embedded in the current source to a path that must not exist yet. `tools/catalogsign` reads its key password only from `CATALOGSIGN_PASSWORD` (empty is allowed). Keep both production Minisign private keys outside Git, CI, and the published image repository.
+
+When the published catalog changes, bring the source in line before the next release:
+
+1. Verify the new signed catalog, then copy it to `internal/image/default-catalog.json`.
+2. Update `EmbeddedManifestVersion` in `internal/image/catalog.go` and the embedded catalog date in `internal/image/manifest.go`; update `packaging/image-repository/repo.yaml` if the repository sources changed.
+3. Run the catalog tests (`go test ./internal/image/...`), and `barn update` with a fresh temporary `BARN_HOME` to confirm the remote catalog verifies and activates.
+4. Run the online gate:
+
+   ```bash
+   make catalog-check
+   go run ./tools/catalogcheck -verify-bytes
+   ```
+
+   `make catalog-check` activates each official mirror's signed catalog in a fresh temporary data root, requires exact byte agreement with the embedded catalog, and checks every stable artifact's availability and size. `-verify-bytes` also downloads and hashes every stable image (several GB, nothing kept). Formal native builds and both release paths run `catalog-check` automatically; never bypass it to ship references to removed images.
+{.steps}
+
+Client-side verification and the repository format are in [Linux Images](../../reference/images/).
