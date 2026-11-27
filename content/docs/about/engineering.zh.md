@@ -26,7 +26,7 @@ Barn 采用 Apache-2.0 开源许可证，欢迎参与命令行工具、macOS 原
 |---|---|
 | 命令定义、参数解析、JSON/YAML 输出与错误渲染 | `cmd/barn/`、`internal/failure/` |
 | 主机清单解析、默认值填充与节点规格哈希计算 | `internal/config/`, `internal/spec/` |
-| Linux 节点收敛、事务日志、磁盘管理与 SSH 就绪检查 | `internal/private/`、`internal/vm/`、`internal/cloudinit/`、`internal/state/` |
+| Linux 节点收敛、事务日志、磁盘管理与 SSH 就绪检查 | `internal/linuxvm/`（v1.3.0 及更早为 `internal/private/`）、`internal/vm/`、`internal/cloudinit/`、`internal/state/` |
 | Linux 客机时钟测量、启动校时与定时校时调度 | `internal/timesync/`、`internal/timejob/` |
 | 宿主网络、进程身份核验与特权 `/etc/hosts` 更新 | `internal/network/`、`internal/process/`、`internal/hostconfig/`、`cmd/barn-hosts-helper/` |
 | 镜像目录验签、`qcow2` 结构检查与静态仓库构建/门禁工具 | `internal/image/`、`tools/catalogcheck/`、`tools/catalogexport/`、`tools/catalogsign/` |

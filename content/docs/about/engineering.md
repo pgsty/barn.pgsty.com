@@ -26,7 +26,7 @@ Tag **`v1.3.0`** is the current stable release; its changes since 1.2.0 are list
 |---|---|
 | CLI commands, flags, JSON/YAML output, and error rendering | `cmd/barn/`, `internal/failure/` |
 | Inventory parsing, defaults, and resolved node hashes | `internal/config/`, `internal/spec/` |
-| Linux convergence, journals, disks, and SSH readiness | `internal/private/`, `internal/vm/`, `internal/cloudinit/`, `internal/state/` |
+| Linux convergence, journals, disks, and SSH readiness | `internal/linuxvm/` (`internal/private/` in v1.3.0 and earlier), `internal/vm/`, `internal/cloudinit/`, `internal/state/` |
 | Linux guest clock measurement, startup sync, and scheduled timers | `internal/timesync/`, `internal/timejob/` |
 | Host networking, process identity, and privileged `/etc/hosts` updates | `internal/network/`, `internal/process/`, `internal/hostconfig/`, `cmd/barn-hosts-helper/` |
 | Image catalog trust, `qcow2` verification, and repository build/check tools | `internal/image/`, `tools/catalogcheck/`, `tools/catalogexport/`, `tools/catalogsign/` |

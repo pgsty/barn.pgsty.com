@@ -26,7 +26,7 @@ Barn 当前支持 `amd64` 与 `arm64` Linux 客机。QEMU 可以模拟更多架�
 
 Barn 的 tier 表示发布证据等级。原生 Darwin arm64 与 Linux amd64 有主要的真机验收覆盖；Darwin amd64 和 Linux arm64 在补齐同等真机证据前仍为 Tier2。所有 TCG 配置也属于 Tier2。二进制交叉编译成功，不足以提升运行时的证据等级。
 
-另有两条镜像限制：原版 EL8 arm64 因要求 64 KiB 地址转换粒度，在 Apple Silicon 上使用 TCG；EL7 仅限原生 Linux/amd64。原生加速发生预期外故障时，操作会失败，不会静默改用 TCG。实际策略以 [`platform.go`](https://github.com/pgsty/barn/blob/main/internal/platform/platform.go)和 [`selectRuntime`](https://github.com/pgsty/barn/blob/main/internal/private/manager.go)为准。
+另有两条镜像限制：原版 EL8 arm64 因要求 64 KiB 地址转换粒度，在 Apple Silicon 上使用 TCG；EL7 仅限原生 Linux/amd64。原生加速发生预期外故障时，操作会失败，不会静默改用 TCG。实际策略以 [`platform.go`](https://github.com/pgsty/barn/blob/main/internal/platform/platform.go)和 [`selectRuntime`](https://github.com/pgsty/barn/blob/main/internal/linuxvm/manager.go)为准。
 
 ## 保留完整的模拟启动配置 {#boot-profile}
 

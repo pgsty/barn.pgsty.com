@@ -26,7 +26,7 @@ For Barn's current 64-bit guest targets, native virtualization uses the host's i
 
 Barn's tiers describe release evidence. Native Darwin arm64 and Linux amd64 have the primary live acceptance coverage; Darwin amd64 and Linux arm64 remain Tier2 until equivalent physical-host evidence is recorded. All TCG profiles are Tier2. A binary that cross-compiles is not sufficient evidence to promote a runtime tier.
 
-There are two image-specific restrictions: stock EL8 arm64 uses TCG on Apple Silicon because of its 64 KiB translation-granule requirement, and EL7 is limited to native Linux/amd64. An unexpected failure of native acceleration fails the operation rather than silently selecting TCG. The authoritative policy is in [`platform.go`](https://github.com/pgsty/barn/blob/main/internal/platform/platform.go) and [`selectRuntime`](https://github.com/pgsty/barn/blob/main/internal/private/manager.go).
+There are two image-specific restrictions: stock EL8 arm64 uses TCG on Apple Silicon because of its 64 KiB translation-granule requirement, and EL7 is limited to native Linux/amd64. An unexpected failure of native acceleration fails the operation rather than silently selecting TCG. The authoritative policy is in [`platform.go`](https://github.com/pgsty/barn/blob/main/internal/platform/platform.go) and [`selectRuntime`](https://github.com/pgsty/barn/blob/main/internal/linuxvm/manager.go).
 
 ## Keep the complete emulated boot profile {#boot-profile}
 
