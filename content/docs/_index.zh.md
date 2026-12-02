@@ -1,22 +1,44 @@
 ---
 title: Barn 文档
 linkTitle: 文档
-description: Barn 是什么、解决什么问题、如何工作，以及从哪里开始。
+description: 安装 Barn 1.4.0，创建第一台 Linux 或 macOS 虚拟机，并按任务查找指南与参考手册。
 weight: 10
 lastmod: 2026-12-02
 icon: fa-solid fa-book
 cascade:
   type: docs
+  sidebar_expanded: true
 ---
+
+Barn 为开发和测试提供本地虚拟机。本文档对应 **Barn 1.4.0**，[1.4.0 发布说明](../release/1.4.0/)汇总了相对 1.3.0 的变化。
+
+## 从这里开始 {#start-here}
+
+- [安装 Barn 1.4.0](start/installation/) — macOS 用 Homebrew，Linux 可用安装脚本或 DEB、RPM 软件包。
+- [Linux 快速上手](start/tutorial/) — 启动一台 Ubuntu 虚拟机，登录后扩成四节点实验环境。
+- [原生 macOS 虚拟机](start/macos/) — 在 Apple Silicon 上创建 macOS 27 虚拟机，打开桌面或通过 SSH 登录。
+{.cards}
+
+逐命令用法、全部选项与示例见[命令参考](reference/commands/)；1.1.0–1.4.0 的版本演变见[版本基线](reference/commands/#versions)。部署 Pigsty 集群可参阅[与 Pigsty 配合使用](start/automation/#pair-the-lab-with-pigsty)。
+
+## 常见任务 {#common-tasks}
+
+- [日常操作](start/operations/) — 查看状态、启停节点、通过 `plan` 预览配置变更、同步客机时钟，以及重建或销毁虚拟机。
+- [存储与服务访问](start/storage/) — 挂载持久化测试数据盘、配置 Virtio-9p 宿主共享目录与访问客机端口。
+- [镜像与仓库](start/images/) — 从 9 个 Linux 发行版系列中选择镜像、更新镜像目录或导入自定义 `qcow2` 镜像。
+- [脚本与自动化](start/automation/) — 使用 `--yes`、`--json` 与结构化退出码在脚本或 CI 中驱动 Barn。
+- [故障排查](start/troubleshooting/) — 使用 `barn doctor` 诊断宿主就绪状态、网络、SSH 与中断的生命周期操作。
+- [1.4.0 版本更新](../release/1.4.0/) — 更新已缓存的 Linux 镜像，在两种架构上使用 Debian 13.8，并升级镜像目录签名密钥。
+{.cards}
+
+## 为什么需要 Barn {#why}
 
 Barn（**Bootstrap And Run Nodes**）用于在本机运行开发和测试用的虚拟机。一个 CLI 做两件事：
 
 - **在 macOS 或 Linux 上搭建 Linux 实验环境。** 在一份 Ansible 主机清单里写下每台机器的名称、固定 IP、系统镜像、CPU、内存和磁盘，`barn up` 用 QEMU 启动虚拟机，再通过 SSH 核对各客机的就绪标记。
 - **在 Apple Silicon 上运行 macOS 虚拟机。** `barn mac up` 创建一台用完即弃的 macOS 机器，自带管理员账号、SSH、桌面窗口、共享目录和剪贴板同步。
 
-当前版本为 **1.4.0**（[更新内容](../release/1.4.0/)）。Barn 以 Apache-2.0 协议开源，由 [Pigsty](https://github.com/pgsty/pigsty) 团队开发，但不依赖 Pigsty。
-
-## 为什么需要 Barn {#why}
+Barn 以 Apache-2.0 协议开源，由 [Pigsty](https://github.com/pgsty/pigsty) 团队开发，但不依赖 Pigsty。
 
 跑在多台机器上的软件，就得在多台机器上测试。带 Patroni 的 PostgreSQL 集群、etcd 仲裁组、使用浮动 VIP 的负载均衡，或者一套 Ansible 剧本，都假设每个节点有自己的内核和磁盘，以及一个重启后不变、同伴节点能直接访问的 IP 地址。容器共享宿主内核。转发端口能让宿主访问一项客机服务。有了私有网段，各客机还可以通过固定地址直接访问彼此。
 
@@ -49,15 +71,5 @@ flowchart LR
 - **状态保存在 `~/.barn`。** 每个用户一套实验环境，保存在 `BARN_HOME`（默认 `~/.barn`）下，所以在任何目录都能执行 `barn status` 和 `barn ssh`。
 
 macOS 虚拟机单独管理：它们使用 Apple Virtualization 框架，每台虚拟机有自己的 NAT 网段，状态保存在 `$BARN_HOME/mac`，默认是 `~/.barn/mac`。这些取舍背后的原因见[设计](about/design/)。
-
-## 从这里开始 {#start-here}
-
-- [安装 Barn](start/installation/) — macOS 用 Homebrew，Linux 用安装脚本或 DEB/RPM 软件包。
-- [Linux 快速上手](start/tutorial/) — 启动一台 Ubuntu 虚拟机，登录进去，再扩成四节点实验环境。
-- [macOS 虚拟机](start/macos/) — 在 Apple Silicon 上创建一台 macOS 机器并打开桌面。
-- [配合 Pigsty 使用](start/automation/#pair-the-lab-with-pigsty) — 按 Pigsty 主机清单启动虚拟机，再在上面部署 PostgreSQL。
-- [命令参考](reference/commands/) — 每个命令的选项、默认值和示例。
-- [故障排查](start/troubleshooting/) — 解决宿主准备、网络、SSH 和镜像问题。
-{#common-tasks .cards}
 
 ## 按章节浏览 {#browse-by-section}

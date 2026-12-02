@@ -1,22 +1,44 @@
 ---
 title: Barn documentation
 linkTitle: Docs
-description: What Barn is, the problem it solves, how it works, and where to start.
+description: Install Barn 1.4.0, create your first Linux or macOS VM, and find the guides and reference for your next task.
 weight: 10
 lastmod: 2026-12-02
 icon: fa-solid fa-book
 cascade:
   type: docs
+  sidebar_expanded: true
 ---
+
+Barn provisions local virtual machines for development and testing. This documentation covers **Barn 1.4.0**; the [1.4.0 release notes](../release/1.4.0/) summarize what changed since 1.3.0.
+
+## Start here {#start-here}
+
+- [Install Barn 1.4.0](start/installation/) — Use Homebrew on macOS, or the installer script or a DEB/RPM package on Linux.
+- [Linux Quick Start](start/tutorial/) — Boot one Ubuntu VM, log in, and expand to a four-node lab.
+- [Native macOS VMs](start/macos/) — Create a macOS 27 guest on Apple Silicon, open its desktop, or connect over SSH.
+{.cards}
+
+Find every command, option, and example in the [Command Reference](reference/commands/). Its [version baseline](reference/commands/#versions) identifies additions across 1.1.0–1.4.0. For a Pigsty lab, follow [Use Barn with Pigsty](start/automation/#pair-the-lab-with-pigsty).
+
+## Common tasks {#common-tasks}
+
+- [Daily operations](start/operations/) — Start, stop, inspect, plan changes, synchronize guest clocks, and recreate Linux lab nodes.
+- [Storage and service access](start/storage/) — Add persistent data disks, mount Virtio-9p host shares, and reach guest ports.
+- [Image selection](start/images/) — Choose from 9 Linux distribution families, update the catalog, or import custom `qcow2` images.
+- [Scripting and automation](start/automation/) — Drive Barn from CI or shell scripts with `--yes`, `--json`, and structured exit codes.
+- [Troubleshooting](start/troubleshooting/) — Diagnose host readiness, networking, SSH, and interrupted lifecycle runs with `barn doctor`.
+- [What's new in 1.4.0](../release/1.4.0/) — Update cached Linux images, use Debian 13.8 on both architectures, and upgrade to the new catalog signing key.
+{.cards}
+
+## Why Barn {#why}
 
 Barn (**Bootstrap And Run Nodes**) runs local virtual machines for development and testing. It does two jobs with one CLI:
 
 - **Linux labs on macOS or Linux.** Describe your machines — names, fixed IP addresses, OS image, CPU, memory, disks — in one Ansible inventory. `barn up` boots them with QEMU and reads each guest’s readiness marker over SSH.
 - **macOS VMs on Apple Silicon.** `barn mac up` creates a disposable macOS machine with an admin account, SSH, a desktop window, shared folders, and clipboard sharing.
 
-The current release is **1.4.0** ([what's new](../release/1.4.0/)). Barn is open source under Apache-2.0 and built by the [Pigsty](https://github.com/pgsty/pigsty) team; it does not depend on Pigsty.
-
-## Why Barn {#why}
+Barn is open source under Apache-2.0 and built by the [Pigsty](https://github.com/pgsty/pigsty) team; it does not depend on Pigsty.
 
 Software that runs on several machines has to be tested on several machines. A PostgreSQL cluster with Patroni, an etcd quorum, a load balancer with a floating VIP, or an Ansible playbook all expect each node to have its own kernel, disks, and an IP address that its peers can reach across reboots. Containers share the host kernel. Forwarding a port gives the host access to one guest service. A private subnet also lets guests connect directly to one another at fixed addresses.
 
@@ -49,15 +71,5 @@ flowchart LR
 - **State lives in `~/.barn`.** Each user has one lab, stored under `BARN_HOME` (default `~/.barn`), so `barn status` and `barn ssh` work from any directory.
 
 macOS VMs are managed separately: they use Apple's Virtualization framework, each VM gets its own NAT subnet, and their state lives under `$BARN_HOME/mac` (default `~/.barn/mac`). The [design page](about/design/) explains the reasoning behind each of these choices.
-
-## Start here {#start-here}
-
-- [Install Barn](start/installation/) — Homebrew on macOS, an installer script or DEB/RPM on Linux.
-- [Linux quick start](start/tutorial/) — Boot one Ubuntu VM, log in, and grow it into a four-node lab.
-- [macOS VMs](start/macos/) — Create a macOS machine on Apple Silicon and open its desktop.
-- [Use with Pigsty](start/automation/#pair-the-lab-with-pigsty) — Boot the VMs a Pigsty inventory describes, then deploy PostgreSQL onto them.
-- [Command reference](reference/commands/) — Every command, option, default, and example.
-- [Troubleshooting](start/troubleshooting/) — Fix host setup, networking, SSH, and image problems.
-{#common-tasks .cards}
 
 ## Browse by section {#browse-by-section}

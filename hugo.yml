@@ -65,6 +65,12 @@ languages:
               keywords: [release, changelog, 1.4.0, stable, upgrade]
     menus:
       main:
+        - identifier: home
+          name: Home
+          url: ./
+          weight: 1
+          params:
+            icon: fa-solid fa-house
         - identifier: docs
           name: Docs
           pageRef: /docs
@@ -175,6 +181,12 @@ languages:
               keywords: [release, 发布说明, 1.4.0, 稳定版, 升级]
     menus:
       main:
+        - identifier: home
+          name: 首页
+          url: ./
+          weight: 1
+          params:
+            icon: fa-solid fa-house
         - identifier: docs
           name: 文档
           pageRef: /docs
@@ -310,7 +322,7 @@ params:
     landing_search: true
     navbar_autohide: false
     footer_style: fat
-    quick_links: [docs, blog, release]
+    quick_links: [home, docs, blog, release]
     section_index: cards
     blog_index: cards
     blog_index_size: 60

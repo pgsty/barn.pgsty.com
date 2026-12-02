@@ -12,11 +12,15 @@ blog_index_toggle: true
 featured_image: wash
 cascade:
   type: blog
+  images: [images/barn-hero.png]
   featured_image: wash
   reading_time: true
   toc_taxonomies: false
 aliases: [/blog/release/]
 ---
+
+![](/images/barn-hero.png)
+{.float-md-end .ms-md-3 .mb-2 width="200" height="120"}
 
 **[Barn 1.4.0](1.4.0/)**（2026-11-27）是当前稳定版。GitHub 将 0.9.0 至 0.9.3 列为预发布版，1.0.0 是首个稳定版。安装命令与归档校验方法请参阅[安装 Barn](/zh/docs/start/installation/)。
 
