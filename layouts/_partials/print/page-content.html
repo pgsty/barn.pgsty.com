@@ -1,4 +1,4 @@
-{{- /* OINK v1.5.1, with literal-code guards added to the returned HTML. */ -}}
+{{- /* Wrap literal code in both print variants after OINK resolves their links. */ -}}
 {{- /* One cache key owns both Print render modes for a Book page. Hugo may
        render the plain page and overlapping Book aggregates in parallel, so
        computing the variants in a fixed order keeps tdBookAggregate local to

@@ -11,8 +11,6 @@ hasCJKLanguage: true
 capitalizeListTitles: false
 
 module:
-  hugoVersion:
-    extended: true
   imports:
     - path: github.com/pgsty/oink
 
@@ -101,38 +99,32 @@ languages:
           params:
             icon: fa-solid fa-circle-info
             description: Supported platforms, design, and contributing
+        - identifier: install
+          name: Install
+          pageRef: /docs/start/installation
+          weight: 20
+          params:
+            icon: fa-solid fa-download
         - identifier: blog
           name: Blog
           pageRef: /blog
-          weight: 20
+          weight: 30
           params:
             icon: fa-solid fa-newspaper
+        - identifier: blog-design
+          parent: blog
+          name: Design
+          pageRef: /blog/design
+          weight: 10
+          params:
+            icon: fa-solid fa-pen-ruler
+            description: Architecture decisions, trade-offs, and implementation boundaries
         - identifier: release
           name: Release
           pageRef: /release
           weight: 40
           params:
             icon: fa-solid fa-tags
-        - identifier: blog-design
-          parent: blog
-          name: Design
-          pageRef: /blog/design
-          weight: 20
-          params:
-            icon: fa-solid fa-pen-ruler
-            description: Architecture decisions, trade-offs, and implementation boundaries
-        - identifier: install
-          name: Install
-          pageRef: /docs/start/installation
-          weight: 25
-          params:
-            icon: fa-solid fa-download
-        - identifier: pigsty
-          name: Pigsty
-          url: https://pigsty.io/
-          weight: 30
-          params:
-            icon: fa-solid fa-database
   zh:
     label: 简体中文
     locale: zh-CN
@@ -217,38 +209,32 @@ languages:
           params:
             icon: fa-solid fa-circle-info
             description: 平台支持、设计原理与参与贡献
+        - identifier: install
+          name: 安装
+          pageRef: /docs/start/installation
+          weight: 20
+          params:
+            icon: fa-solid fa-download
         - identifier: blog
           name: 博客
           pageRef: /blog
-          weight: 20
+          weight: 30
           params:
             icon: fa-solid fa-newspaper
+        - identifier: blog-design
+          parent: blog
+          name: 设计
+          pageRef: /blog/design
+          weight: 10
+          params:
+            icon: fa-solid fa-pen-ruler
+            description: 架构决策、方案取舍与实现边界
         - identifier: release
           name: 发布
           pageRef: /release
           weight: 40
           params:
             icon: fa-solid fa-tags
-        - identifier: blog-design
-          parent: blog
-          name: 设计
-          pageRef: /blog/design
-          weight: 20
-          params:
-            icon: fa-solid fa-pen-ruler
-            description: 架构决策、方案取舍与实现边界
-        - identifier: install
-          name: 安装
-          pageRef: /docs/start/installation
-          weight: 25
-          params:
-            icon: fa-solid fa-download
-        - identifier: pigsty
-          name: Pigsty
-          url: https://pigsty.cc/
-          weight: 30
-          params:
-            icon: fa-solid fa-database
 
 taxonomies:
   categories: categories
@@ -315,7 +301,7 @@ params:
   ui:
     compare: true
     preset: paper
-    preset_menu: [paper, slate, ink, terminal]
+    preset_menu: [paper, slate, github, ink, news, terminal]
     typography: technical
     theme_color: '#a9573b'
     theme_color_dark: '#dca579'

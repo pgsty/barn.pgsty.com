@@ -17,9 +17,9 @@
   <a href="https://barn.pgsty.com/zh/">中文</a>
 </p>
 
-This repository contains the bilingual documentation and blog site for Barn, published in English at `/` and Simplified Chinese at `/zh/`. The site builds with Hugo Extended 0.169.0 and the [OINK `v1.5.1`](https://oink.pgsty.com/) theme.
+This repository contains the bilingual documentation and blog site for Barn, published in English at `/` and Simplified Chinese at `/zh/`. Hugo builds the site with the [OINK `v1.8.0` theme](https://oink.pgsty.com/).
 
-Paper is the default visual preset. Readers can switch between Paper, Slate, Ink, and Terminal independently of light or dark mode from the Appearance menu.
+Paper is the default visual preset. Readers can switch between Paper, Slate, GitHub, Ink, News, and Terminal independently of light or dark mode from the Appearance menu.
 
 Current guides and command references cover **Barn 1.4.0**, released on 2026-11-27. This version adds `barn image update`, ships Debian 13.8 on amd64 and arm64 in signed catalog `2026112601`, and powers off running Linux VMs immediately during purge. See the [release notes](content/release/1.4.0.md), [command reference](content/docs/reference/commands/_index.md), and [validation history](content/docs/about/history.md).
 
@@ -34,11 +34,11 @@ Barn uses **03 / Compute Barn** from `BARN-visual-concepts-v1.zip`: the iron-oxi
 | Graphic mark | [barn-mark.svg](static/images/barn-mark.svg) | Navbar, sidebar, favicon, and application icons |
 | Wordmark | [light](static/images/barn-wordmark.svg) · [dark](static/images/barn-wordmark-dark.svg) | Path-drawn text SVG on a transparent background |
 | Combined logo | [light](static/images/barn-logo.svg) · [dark](static/images/barn-logo-dark.svg) | README and horizontal placements |
-| Dusk hero | [SVG](static/images/barn-hero.svg) · [PNG](static/images/barn-hero.png) | Homepage hero, default blog cover, and social preview |
+| Dusk hero | [SVG](static/images/barn-hero.svg) · [PNG](static/images/barn-hero.png) | Homepage hero (SVG), default release-note cover and social preview (PNG) |
 
 The brand palette pairs iron oxide `#A9573B`, slate `#344F60`, copper `#AF8250`, and warm ivory `#FFF9EB`. Both logo variants use transparent backgrounds and vector paths (no font installation required), with ivory lettering on the dark variant selected automatically by the site theme toggle.
 
-The source repository's `.github/barn-logo.svg` and `barn-logo-dark.svg` mirror these combined logos, and its native `Barn.icns` and this site's favicon/touch icons derive from the same mark (with simplified silhouettes at `16px` and `32px`). English and Chinese blog sections cascade `images/barn-hero.png` as the default cover unless a post defines its own `images` front matter or page-bundle featured image.
+The source repository's `.github/barn-logo.svg` and `barn-logo-dark.svg` mirror these combined logos, and its native `Barn.icns` and this site's favicon/touch icons derive from the same mark (with simplified silhouettes at `16px` and `32px`). The English and Chinese Release Notes archives use `images/barn-hero.png` as their default cover. An individual note can supply its own `images` front matter or a featured image in its page bundle.
 
 ## Local development
 
@@ -56,13 +56,13 @@ make build
 make check
 ```
 
-`make build` and `make check` clear `HUGO_MODULE_REPLACEMENTS`, disable Go/Hugo workspaces (`GOWORK=off`, `HUGO_MODULE_WORKSPACE=off`), and build with Hugo Extended 0.169.0 in production mode. `make check` also runs `bin/check_internal_links.py public`. This OINK version uses LibSass, which Hugo removed in 0.170. Keep the LibSass deprecation warning visible during the build.
+Both targets build in production mode with the pinned theme. They clear `HUGO_MODULE_REPLACEMENTS` and set `GOWORK=off` and `HUGO_MODULE_WORKSPACE=off`. `make check` also verifies Go modules and runs `bin/check_internal_links.py public` to check links, anchors, and assets. To select a local Hugo binary, set `HUGO=/path/to/hugo`.
 
 When auditing CLI behavior or configuration examples against the `v1.4.0` source tag or the source commit named by a release note, point `BARN_HOME` at a temporary directory for `validate` and `plan` so you do not touch an active local lab.
 
-`wrangler.toml` configures Cloudflare Pages with the current supported Hugo release and `GO_VERSION=1.27.3` for both Production and Preview deployments, targeting `https://barn.pgsty.com/`.
+GitHub Actions installs the standard Hugo binary from the `latest` channel. For Cloudflare Pages, `wrangler.toml` specifies `HUGO_VERSION=0.171.0` and `GO_VERSION=1.27.4` for both production and preview. OINK and the site stylesheet (`assets/css/project.css`) use plain CSS.
 
-The `content/render.html` and `print/page-content.html` partial overrides preserve OINK v1.5.1's rendering behavior and use `content/literal-code.html` to wrap code in Cloudflare's [email-obfuscation exclusion comments](https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/#prevent-cloudflare-from-obfuscating-email). Without these guards, the CDN mistakes image selectors such as `u24@20261017.0.1` for email addresses. Keep `minify.tdewolff.html.keepComments` enabled, review the overrides when upgrading OINK, and verify literal examples on the public site after deployment; local HTML alone cannot exercise this CDN behavior.
+The site overrides OINK’s `content/render.html` and `print/page-content.html` to preserve literal image selectors such as `u24@20261017.0.1` in article and print HTML. Both call `content/literal-code.html`, which wraps code elements in Cloudflare’s `email_off` comments. Keep `minify.tdewolff.html.keepComments` enabled, compare both partials with the pinned theme on upgrade, and check a public example after deployment. [Cloudflare email obfuscation](https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/#prevent-cloudflare-from-obfuscating-email)
 
 ## Content policy
 

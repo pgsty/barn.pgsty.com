@@ -26,15 +26,13 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: 1.27.3
+          go-version: 1.27.4
           check-latest: true
 
-      - name: Install Hugo Extended
+      - name: Install Hugo
         uses: peaceiris/actions-hugo@v3
         with:
-          # OINK v1.5.1 uses LibSass, which Hugo removed in 0.170.
-          hugo-version: "0.169.0"
-          extended: true
+          hugo-version: latest
 
       - name: Resolve Hugo modules
         run: go mod download

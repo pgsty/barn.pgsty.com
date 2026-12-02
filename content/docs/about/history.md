@@ -8,7 +8,7 @@ icon: fa-solid fa-clock-rotate-left
 > [!NOTE]
 > This page collects documentation, source, packaging, VM, and public-installation checks through 2026-12-02. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/release/).
 
-## Documentation and release archive — 2026-12-02 {#docs-audit-2026-12-02}
+## Documentation and release archive {#docs-audit-2026-12-02 .update date="2026-12-02"}
 
 The English and Chinese command references were compared with `--help` from CLIs built at tags `v1.1.0` through `v1.4.0`. For 1.4.0, the tables cover all 63 operational commands and 181 visible command-specific options, counted per command. Isolated data directories were used to validate and plan the inventory examples, check image architecture selection, and build and verify the sample image repositories. [1.4.0 source](https://github.com/pgsty/barn/tree/v1.4.0) · [Command reference](../../reference/commands/)
 
@@ -18,7 +18,7 @@ Four official macOS arm64 archives were downloaded and checked against their pub
 
 On both official mirrors, `make catalog-check` verified the signature of revision `2026112601`, activated it in a fresh data directory, compared it byte for byte with the 1.4.0 embedded catalog, and checked the availability and size of all 17 stable images. [Catalog checker at the release tag](https://github.com/pgsty/barn/tree/v1.4.0/tools/catalogcheck)
 
-## Barn 1.4.0 public release — 2026-11-27 {#release-1-4-0}
+## Barn 1.4.0 public release {#release-1-4-0 .update date="2026-11-27"}
 
 The annotated tag `v1.4.0` points to `9382a996cf56b9c486bdb210a1b8dd00ecda2b6d`. This commit passed the macOS and Linux source checks and the full packaging snapshot. Apple accepted notarization submission `57772859-4d6a-4059-9d95-f8cd33a2f7ba`. In the final Apple Silicon archive, the CLI, hosts helper and app passed signature verification. The app's stapled ticket validated, and Gatekeeper reported `Notarized Developer ID`. [Source CI](https://github.com/pgsty/barn/actions/runs/45977498057) · [Packaging CI](https://github.com/pgsty/barn/actions/runs/45977498065) · [Tag workflow](https://github.com/pgsty/barn/actions/runs/45978202427)
 
@@ -34,7 +34,7 @@ In an isolated Apple Silicon Homebrew prefix, `brew upgrade pgsty/infra/barn` up
 
 The Barn formula passed `brew style` and `brew audit --strict --online`. The first tap CI run flagged two single-use methods in the shared updater. The fix reads each platform's URL and digest block once. The updater passed 168 assertions, and a before-and-after render of 32 formulae produced identical results for all 128 platform entries. Tap CI passed on Linux, Intel macOS and Apple Silicon. [Updater fix](https://github.com/pgsty/homebrew-infra/commit/729682d44ba523b3c2890d8df38b3a7135b7fe99) · [Three-platform tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45981430981)
 
-## Barn 1.3.0 public release — 2026-11-23 {#release-1-3-0}
+## Barn 1.3.0 public release {#release-1-3-0 .update date="2026-11-23"}
 
 The annotated tag `v1.3.0` points to `ef58e770e43e7d80e060c077bb80cf1943c6bf6b`. Before tagging, this commit passed [source and native Mac CI](https://github.com/pgsty/barn/actions/runs/45087053943) and [packaging CI](https://github.com/pgsty/barn/actions/runs/45087053964), including the full GoReleaser snapshot. The repository keeps its Apple signing credentials on the release Mac, so the [tag workflow](https://github.com/pgsty/barn/actions/runs/45087833196) skipped remote assembly. Apple accepted the local build as described in [local release verification](#release-1-3-0-build).
 
@@ -46,7 +46,7 @@ Homebrew upgraded an existing Apple Silicon installation from 1.2.0 to 1.3.0. Th
 
 The first tap CI run flagged Ruby expressions in the shared updater and its tests. After the style fix, the updater passed 168 assertions and produced the same 128 asset names across 32 formulae and four platforms. Tap CI passed on Linux, Intel Mac, and Apple Silicon. [Tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45088842809)
 
-## Barn 1.3.0 local release verification — 2026-11-23 {#release-1-3-0-build}
+## Barn 1.3.0 local release verification {#release-1-3-0-build .update date="2026-11-23"}
 
 The release build at `ef58e770e43e7d80e060c077bb80cf1943c6bf6b` passed `make check` and `make mac-native-test`. `make release-local` produced four platform archives, four Linux packages, eight SPDX files, the installer, the Homebrew formula, release metadata, and `checksums.txt`. All 19 entries in the checksum file verified. Apple accepted notarization submission `8ced9387-3265-41ec-ac15-d515c3a7912f`. The app extracted from the final Darwin arm64 archive passed `stapler validate`, and Gatekeeper reported `Notarized Developer ID`. [Release source](https://github.com/pgsty/barn/commit/ef58e770e43e7d80e060c077bb80cf1943c6bf6b)
 
@@ -56,7 +56,7 @@ On a Linux amd64 KVM host, the packaged CLI booted `el10x` as Rocky Linux 10.3. 
 
 On Apple Silicon, two macOS 27.2.1 guests covered all 15 headless lifecycle phases across the original run and a continuation with the same guest disks. SSH to the second guest timed out during its initial boot under load. After a normal restart, a temporary change from 2 vCPUs and 4 GiB to 4 vCPUs and 8 GiB, and time for the guest to settle, both original instance IDs, SSH identities, and disk markers were verified. The remaining checks covered shared folders, network isolation, normal stop/start, and identity rotation on recreate. A final test at 2 vCPUs and 4 GiB recovered the original marker, opened the native desktop, and verified build `26B131` over SSH with the window visible. One SSH command also exited 255 during that last startup before two consecutive reads of the original marker succeeded. [Native Mac acceptance harness](https://github.com/pgsty/barn/blob/v1.3.0/tests/mac-live-acceptance.py)
 
-## Barn 1.3.0 pre-tag checks — 2026-11-22 {#release-1-3-0-preparation}
+## Barn 1.3.0 pre-tag checks {#release-1-3-0-preparation .update date="2026-11-22"}
 The 1.3.0 candidate passed `make check`, `make mac-native-test`, and `make release-snapshot` on Apple Silicon. Both official mirrors served signed catalog `2026112101` with the same bytes as the candidate, and all 17 stable artifacts matched their signed sizes. A macOS regression test exercised the system `plutil` with an unset subnet address and a configured mask. Separate preview tests checked that a protected plist could be deferred for a free subnet and that a live overlap still blocked setup. [Candidate source](https://github.com/pgsty/barn/commit/4822bcb1850cae5b4cc419eda16102bf9dee7656)
 
 The snapshot was built as `1.2.1-next` from the preceding `v1.2.0` tag and the candidate commit. Verification covered four platform archives, four Linux packages, eight SPDX documents, and 19 final checksums. The Darwin arm64 archive included the ad-hoc signed `Barn.app`. With downloads served from the local snapshot, the installer passed fresh installation, repeat installation, and upgrade from a copy of the published 1.2.0 installation. Formal signing, notarization, and public download checks belong to the tagged release. [Mac release procedure](../mac-release/)
@@ -65,12 +65,12 @@ A follow-up pre-release audit extended protected sharing-preference deferral to 
 
 Before tagging `v1.3.0`, [`8a58fdf`](https://github.com/pgsty/barn/commit/8a58fdfc05254e2636ab1270fa0e758fb18bbc61) refreshed compression dependencies (`github.com/klauspost/compress` 1.20.5 and `github.com/pierrec/lz4/v4` 4.1.34) and pinned release tools (GoReleaser 2.20.3 / embedded nFPM 2.49.0, Syft 1.57.2, `deadcode` 0.53.0, and `govulncheck` 1.10.0), followed by a full pre-release audit aligning `README.md`, `CHANGELOG.md`, `.github/releases/1.3.0.md`, and the bilingual documentation site (62 operation commands and 176 local option entries). Re-verification passed `make check`, `make mac-native-test`, `make release-check`, `make catalog-check`, and fresh `BARN_HOME` `barn update` checks on both official mirrors; the [public release record](#release-1-3-0) documents the tag, CI, signing, public downloads and Homebrew checks.
 
-## macOS 27.2.1 guest image — 2026-11-22 {#macos-27-2-1}
+## macOS 27.2.1 guest image {#macos-27-2-1 .update date="2026-11-22"}
 On an Apple Silicon host running macOS 27.2.1, Apple's restore service offered build `26B131`. The 25,595,954,706-byte IPSW matched Apple's SHA-256 `233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f`. Restoring it to a 100 GiB base took 438 seconds. The source build selects this image on first use. Barn 1.2.0 also reused the new base with `barn mac image update`, while the existing stopped VM kept its original instance ID and `26A428` base. [Mac image selection](../../start/macos/#macos-versions-and-disk-space)
 
 In an isolated `BARN_HOME`, `barn mac exec mac1 -- sw_vers` on a freshly cloned guest returned macOS `27.2.1` and build `26B131`. The first run exposed a case-sensitive check for SSH configuration keywords in the harness. OpenSSH 10.5p1 reported `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, and `PermitRootLogin no`. After the parser accepted both keyword styles, two fresh guests passed all 15 headless lifecycle phases in 390 seconds, including SSH and sudo, shared folders, stop/start, and identity rotation on recreate. After both test VMs were removed, all 10 checks in `barn mac doctor` passed in the original store. [Native Mac acceptance harness](https://github.com/pgsty/barn/blob/main/tests/mac-live-acceptance.py)
 
-## Barn 1.2.0 final acceptance — 2026-11-12 {#release-1-2-0}
+## Barn 1.2.0 final acceptance {#release-1-2-0 .update date="2026-11-12"}
 | Item | Recorded identity |
 |---|---|
 | Tag and commit | `v1.2.0` → `90f615804b823b4eb491101e642073dcd37a9700` |
@@ -87,10 +87,10 @@ In an isolated `BARN_HOME`, `barn mac exec mac1 -- sw_vers` on a freshly cloned 
 
 Physical runtime coverage was `darwin/arm64` and `linux/amd64`; `darwin/amd64` and native `linux/arm64` received cross-build and artifact checks. The historical 1.1.0 homepage recording is explicitly labelled. See the [complete release review](/blog/design/release-1-2-0-readiness/) for candidate upgrade evidence, retained retries, and scope limits.
 
-## Barn 1.2.0 preparation — 2026-11-12 {#release-1-2-0-preparation}
+## Barn 1.2.0 preparation {#release-1-2-0-preparation .update date="2026-11-12"}
 The [1.2.0 readiness review](/blog/design/release-1-2-0-readiness/) preserves the uncommitted candidate's source, catalog, full snapshot, Linux/KVM and native Mac checks, followed by the completed commit, CI, signing, and publication gates.
 
-## Barn 1.1.0 final acceptance — 2026-11-09 {#release-1-1-0}
+## Barn 1.1.0 final acceptance {#release-1-1-0 .update date="2026-11-09"}
 | Item | Recorded identity |
 |---|---|
 | Tag and commit | `v1.1.0` → `b2cc8da8983e710255d504bf26bf5d7b3f182790` |
@@ -108,7 +108,7 @@ The [1.2.0 readiness review](/blog/design/release-1-2-0-readiness/) preserves th
 
 Physical hosts covered `darwin/arm64` and `linux/amd64`, with an additional `linux/arm64` guest under TCG. `darwin/amd64` and native `linux/arm64` received cross-build and artifact checks. GUI and clipboard evidence retains its earlier dated scope. Initial harness retries corrected unsupported timeout flags, a test write requiring guest sudo, and a TCG assertion that did not accept the `thread=multi` option; their logs were retained alongside the successful runs.
 
-## Barn 1.0.0 final acceptance — 2026-11-05 {#release-1-0-0}
+## Barn 1.0.0 final acceptance {#release-1-0-0 .update date="2026-11-05"}
 The final acceptance record binds the downloaded artifacts and public installation checks to this release identity:
 
 | Item | Recorded identity |
@@ -133,10 +133,10 @@ The hardening checkpoint at `377061c` passed source checks and a `0.9.4-next` pa
 
 The record retains failed attempts as well as successful reruns. A short SSH probe needed bounded retry; a resource-constrained build and a shared module-cache failure needed environment corrections; one acceptance assertion incorrectly required a `stdout` field when successful empty output could omit it. The `dm-error` experiment was rejected by the whole-disk guard before reaching the filesystem checker. These observations identify which product path actually ran and which failure belonged to the harness or environment.
 
-## Barn 0.9.1 local candidate acceptance — 2026-10-22 {#release-0-9-1}
+## Barn 0.9.1 local candidate acceptance {#release-0-9-1 .update date="2026-10-22"}
 The 0.9.1 record reports `make check`, native component tests, four-platform packaging, and an ad-hoc native payload. The CLI candidate was `0.9.1-dev.1`; the complete snapshot was `0.9.1-next`. An isolated upgrade from a real `0.9.0` archive used a local download fixture and verified repeated installation, retained releases, helper pairing, and app discovery. Homebrew checks covered the `bin`/`libexec` layout; native tests and `mac doctor` did not start a VM. The public `0.9.1` assets contained CLI/helper archives and Linux packages, without `Barn.app`; the original record's public-release checklist describes the subsequent process, not completed runtime evidence.
 
-## Pre-0.9.0 checkpoint — 2026-09-29 {#pre-0-9-0}
+## Pre-0.9.0 checkpoint {#pre-0-9-0 .update date="2026-09-29"}
 At the 2026-09-29 checkpoint, Barn `0.9.0` was the first release candidate prepared under the `barn` name prior to publication. For current installation commands, use the [Quick Start](../../start/installation/).
 
 ## Documentation baseline {#documentation-baseline}
@@ -171,7 +171,7 @@ At the 2026-09-29 checkpoint, the remaining pre-publication gates for `0.9.0` we
 - **2026-09-26–27:** The initial implementation log records a full IPSW download and CLI restore, base-image immutability, dual-guest lifecycle tests, and installer rejection of a modified package. The final 12-stage run took `140.305 s` starting with already initialized guests. It used the retired fixed-slot/shared-network implementation and an ad-hoc development signature.
 - **2026-09-28:** The complexity review retained identity, locking, and recovery safeguards while simplifying the implementation. Regression checks verified that readiness did not rewrite SSH material. An initial shutdown timeout coincided with high guest load; the full rerun passed without forced power-off or timeout changes. The record treats the load as an observation, not a proven cause.
 
-## Barn Mac native record: 2026-09-29 {#mac-native-record}
+## Barn Mac native record {#mac-native-record .update date="2026-09-29"}
 On 2026-09-29, the pre-rename development tree was validated on an Apple Silicon Mac running macOS `27.0` (`26A428`) using an ad-hoc signed development build and APFS clones of a base image prepared on 2026-09-26 from Apple's pinned `27.0` restore image:
 
 - **Source and bundle checks**: Full `make check`, native Swift component tests, and the Mac bundle build with extracted-archive checksum, signature, and `probe` checks passed.

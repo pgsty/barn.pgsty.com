@@ -1,4 +1,4 @@
-{{- /* Keep the OINK v1.5.1 content runtime registrations. */ -}}
+{{- /* Register content-derived runtimes before wrapping literal code for Cloudflare. */ -}}
 {{- $content := .Content -}}
 {{- partial "code/register-rendered-ids.html" (dict "page" . "content" $content) -}}
 {{- partial "content/register-derived.html" (dict "page" . "html" $content "raw" .RawContent) -}}

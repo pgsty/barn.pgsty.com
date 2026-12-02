@@ -11,16 +11,16 @@
 
 ## 构建与检查
 
-- OINK 版本以 `go.mod` 为准（当前 `v1.5.1`）；CI 与生产使用 Hugo Extended `0.169.0`。OINK `v1.5.1` 依赖 LibSass，Hugo 从 `0.170` 起移除了这个编译器。
+- 主题版本由 `go.mod` 锁定（当前为 OINK `v1.8.0`），样式使用纯 CSS。CI 的 Hugo 版本跟随 `latest`，Cloudflare Pages 的生产和预览环境在 `wrangler.toml` 中指定 `0.171.0`。
 - `make check` 校验模块、使用锁定主题构建生产站点并检查内链、锚点和资源；它会清除主题替换并关闭 Go/Hugo workspace。`make dev`、`make check-local` 用于联调相邻 `../oink`。
-- 保留并审查构建警告；上游 LibSass 弃用提示可接受，不启用 `--panicOnWarning` / `HUGO_PANICONWARNING`，不要求额外 Sass 编译器。
+- 保留并审查构建警告，不启用 `--panicOnWarning` / `HUGO_PANICONWARNING`。
 - CLI/YAML 示例对照源码和帮助校验；需要执行 Barn 时使用临时 `BARN_HOME`。本地构建、提交、推送、部署与公开验收分别报告，修改文档不自动发布站点。
 
 ## 本站扩展
 
 - `layouts/_partials/landing/barn-quickstart.html` 渲染首页快速上手，数据来自 `data/home/<lang>.yaml`；Pigsty full 四节点说明与录像并排，下方显示 macOS/Linux 命令。
 - `static/images/barn-first-run.cast` 是 macOS 上 Homebrew 安装与 Pigsty full 启动的真实录像；重录方法在 `bin/first-run-cast/`。输出变化后重新录制，输入命令与首页 macOS 命令一致。
-- 首页终端示例必须匹配对应 Barn 版本的真实输出；样式在 `assets/scss/_styles_project.scss`，作用域限定为 `.td-home` 或 `.barn-quickstart`。这些都是本站代码。
+- 首页终端示例必须匹配对应 Barn 版本的真实输出。首页样式放在 `assets/css/project.css`，选择器限定在 `.td-home` 或 `.barn-quickstart` 组件内。
 
 ## Git 与制品
 

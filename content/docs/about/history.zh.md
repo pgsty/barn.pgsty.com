@@ -8,7 +8,7 @@ icon: fa-solid fa-clock-rotate-left
 > [!NOTE]
 > 本页汇集截至 2026-12-02 的文档、源码、打包、虚拟机与公开安装验证记录，每条注明实测的源码或发行版本。当前宿主支持与版本行为请查阅[平台与限制](../status/)及[发布说明](/zh/release/)。
 
-## 中英文文档与发布归档核对 — 2026-12-02 {#docs-audit-2026-12-02}
+## 中英文文档与发布归档核对 {#docs-audit-2026-12-02 .update date="2026-12-02"}
 
 从 `v1.1.0` 至 `v1.4.0` 四个标签构建 CLI，逐项对照 `--help` 与中英文命令参考。1.4.0 的两套参考均覆盖 63 个操作命令、181 项可见的命令专属选项，同名选项按所属命令分别计数。在隔离的数据目录中，用 `validate` 和 `plan` 验证清单示例，核对镜像架构选择，并按文档示例构建、验证镜像仓库。[1.4.0 源码](https://github.com/pgsty/barn/tree/v1.4.0) · [命令参考](../../reference/commands/)
 
@@ -18,7 +18,7 @@ icon: fa-solid fa-clock-rotate-left
 
 `make catalog-check` 分别对两个官方镜像源的目录 `2026112601` 验签，在全新数据目录中激活，并与 1.4.0 内置目录逐字节比较。两个源的 17 个稳定镜像均可访问，大小与目录记录一致。[正式标签中的目录校验工具](https://github.com/pgsty/barn/tree/v1.4.0/tools/catalogcheck)
 
-## Barn 1.4.0 正式发布 — 2026-11-27 {#release-1-4-0}
+## Barn 1.4.0 正式发布 {#release-1-4-0 .update date="2026-11-27"}
 
 注解标签 `v1.4.0` 指向 `9382a996cf56b9c486bdb210a1b8dd00ecda2b6d`。该提交通过了 macOS 和 Linux 源码检查及完整打包快照。Apple 接受了公证请求 `57772859-4d6a-4059-9d95-f8cd33a2f7ba`。从 Apple Silicon 正式归档解出的 CLI、hosts helper 和应用均通过签名检查，应用随附的公证票据通过验证，Gatekeeper 返回 `Notarized Developer ID`。[源码 CI](https://github.com/pgsty/barn/actions/runs/45977498057) · [打包 CI](https://github.com/pgsty/barn/actions/runs/45977498065) · [标签工作流](https://github.com/pgsty/barn/actions/runs/45978202427)
 
@@ -34,7 +34,7 @@ Apple Silicon 与 Linux amd64 均使用公网 latest 安装器完成了全新安
 
 Barn Formula 通过了 `brew style` 和 `brew audit --strict --online`。首轮 tap CI 在共享更新脚本中查出了两个仅调用一次的方法。修复后，每个平台的下载地址与摘要只需解析一次。更新脚本通过 168 项断言，对 32 个 Formula 的 128 个平台条目进行前后对比，生成结果完全一致。Linux、Intel macOS 和 Apple Silicon 的 tap CI 全部通过。[更新脚本修复](https://github.com/pgsty/homebrew-infra/commit/729682d44ba523b3c2890d8df38b3a7135b7fe99) · [三平台 Homebrew CI](https://github.com/pgsty/homebrew-infra/actions/runs/45981430981)
 
-## Barn 1.3.0 正式发布 — 2026-11-23 {#release-1-3-0}
+## Barn 1.3.0 正式发布 {#release-1-3-0 .update date="2026-11-23"}
 
 注解标签 `v1.3.0` 指向 `ef58e770e43e7d80e060c077bb80cf1943c6bf6b`。打标签前，该提交通过了[源码与 Mac 原生组件 CI](https://github.com/pgsty/barn/actions/runs/45087053943) 和[打包 CI](https://github.com/pgsty/barn/actions/runs/45087053964)，包括完整的 GoReleaser 快照。Apple 签名凭据保存在发布用的 Mac 上，因此[标签工作流](https://github.com/pgsty/barn/actions/runs/45087833196)按配置跳过了远端构建。本地构建的 Apple 公证结果见[正式制品本地核验](#release-1-3-0-build)。
 
@@ -46,7 +46,7 @@ Barn Formula 通过了 `brew style` 和 `brew audit --strict --online`。首轮 
 
 Tap 首次运行 CI 时，共用更新脚本及其测试中的 Ruby 表达式触发了风格检查。修正后，更新脚本通过 168 项断言，32 个配方在四个平台生成的 128 个制品名称均与修正前一致。Linux、Intel Mac 和 Apple Silicon 三项 CI 全部通过。[Tap CI](https://github.com/pgsty/homebrew-infra/actions/runs/45088842809)
 
-## Barn 1.3.0 正式制品本地核验 — 2026-11-23 {#release-1-3-0-build}
+## Barn 1.3.0 正式制品本地核验 {#release-1-3-0-build .update date="2026-11-23"}
 
 发布提交 `ef58e770e43e7d80e060c077bb80cf1943c6bf6b` 通过了 `make check` 和 `make mac-native-test`。`make release-local` 生成了四个平台归档、四个 Linux 软件包、八份 SPDX 清单、安装脚本、Homebrew 配方、发布元数据和 `checksums.txt`。校验清单中的 19 项全部通过。Apple 接受了公证提交 `8ced9387-3265-41ec-ac15-d515c3a7912f`。从最终 Darwin arm64 归档解出的应用通过 `stapler validate`，Gatekeeper 返回 `Notarized Developer ID`。[发布源码](https://github.com/pgsty/barn/commit/ef58e770e43e7d80e060c077bb80cf1943c6bf6b)
 
@@ -56,7 +56,7 @@ Tap 首次运行 CI 时，共用更新脚本及其测试中的 Ruby 表达式触
 
 在 Apple Silicon 上，两台 macOS 27.2.1 客机分首轮和续跑覆盖了全部 15 项无界面生命周期验收，使用同一批客机磁盘。第二台客机首次启动负载较高时，SSH 握手超时。正常重启、暂时将配置从 2 核 4 GiB 调至 4 核 8 GiB 并等待客机负载回落后，复核了两台客机原有的实例 ID、SSH 身份及磁盘标记。后续检查覆盖共享目录、网络隔离、正常关机再启动，以及重建后更换身份。最后将配置恢复到 2 核 4 GiB，读回了原始磁盘标记，打开原生桌面，并在窗口可见时通过 SSH 确认构建号为 `26B131`。这次启动初期一次 SSH 命令返回 255，随后连续两次成功读回原始标记。[原生 Mac 验收脚本](https://github.com/pgsty/barn/blob/v1.3.0/tests/mac-live-acceptance.py)
 
-## Barn 1.3.0 打标签前的检查 — 2026-11-22 {#release-1-3-0-preparation}
+## Barn 1.3.0 打标签前的检查 {#release-1-3-0-preparation .update date="2026-11-22"}
 1.3.0 候选提交在 Apple Silicon 上通过了 `make check`、`make mac-native-test` 和 `make release-snapshot`。两个官方源提供的签名目录 `2026112101` 与候选版本内置的目录逐字节一致，17 个稳定镜像的大小均与签名目录相符。macOS 回归测试使用系统 `plutil` 区分了缺失的子网地址和已配置的掩码。预览测试确认，空闲子网可以将受保护配置的读取延至批准安装后，真实网段冲突仍会阻止安装。[候选提交](https://github.com/pgsty/barn/commit/4822bcb1850cae5b4cc419eda16102bf9dee7656)
 
 快照使用候选提交构建，版本号按前一个标签 `v1.2.0` 推导为 `1.2.1-next`。检查覆盖四个平台归档、四个 Linux 安装包、八份 SPDX 清单和最终的 19 项校验和。Darwin arm64 归档包含使用 ad-hoc 签名的 `Barn.app`。安装器从本地快照读取产物，通过了全新安装、重复安装，以及从已发布的 1.2.0 安装副本升级的检查。正式签名、公证和公网下载验收在打标签发版时进行。[macOS 发布流程](../mac-release/)
@@ -65,12 +65,12 @@ Tap 首次运行 CI 时，共用更新脚本及其测试中的 Ruby 表达式触
 
 在打 `v1.3.0` 标签前，[`8a58fdf`](https://github.com/pgsty/barn/commit/8a58fdfc05254e2636ab1270fa0e758fb18bbc61) 升级了压缩依赖（`github.com/klauspost/compress` 1.20.5 与 `github.com/pierrec/lz4/v4` 4.1.34）及锁定发布工具（GoReleaser 2.20.3 / 内嵌 nFPM 2.49.0、Syft 1.57.2、`deadcode` 0.53.0、`govulncheck` 1.10.0），随后完成发版前的 `README.md`、`CHANGELOG.md`、`.github/releases/1.3.0.md` 与双语文档站全量核对（62 个操作命令与 176 项局部选项）。复核重新通过了 `make check`、`make mac-native-test`、`make release-check`、`make catalog-check` 以及两个官方源的全新 `BARN_HOME` `barn update` 检查；后续打标签、CI、签名、公证、公开下载和 Homebrew 核验见[正式发布记录](#release-1-3-0)。
 
-## macOS 27.2.1 客机镜像 — 2026-11-22 {#macos-27-2-1}
+## macOS 27.2.1 客机镜像 {#macos-27-2-1 .update date="2026-11-22"}
 在运行 macOS 27.2.1 的 Apple Silicon 宿主上，Apple 恢复服务返回构建号 `26B131`。IPSW 共 25,595,954,706 字节，完整文件与 Apple 公布的 SHA-256 `233e85a09887579d47d0b195e7db72be7f204261059c6946f719acf6b300814f` 一致。恢复安装到 100 GiB 基础镜像耗时 438 秒。源码版首次使用时默认选择该镜像。Barn 1.2.0 运行 `barn mac image update` 也成功复用了新基底，原有虚拟机仍处于停止状态，实例 ID 和 `26A428` 基底均与更新前一致。参见 [Mac 镜像版本管理](../../start/macos/#macos-versions-and-disk-space)。
 
 在独立的 `BARN_HOME` 中，从新基底克隆客机后运行 `barn mac exec mac1 -- sw_vers`，客机返回 macOS `27.2.1` 和构建号 `26B131`。首轮验收发现脚本只识别小写 SSH 配置字段，而 OpenSSH 10.5p1 输出的是 `PasswordAuthentication no`、`KbdInteractiveAuthentication no` 和 `PermitRootLogin no`。修正大小写解析后，重新创建的两台客机在 390 秒内通过全部 15 项无界面生命周期验收，覆盖 SSH、免密 sudo、共享目录、关机再启动和重建时更换机器身份。清理两台测试机后，原数据目录的 `barn mac doctor` 全部 10 项检查通过。参见[原生 Mac 验收脚本](https://github.com/pgsty/barn/blob/main/tests/mac-live-acceptance.py)。
 
-## Barn 1.2.0 最终验收 — 2026-11-12 {#release-1-2-0}
+## Barn 1.2.0 最终验收 {#release-1-2-0 .update date="2026-11-12"}
 | 项目 | 记录的身份 |
 |---|---|
 | 标签与提交 | `v1.2.0` → `90f615804b823b4eb491101e642073dcd37a9700` |
@@ -87,10 +87,10 @@ Tap 首次运行 CI 时，共用更新脚本及其测试中的 Ruby 表达式触
 
 物理宿主运行覆盖为 `darwin/arm64` 与 `linux/amd64`；`darwin/amd64` 和原生 `linux/arm64` 完成交叉构建及制品检查。首页历史 1.1.0 录像已明确标注版本。候选升级证据、重试记录及范围限制见[完整发布核对](/zh/blog/design/release-1-2-0-readiness/)。
 
-## Barn 1.2.0 发布准备 — 2026-11-12 {#release-1-2-0-preparation}
+## Barn 1.2.0 发布准备 {#release-1-2-0-preparation .update date="2026-11-12"}
 [1.2.0 发布准备核对](/zh/blog/design/release-1-2-0-readiness/)记录了未提交候选版本的源码、镜像目录、完整 snapshot、Linux/KVM 与原生 Mac 检查，以及随后完成的提交、CI、签名和公开发布门禁。
 
-## Barn 1.1.0 最终验收 — 2026-11-09 {#release-1-1-0}
+## Barn 1.1.0 最终验收 {#release-1-1-0 .update date="2026-11-09"}
 | 项目 | 记录的身份 |
 |---|---|
 | 标签与提交 | `v1.1.0` → `b2cc8da8983e710255d504bf26bf5d7b3f182790` |
@@ -108,7 +108,7 @@ Tap 首次运行 CI 时，共用更新脚本及其测试中的 Ruby 表达式触
 
 物理宿主覆盖 `darwin/arm64` 与 `linux/amd64`，另验证了 TCG 下的 `linux/arm64` 客机；`darwin/amd64` 与原生 `linux/arm64` 的证据范围是交叉构建与制品检查。GUI 和剪贴板保留此前记录的验证日期与范围。早期验收脚本重试修正了不存在的超时参数、需要客机 sudo 的测试写入，以及未接受 `thread=multi` 选项的 TCG 断言；失败日志与成功结果一并保留。
 
-## Barn 1.0.0 最终验收 — 2026-11-05 {#release-1-0-0}
+## Barn 1.0.0 最终验收 {#release-1-0-0 .update date="2026-11-05"}
 最终验收记录将下载制品与公开安装检查绑定到以下发布身份：
 
 | 项目 | 记录的身份 |
@@ -133,10 +133,10 @@ Tap 首次运行 CI 时，共用更新脚本及其测试中的 Ruby 表达式触
 
 记录同时保留失败与成功重跑：短时 SSH 探测需要有界重试，资源不足的构建和共享模块缓存故障需要修正环境，一处验收断言错误地要求成功空输出必须含有 `stdout` 字段。`dm-error` 实验在整盘保护分支就被拒绝，尚未进入文件系统检查器。这些观察明确了实际执行过的产品路径，以及属于测试脚本或环境的失败。
 
-## Barn 0.9.1 本地候选验收 — 2026-10-22 {#release-0-9-1}
+## Barn 0.9.1 本地候选验收 {#release-0-9-1 .update date="2026-10-22"}
 0.9.1 记录包含通过的 `make check`、原生组件测试、四平台打包与 ad-hoc 原生载荷。CLI 候选为 `0.9.1-dev.1`，完整快照为 `0.9.1-next`；通过本地下载夹具，从真实 `0.9.0` 归档完成隔离升级，验证重复安装、旧版本保留、helper 配对与 App 发现。Homebrew 检查覆盖 `bin`/`libexec` 布局，原生测试和 `mac doctor` 没有启动 VM。公开 `0.9.1` 制品只有 CLI/helper 归档与 Linux 软件包，不含 `Barn.app`；原记录后半的公开发布清单描述后续流程，不能当作已完成的运行证据。
 
-## 0.9.0 发布前检查点 — 2026-09-29 {#pre-0-9-0}
+## 0.9.0 发布前检查点 {#pre-0-9-0 .update date="2026-09-29"}
 在 2026-09-29 检查点时，Barn `0.9.0` 是完成项目更名后的首个候选发布版本。现行安装方式请参见[快速上手](../../start/installation/)。
 
 ## 文档基线 {#documentation-baseline}
@@ -171,7 +171,7 @@ Tap 首次运行 CI 时，共用更新脚本及其测试中的 Ruby 表达式触
 - **2026-09-26–27**：初期实现日志记录完整 IPSW 下载与 CLI 恢复安装、基础镜像不变性、双客机生命周期及安装器拒绝篡改包。最终 12 阶段流程耗时 `140.305 秒`，起点是已经初始化的客机，使用退役的固定槽位/共享网络实现及 ad-hoc 开发签名。
 - **2026-09-28**：复杂度复核在简化实现时保留身份、锁与恢复保护，并验证就绪检查不重写 SSH 材料。首轮关机超时与客机高负载同时出现，随后完整重跑通过，没有强制断电或调整超时；记录将高负载保留为观察，没有将其认定为根因。
 
-## Barn Mac 实机记录：2026-09-29 {#mac-native-record}
+## Barn Mac 实机记录 {#mac-native-record .update date="2026-09-29"}
 2026-09-29，更名前的开发源码在搭载 Apple Silicon、运行 macOS `27.0`（`26A428`）的 Mac 上使用 ad-hoc 签名构建完成全套实机验证；测试复用 2026-09-26 基于 Apple `27.0` 恢复镜像准备好的基础镜像 APFS 克隆：
 
 - **源码与组件包检查**：完整 `make check`、原生 Swift 组件测试，以及应用包构建、解包校验和、代码签名与 `probe` 检查全部通过。
