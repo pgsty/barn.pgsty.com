@@ -3,79 +3,140 @@ title: 故障排查
 description: 面向 setup、网络、镜像、漂移、中断状态与 SSH 的简短安全手册。
 weight: 70
 icon: fa-solid fa-life-ring
+lastmod: 2026-12-02
 ---
 
-本手册提供 Linux 实验环境的常见问题排查步骤。macOS 客机请运行 `barn mac doctor` 并参阅 [Mac 故障排查章节](../macos/#troubleshooting)。
+本页按遇到的先后顺序列出 Linux 实验环境的常见问题。每个条目都包含 **现象**、用于确认的 **检查** 和 **处理**。macOS 虚拟机请参阅 [macOS 故障排查](../macos/#troubleshooting)。
 
-排查问题时，建议先采集以下三份 JSON 诊断报告（当没有其他命令持有部署锁时，`barn status` 还会自动收敛中断的虚拟机状态）：
+## 先运行 `barn doctor` {#run-barn-doctor-first}
 
 ```bash
-barn doctor --json
-barn network status --json
-barn status --json
+barn doctor
+barn network status
+barn status
 ```
 
-只要宿主计算能力检查通过，即使 `class: network` 检查报错，`barn doctor` 也会返回退出码 `0`——因此判断 `barn up` 能否正常接入私网前，请同时查看 `checks[]` 与 `barn network status --json`。
+`barn doctor` 只检查、不修改宿主：平台、QEMU 与 `qemu-img`、所需的 QEMU 设备、一次 HVF 或 KVM 短启动、UEFI 固件、Linux 上的 `/dev/kvm`、OpenSSH 客户端、部署状态与 `BARN_HOME` 的可用空间，以及宿主网络。每个问题都会打印一行 `detail:`，Barn 知道处理办法时还会打印一行 `fix:`。
 
-## 下载与 PATH 问题 {#download-and-path-problems}
+计算能力检查失败时以 `3` 退出。网络问题显示为 `blocked`，不影响退出码，所以还要看 `barn network status`。没有其他命令持有锁时，`barn status` 还会收敛中断的虚拟机状态。写脚本或提交问题时，给这三条命令都加上 `--json`。
 
-安装脚本从 GitHub Releases 下载发行归档（`--mirror` 仅用于切换客机镜像仓库，不会重定向安装脚本下载）。若访问 GitHub 需要代理，请在终端中设置 `HTTPS_PROXY` 或 `ALL_PROXY` 环境变量（macOS 系统设置中的图形代理不会自动注入命令行环境）。
+## 安装失败或找不到 `barn` {#download-and-path-problems}
 
-用户态安装脚本默认将程序安装到 `~/.local/bin`。若安装后提示找不到 `barn` 或仍显示旧版本，请检查当前 `PATH`：
+**现象**：安装脚本连不上 GitHub；或安装后 Shell 提示 `barn: command not found`，`barn version` 显示旧版本。
+
+**检查**：
 
 ```bash
-export PATH="$HOME/.local/bin:$PATH"
 command -v barn
 barn version
+echo "$PATH"
 ```
 
-请始终保持同一版本打包的 `barn` 与 `barn-hosts-helper` 处于原有的相对目录结构中。
+**处理**：
 
-## 找不到主机清单 {#no-inventory-found}
+- **下载失败**：安装脚本从 GitHub Releases 下载（`--mirror` 只切换客机镜像仓库）。需要代理时，在 Shell 中导出 `HTTPS_PROXY` 或 `ALL_PROXY`；命令行工具不会读取 macOS 系统设置中的代理。
+- **找不到或版本旧**：用户态安装脚本把程序放在 `~/.local/bin`。把它加入 `PATH`，再重新检查：
 
-当既没有配置文件也没有已应用部署时，交互式运行 `barn up` 会自动生成初始 `barn.yml`。如需使用现有清单，请在 `barn.yml` / `pigsty.yml` 所在目录运行 `plan`、`up` 或 `validate`，或显式传入 `-f /path/to/file`（也可先运行 `barn init` 生成模板）。
+  ```bash
+  export PATH="$HOME/.local/bin:$PATH"
+  ```
 
-未指定 `-f` 时，`plan`、`up`、`reload`、`resize` 和 `recreate` 会按 `barn.yml`、`barn.yaml`、`pigsty.yml`、`pigsty.yaml` 的顺序查找当前工作目录，仅在四个文件都不存在时回退到 `BARN_HOME` 中的已应用规格。若匹配到的第一个文件存在语法错误，命令会立即报错退出；当旧的 `barn.yml` 与目标 `pigsty.yml` 同处一个目录时，请显式传入 `-f pigsty.yml`。
+  装了两份（例如 `~/.local/bin` 和 Homebrew）时，更新 `PATH` 选中的那一份，见[升级 Barn](../installation/#upgrade-barn)。
+- `barn` 与 `barn-hosts-helper` 必须来自同一版本，并保持发行包中的目录结构。
 
-若 `barn status` 提示 `no deployment state found`，说明当前 `BARN_HOME` 下尚无已应用部署（全新环境或刚执行过 `purge`）。
+## `barn up` 找不到主机清单 {#no-inventory-found}
 
-## init 输出路径与符号链接 {#linked-directory}
+**现象**：`plan`、`up` 或 `validate` 报 `no inventory found in this directory`（退出码 `2`，`reason: no_inventory`）；或 `barn status` 报 `no deployment state found`。
 
-`barn init` 与 `barn setup` 可以经由目录符号链接写入，`barn init -o ./lab/config/barn.yml` 也会自动创建缺失的父目录。覆盖已有文件需要 `--force`。Barn 不会经由输出文件本身的符号链接写入：传入 `--force` 时会报告 `will not overwrite …: it is a symlink`，此时请改为传入链接指向的目标路径：
+**检查**：
+
+```bash
+ls barn.yml barn.yaml pigsty.yml pigsty.yaml
+barn status
+```
+
+**处理**：在清单所在目录运行命令、传 `-f /path/to/file`，或用 `barn init` 新建清单。在终端中，`barn up` 会自行写出一份起步用的 `barn.yml`；没有终端时，先运行 `barn setup --yes`，再运行 `barn up`。
+
+不带 `-f` 时，`plan`、`up`、`reload`、`resize` 和 `recreate` 依次查找 `barn.yml`、`barn.yaml`、`pigsty.yml` 和 `pigsty.yaml`，一个都没有时才回退到 `BARN_HOME` 中已应用的清单。第一个匹配的文件有语法错误时命令直接报错；旁边还留着旧的 `barn.yml` 时，传 `-f pigsty.yml`。`no deployment state found` 表示当前 `BARN_HOME` 是全新的或已被清除。详见[清单发现](../../reference/configuration/#discovery)。
+
+## 首次 `barn up` 或 `barn setup` 卡在 sudo {#setup-needs-sudo}
+
+**现象**：首次 `barn up` 或 `barn setup` 要求输入密码，或报 `sudo needs a password, but stdin is not a terminal`（退出码 `3`，`reason: sudo_unavailable`）。
+
+**检查**：预览宿主变更而不执行：
+
+```bash
+barn setup --dry-run
+```
+
+**处理**：在终端中运行。Barn 先打印将要执行的宿主变更，再把终端交给 `sudo`，整条命令只需输入一次密码。`--yes` 只确认 Barn 的计划，无法替 `sudo` 认证，所以自动化环境需要已缓存的 `sudo` 凭据或 `NOPASSWD` sudoers 规则。在 macOS 上，`barn setup` 会先下载并校验固定版本的 `socket_vmnet` 软件包，再请求 `sudo`，因此下载失败不会弹出密码提示。全部选项见 [`barn setup`](../../reference/commands/setup/#barn-setup)。
+
+## `barn init` 拒绝写入符号链接 {#linked-directory}
+
+**现象**：`barn init --force` 报 `will not overwrite …: it is a symlink`。
+
+**检查**：
+
+```bash
+readlink -f barn.yml
+```
+
+**处理**：Barn 不会透过输出文件的符号链接写入，改为传入链接目标：
 
 ```bash
 barn init -o "$(readlink -f barn.yml)" --force
 ```
 
-## setup 需要 sudo {#setup-needs-sudo}
+目录符号链接没有问题，`barn init -o ./lab/config/barn.yml` 也会自动创建缺失的父目录。
 
-`barn setup` 在请求密码前会先打印即将执行的宿主变更明细，并在特权步骤开始时将当前终端直接交给 `sudo`。`--yes` 仅用于自动确认 Barn 的变更计划，不会绕过 `sudo` 本身的身份认证；无人值守环境需预先配置免密 `sudo`（`NOPASSWD`）或有效凭据缓存。你可以随时运行 `barn setup --dry-run` 预览计划。
+## HVF、KVM 或模拟器不可用 {#native-acceleration-or-compatibility-runtime-is-unavailable}
 
-在 macOS 上，`barn setup` 会先完成固定版本 `socket_vmnet` 软件包的下载与校验，随后才请求管理员权限，因此下载失败不会触发密码提示。
+**现象**：`barn doctor` 对 `hvf-real-smoke` 或 `kvm-real-smoke`、`accelerator`、`kvm`、`qemu` 或 `firmware` 报错；或跨架构客机报 `QEMU is not installed (… not found in PATH)`（退出码 `3`，`reason: qemu_missing`）。
 
-## 原生加速或兼容运行时不可用 {#native-acceleration-or-compatibility-runtime-is-unavailable}
+**检查**：
 
-Barn 依赖 macOS HVF 或 Linux KVM 提供原生硬件虚拟化加速，仅在显式配置跨架构 `vm_arch` 或命中内置兼容规则（如在 Apple Silicon 上运行 `el8` `arm64`）时启用 QEMU TCG 软件模拟；原生 HVF/KVM 异常绝不会自动降级为 TCG。
+```bash
+barn doctor
+ls -l /dev/kvm      # Linux 宿主
+```
 
-Homebrew 的 `qemu` 配方已同时包含 `arm64` 与 `amd64` 系统模拟器，而 Linux 宿主的 `barn setup` 仅安装宿主原生架构的模拟器——在 Linux 上运行跨架构客机前，请先安装对应的 `qemu-system-*` 二进制与 UEFI 固件。
+**处理**：
 
-## 网络状态为 partial 或 invalid {#network-is-partial-or-invalid}
+- **Linux 上的 KVM**：启用 KVM，并授予当前用户对 `/dev/kvm` 的读写权限。
+- **缺少 QEMU 或固件**：运行 `barn setup` 安装宿主软件包。
+- **Linux 上的跨架构客机**：`barn setup` 只安装宿主原生架构的模拟器。运行 `vm_arch` 不同的客机前，手动安装对应的 `qemu-system-*` 和 UEFI 固件。macOS 上 Homebrew 的 `qemu` 同时包含 `arm64` 和 `amd64` 模拟器。
 
-若宿主网络配置完整但处于未激活状态，交互式运行 `barn up` 会把重新启动网络列入宿主准备计划，询问一次后执行；没有终端时请运行 `barn setup --yes`。若 `barn network status` 报告 `partial` 或 `invalid`，请通过内置卸载命令预览并清理受管资源，切勿手动删除系统网络配置文件：
+Barn 只用 HVF（macOS）或 KVM（Linux）运行原生客机，二者失败时不会退回 TCG 软件模拟。只有异架构 `vm_arch` 或内置兼容规则（如 Apple Silicon 上的 `el8` `arm64`）才使用 TCG，见[运行时策略](../../reference/images/#runtime-policy)。
+
+## 宿主网络已停止、不完整或无效 {#network-is-partial-or-invalid}
+
+**现象**：`barn doctor` 把 `network-*` 检查显示为 `blocked`，并提示 `the Barn network is not ready; run barn setup to prepare it`；或 `barn network status` 报 `partial` 或 `invalid`。
+
+**检查**：
 
 ```bash
 barn network status --json --verbose
-barn network uninstall --json
-barn network uninstall --yes
 ```
 
-若 Linux 网桥冒烟测试在 `setup` 期间失败，Barn 会自动回滚网络配置；仅当输出明确的 `automatic rollback failed` 时才需人工介入。
+**处理**：
 
-在 macOS 上，`barn setup` 可自动修复缺失或权限过严的 `/var/log/barn-vmnet` 目录（标准权限为 `root:wheel 0755`），但若该路径被替换为符号链接、属主异常或对同组/其他用户可写，Barn 会拒绝自动修改——请按 `barn network status` 给出的诊断命令手动修复。
+- **已停止但完好**：在终端中，`barn up` 会把重启网络加入宿主计划并询问一次。没有终端时，运行 `barn setup --yes`。
+- **`partial` 或 `invalid`**：让 Barn 删除它自己创建的内容，不要手动删除系统网络文件。先停止部署，任一节点在运行时卸载都会被拒绝。之后重新准备网络：
 
-## Linux bridge helper 失败 {#linux-bridge-helper-fails}
+  ```bash
+  barn network uninstall --json     # 查看删除计划
+  barn network uninstall --yes
+  barn setup --yes
+  ```
 
-在 Debian / Ubuntu 宿主上，请检查 `/usr/lib/qemu/qemu-bridge-helper` 的属主、属组与 setuid 权限位（应为 `root:<当前用户所属组> 4750`）：
+- **setup 期间 Linux 网桥测试失败**：Barn 会自动回滚网络变更。只有报 `automatic rollback failed` 时才需要手动清理。
+- **macOS 的 `/var/log/barn-vmnet`**：`barn setup` 会修复缺失或权限过严的目录（`root:wheel 0755`），但不会碰符号链接、属主不对或组/其他用户可写的目录。按 `barn network status` 打印的命令处理。
+
+## Linux 网桥 helper 不可用 {#linux-bridge-helper-fails}
+
+**现象**：`barn doctor` 标记 `bridge-helper`，例如 `… is not yet usable by this user` 或 `… the invoking user is not in group …`。
+
+**检查**：
 
 ```bash
 id
@@ -83,68 +144,120 @@ stat -c '%U:%G %a %n' /usr/lib/qemu/qemu-bridge-helper
 dpkg-statoverride --list /usr/lib/qemu/qemu-bridge-helper
 ```
 
-## plan 报告 recreate 或 missing {#plan-reports-recreate-or-missing}
+**处理**：
 
-- **`recreate`**：节点的虚拟机规格定义已变更。请先查看 `barn plan` 并备份根盘或非持久数据盘上的文件，再运行 `barn recreate <node>`（非交互环境需加 `--yes`）。
-- **`missing`**：已创建的节点从 YAML 清单中被移除。可恢复该节点的 YAML 条目，或执行 `barn destroy <node>` 将其销毁。存在缺失节点时，不带节点名的 `barn recreate` 会在停止任何虚拟机前拒绝执行（退出码 `4`，`reason: nodes_removed`）。
+- **Debian 与 Ubuntu**：helper 应为 `root:<group> 4750`，且当前用户属于该组。`barn setup` 通过 `dpkg-statoverride` 设置，`barn network uninstall` 会恢复原状。如果 Barn 网络是其他用户安装的，先以该用户身份卸载，再以你自己的身份运行 `barn setup`。
+- **RPM 系宿主**：软件包自带的权限是 `4755`，Barn 不会修改。权限不符时，重新安装发行版的 QEMU 软件包。
 
-使用[节点选择](../operations/#selected-nodes)时，`barn plan node-1` 与 `barn recreate node-1` 会保留未选中节点的已应用定义，无关节点的编辑不必一起重建。地址、别名、控制节点角色及部署公共设置的真实冲突仍需处理。
+## 节点未能就绪 {#a-node-did-not-become-ready}
 
-## 节点未就绪 {#a-node-did-not-become-ready}
+**现象**：`barn up` 以 `5` 退出并报 `N of M node(s) failed: <node> (<stage>: <error>)`；或以 `0` 退出，但在 `nodes[].warnings` 中列出警告。
 
-节点就绪要求管理 SSH 可连通且客机实例 UUID 校验一致。若某个节点无法创建、启动或建立管理 SSH 连接，`barn up` 会指出故障节点与所处阶段，并以退出码 `5` 结束。请先查看对应日志：
+**检查**：
 
 ```bash
-barn logs <node>                  # 客机串口控制台日志
-barn logs <node> --source qemu    # QEMU 进程标准错误与诊断日志
-barn logs --source events         # 宿主准备与部署事件日志
 barn status
+barn logs <node>                  # 客机串口控制台
+barn logs <node> --source qemu    # QEMU 标准错误与诊断信息
+barn logs --source events         # 宿主准备与部署事件
 ```
 
-附加数据盘、Virtio-9p 共享目录、主机名、客机 `/etc/hosts`、控制节点 SSH 与固定 IP 私网网卡均在管理 SSH 就绪后独立初始化。单一步骤失败不会阻断管理 SSH，`barn up` 仍会返回退出码 `0` 并在 `nodes[].warnings` 中列出受限项：
+**处理**：Barn 经管理 SSH 读取 `/var/lib/barn/ready.json`。节点名、代次（`generation`）和配置摘要（`spec_hash`）都与宿主预期一致，节点才算就绪。按日志指出的原因修复后，再次运行 `barn up`。它只重试未完成的阶段，不会重启正常的虚拟机。加 `--rollback` 可在同一次运行中清除首次准备失败留下的产物。
 
-| 报告的功能限制 | 处理方法 |
+客机的可选配置阶段会记录警告。只要所选节点全部通过就绪检查，`barn up` 即使带有下列警告，也可能返回 `0`。
+
+| 警告 | 处理 |
 |---|---|
-| 数据盘不可用 | 排查设备缺失、文件系统工具、挂载繁忙或宿主 I/O 错误后，重新运行 `barn up`。带分区表、签名缺少 UUID 或使用不支持的文件系统特性的磁盘会保留数据且不挂载 |
-| 共享目录只读 | 核对宿主与客机的实际写权限后，重新运行 `barn up` |
-| 客机 hosts 或控制节点 SSH 未完成 | 重新运行 `barn up` 刷新客机内的托管文件 |
-| 私网网卡不可用 | 检查 `barn network status`，修复宿主网桥或 vmnet 后重新运行 `barn up` |
+| 数据盘不可用 | 解决设备缺失、文件系统工具缺失、挂载点被占用或宿主 I/O 错误，再运行 `barn up`。带分区表、有签名但无 UUID 或使用不支持的文件系统特性的磁盘会保留数据且不挂载，见[各操作保留什么](../storage/#what-survives-each-operation)。 |
+| 共享目录只读 | 检查宿主和客机两侧的写权限，再运行 `barn up`。 |
+| 客机 hosts 或控制节点 SSH 未完成 | 运行 `barn up`，重写客机内由 Barn 管理的文件。 |
+| 私网接口不可用 | 检查 `barn network status`，修复宿主网桥或 vmnet，再运行 `barn up`。 |
 {.wide .expand}
 
-排除故障后再次运行 `barn up`，Barn 会仅重试未完成的阶段而不重启健康节点。空白数据盘会被初始化；ext4 或 XFS 数据盘只有在文件系统检查工具报告可识别的损坏时才会重置（详见[数据盘说明](../../reference/configuration/#data-disks)）。若希望在首次准备失败时当场清理未完成产物，可在运行 `barn up` 时加上 `--rollback`。
+无论宿主是 macOS 还是 Linux，Linux 共享目录都要求 QEMU 和客机内核同时支持 9p。客机内核不支持 9p 时，改用 SSH、`scp` 或 `rsync` 复制文件。
 
-Linux 目录共享要求 QEMU 与客机内核均支持 9p；如果客机内核不支持，修正宿主路径也无法挂载，可改用 SSH/SCP/rsync 或支持 9p 的内核。该要求同样适用于 macOS 宿主；原生 macOS 客机使用独立的 VirtioFS。
+## SSH 连接节点失败 {#ssh-fails}
 
-## SSH 失败 {#ssh-fails}
+**现象**：`ssh meta` 或 `barn ssh meta` 失败，或 `barn up` 报 `control-ssh` 警告。
 
-请依次检查 `barn status`、`barn ssh-config` 与 `barn logs <node>`：
+**检查**：
 
-- **部署密钥恢复**：若宿主侧公钥文件缺失，Barn 会在启动时根据完好的私钥自动重新派生；若私钥本身丢失，请从备份恢复原私钥——Barn 不会为已存在的虚拟机重新生成新身份。若控制节点内的私钥副本丢失，`barn up` 会报告 `control-ssh` 限制，此时宿主到客机的管理 SSH 依然可用。
-- **端口重分配与主机密钥隔离**：若已停止虚拟机的回环管理端口被其他进程占用，下次启动时会自动改用空闲端口并刷新 `~/.ssh/barn_config`。SSH 主机密钥按虚拟机实例 UUID 独立记录，因此重建节点不会引发 `known_hosts` 冲突。
-- **由 dotfile 工具管理的 `~/.ssh/config`**：当 `~/.ssh/config` 是符号链接或硬链接时，Barn 只会生成 `~/.ssh/barn_config` 并提示你手动添加 `Include` 行。若 `barn ssh meta` 正常而直接执行 `ssh meta` 失败，请先核对该 `Include` 配置。
-- **远端命令分隔符**：在节点名与远端命令之间请使用 `--` 分隔（如 `barn exec meta -- hostname`），详见 [SSH 透传与命令补全](../../reference/cli/#ssh-passthrough-and-completion)。
+```bash
+barn status
+barn ssh-config
+barn logs <node>
+```
+
+**处理**：
+
+| 看到的情况 | 处理 |
+|---|---|
+| `barn ssh meta` 可用但 `ssh meta` 不行 | `~/.ssh/config` 是符号链接或硬链接，Barn 改写 `~/.ssh/barn_config` 并打印了一行 `Include`。把这行加入你的配置。 |
+| 部署的 SSH 私钥丢失 | 从备份恢复。Barn 不会为已有虚拟机生成替代密钥。`.pub` 文件丢失时，Barn 会自动从私钥重建。 |
+| `control-ssh` 警告 | 控制节点上的私钥副本丢失，宿主到客机的 SSH 不受影响。运行 `barn up` 恢复。 |
+| 远端命令被当成 Barn 参数解析 | 在节点名和命令之间加 `--`：`barn exec meta -- hostname`。见 [远程命令](../../reference/commands/access/#remote-commands)。 |
+{.wide .expand}
+
+有两种情况无需处理：已停止虚拟机的本地回环 SSH 端口被其他进程占用时，下次 `barn start` 或 `barn up` 会换一个空闲端口并更新 `~/.ssh/barn_config`；主机密钥按虚拟机实例 UUID 固定，重建节点不会产生过期的 `known_hosts` 错误。
+
+## `barn plan` 显示 recreate 或 missing {#plan-reports-recreate-or-missing}
+
+**现象**：`barn plan` 或 `barn up` 把节点标为 `recreate` 或 `missing`，或 `barn recreate` 以 `4` 退出并报 `reason: nodes_removed`。
+
+**检查**：
+
+```bash
+barn plan
+barn --json plan
+```
+
+**处理**：
+
+- **`recreate`**：节点定义发生了需要新根盘的变化。执行 `barn update` 后，镜像通道或版本前缀解析到新构建的节点也会出现这种情况。先备份根盘和非持久数据盘上的数据（见[各操作保留什么](../storage/#what-survives-each-operation)），再运行 `barn recreate <node>`（脚本中加 `--yes`）。
+- **`missing`**：清单中删掉了一个已有虚拟机的节点。恢复它的条目，或用 `barn destroy <node>` 删除虚拟机。只要还有节点处于 missing 状态，不带节点名的 `barn recreate` 就会在动任何虚拟机之前停止。
+
+只想重建一个节点时，指定节点名即可：`barn plan node-1` 和 `barn recreate node-1` 会保留未选中节点已应用的定义，它们无关的修改可以以后再处理。地址、别名、控制节点角色或部署级设置上的冲突仍须解决。见[对选定节点应用变更](../operations/#selected-nodes)。
 
 ## 镜像目录或镜像校验失败 {#catalog-or-image-verification-fails}
 
-Barn 二进制内置了 active 与 standby Minisign 公钥，会严格拦截未知签名者、目录版本回滚、文件尺寸或 SHA-256 不匹配以及存在安全隐患的 `qcow2` 结构。目录签名或签名 revision 校验失败时退出码为 `7`（`error: integrity`，`reason: catalog_signature` 或 `catalog_equivocation`）；读取缓存签名时出现权限或 I/O 错误仍属于运行时错误（退出码 `1`）。请始终使用正确签名的镜像仓库，或通过 `barn image import --sha256 ...` 导入本地镜像，切勿直接将文件手动拷入 `~/.barn/images`。
+**现象**：`barn update`、`barn image pull` 或 `barn up` 以 `7` 退出（`error: integrity`），并报 `reason: catalog_signature` 或 `catalog_equivocation`；或镜像未通过大小、SHA-256 或 `qcow2` 检查。
+
+**检查**：
+
+```bash
+barn --json update
+barn image info <image>      # 同时用 qemu-img 校验已缓存的副本
+```
+
+**处理**：Barn 会拒绝未知签名者、镜像目录 revision 回退、大小或 SHA-256 不符以及格式错误的 `qcow2` 文件。从签名有效的仓库拉取，例如默认仓库或 `--mirror`。自己的镜像用 `barn image import --sha256 ...` 注册，不要直接复制到 `~/.barn/images`。读取已缓存签名时发生权限或 I/O 错误，退出码是 `1`（运行时错误）而不是 `7`；修正文件权限后重试。信任规则见[信任与校验](../../reference/images/#trust-and-verification)。
 
 ## 命令被中断 {#a-command-was-killed}
 
-按下 `Ctrl-C` 或发送 `SIGTERM` 会取消命令，退出码为 `130`（`cancelled`）。Barn 会向它启动的进程发送 `SIGTERM`，`sudo` 会将其转发给特权命令；Barn 最多等待 10 秒，忽略 `SIGTERM` 的后代进程会继续运行，需要你自行停止。
+**现象**：`Ctrl-C` 或 `SIGTERM` 中止了命令，命令以 `130`（`cancelled`）退出；或宿主在操作中途重启。
 
-命令中断后，请先运行 `barn status`：若后台仍有其他 Barn 命令持有部署锁，输出会附带 `note` 提示——请等待该命令自然结束，切勿将其视为异常中断。
+**检查**：
 
-当没有进程持锁时，`barn status` 会比对记录的 QEMU PID 与进程启动时间戳，确认进程真实身份后自动收敛状态：
+```bash
+barn status
+```
 
-| 中断场景 | 自动恢复与后续操作 |
+如果另一个 Barn 进程持有部署锁，`status` 会显示一条 `note`，等那条命令结束即可。否则 `status` 会按 PID 和启动时间逐一核对记录的 QEMU 进程，并修正状态。
+
+**处理**：
+
+| 中断时的状态 | `barn status` 的动作 / 接下来运行 |
 |---|---|
-| 宿主重启，或原 QEMU PID 被其他无关进程复用 | `barn status` 识别出进程身份不匹配后将节点标记为 `stopped`，随后执行 `barn start` 即可 |
-| `barn stop` 中断，但 QEMU 仍在运行 | `barn status` 将状态恢复为 `running`；仍需关机时再次执行 `barn stop` |
-| 在线 `barn resize` 在修改运行中客机后中断 | `barn status` 报告 `resize_incomplete`；重新运行 `barn resize <node>` 或执行 `barn restart <node>` |
-| 首次 `barn up` 在准备阶段中断 | 修正清单后重新执行 `barn up -f barn.yml`，Barn 会自动回滚事务日志中未完成的产物 |
-| `barn destroy` 执行中途中断 | 按相同的销毁范围重新运行 `barn destroy` 或 `barn purge` 即可完成清理 |
+| 宿主重启过，或 QEMU 的 PID 被无关进程复用 | 把虚拟机标为 `stopped`；运行 `barn start` |
+| `barn stop` 被中断而 QEMU 仍在运行 | 恢复为 `running`；如仍要停机，再运行 `barn stop` |
+| 在线 `barn resize` 已改动运行中的客机后被中断 | 报告 `resize_incomplete`；再次运行 `barn resize <node>` 或运行 `barn restart <node>` |
+| 首次 `barn up` 在准备阶段失败 | 修正清单后运行 `barn up -f barn.yml`；Barn 会回滚日志中记录的未完成产物 |
+| `barn destroy` 中途被中断 | 再次运行相同的 `barn destroy` 或 `barn purge` 完成清理 |
 {.wide .expand}
 
-如果 Barn 无法确认记录的进程身份（或者 QEMU 进程仍在运行但 QMP 套接字丢失），它会拒绝后续变更操作以防误杀无关进程。请保留现场状态目录并通过 `barn logs <node> --source qemu --verbose` 排查原因，切勿手动删除节点目录、套接字或篡改状态文件中的 PID。
+取消时，Barn 向自己启动的进程发送 `SIGTERM`（`sudo` 会转发给特权命令），最多等待 10 秒。忽略 `SIGTERM` 的子进程会继续运行，直到你手动停止。
 
-在 GitHub 提交问题报告时，请附上完整命令与退出码、`barn version`、宿主操作系统与架构、QEMU 版本，以及开头三份 `--json` 诊断输出。
+如果 Barn 无法确认记录的进程属于该节点，或 QEMU 仍在运行而 QMP 套接字已消失，它会拒绝后续变更，以免误杀无关进程。请保留状态目录和日志（`barn logs <node> --source qemu --verbose`），不要手动删除 PID 或锁文件。
+
+## 提交问题 {#report-a-bug}
+
+请附上完整命令及其退出码、`barn version`、宿主操作系统与架构、QEMU 版本，以及 `barn doctor`、`barn network status` 和 `barn status` 的 JSON 输出。

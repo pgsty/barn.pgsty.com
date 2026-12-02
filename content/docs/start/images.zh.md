@@ -3,95 +3,121 @@ title: 镜像仓库
 description: 选择客机镜像、使用镜像站、导入本地 qcow2，并清理缓存。
 weight: 50
 icon: fa-solid fa-boxes-stacked
+lastmod: 2026-12-02
 ---
 
-本指南介绍 Linux 客机镜像的选择、镜像站切换、静态仓库构建与本地缓存清理。
-
-使用默认配置时，`barn up` 会自动按宿主架构解析 `u24:stable` 并按需下载经过校验的不可变 `qcow2` 镜像，无需提前手动拉取。Barn 初始使用二进制内置的签名镜像目录（revision `2026112601`，覆盖 9 个发行版家族的 17 个稳定制品，含保留历史版本共 31 个制品）；执行 `barn update` 可从远端仓库获取、校验并激活最新镜像目录（或用 `barn image sync` 从指定 URL 或本地文件加载目录）。
-
-使用 `barn image update --dry-run` 预览已缓存家族和架构的更新，再运行 `barn image update` 下载。首次下载双架构 Debian 可指定 `d13i d13a`。[镜像更新命令](../../reference/commands/image/#barn-image-update)
+首次使用官方 Linux 镜像时，Barn 按签名目录下载并校验所选基础镜像。未指定镜像时，`barn up` 按宿主架构使用 `u24:stable`（Ubuntu 24.04 LTS）。需要换发行版、从国内镜像站下载、使用自己的 `qcow2`、自建仓库或回收磁盘空间时，参考本页。
 
 ## 选择镜像 {#choose-an-image}
-
-查看当前镜像目录中的发行版家族与版本详情：
 
 ```bash
 barn image list
 barn image info u24
-barn image info u24:stable
 ```
 
-Barn 内置 9 个发行版家族：`el7`、`el8`、`el9`、`el10`、`d12`、`d13`、`u22`、`u24` 和 `u26`。直接填写家族名（如 `el9`）默认使用 `stable` 通道，`name:channel` 指定通道，而 `name@version` 则精确锁定某个不可变构建版本。你也可以在 `vm_version` 中填写数字前缀，按点号分隔的版本段自动匹配最新的小版本：
+| 家族 | 发行版 | 短别名 | 说明 |
+|---|---|---|---|
+| `u24` | Ubuntu 24.04 LTS | `noble` | 未设置 `vm_image` 时的默认镜像 |
+| `u26` | Ubuntu 26.04 LTS | `u`、`ubuntu`、`resolute` | |
+| `u22` | Ubuntu 22.04 LTS | `jammy` | `deprecated` |
+| `d13` | Debian 13 | `d`、`debian`、`trixie` | |
+| `d12` | Debian 12 | `bookworm` | |
+| `el10` | Rocky Linux 10 | `e`、`el`、`rocky` | |
+| `el9` | Rocky Linux 9 | `rocky9` | |
+| `el8` | Rocky Linux 8 | `rocky8` | `deprecated`；在 Apple Silicon 上 `arm64` 以 TCG 运行 |
+| `el7` | CentOS Linux 7.9 | `c7`、`centos7` | `deprecated`（已停止维护）；仅 `amd64`，仅限原生 `linux/amd64` 宿主 |
+{.wide .expand}
+
+在家族名（或 `e`、`el`、`d`、`u`）后加 `a` 表示 `arm64`，加 `x` 或 `i` 表示 `amd64`，例如 `u24x`、`el10a`、`da`。`deprecated` 镜像仍可正常启动，只会打印状态警告。如果你从 Barn 1.2.0 升级而来，注意 `rocky` 和 `ubuntu` 现在分别指向 `el10` 和 `u26`，见[升级 Barn](../installation/#upgrade-barn)。完整别名列表见[镜像参考](../../reference/images/#aliases-and-pull-order)。
+
+在清单中为整个实验环境设置镜像：
 
 ```yaml {title="barn.yml"}
 all:
   vars:
     vm_image: el9
     vm_version: "9.9"
+  hosts:
+    10.10.10.10: {nodename: meta}
 ```
 
-上例中 `"9.9"` 会匹配活动镜像目录中最新的 `9.9.x` 构建，`"9"` 则匹配最新的 `9.x` 构建（YAML 中的纯数字 `vm_version` 请加双引号以保持字符串类型）。独立设置的 `vm_version` 不能与 `vm_image` 中的 `:channel` 或 `@version` 后缀同时使用。
+只写家族名（如 `el9`）时跟随其 `stable` 通道；`name:channel` 选择其他通道；`name@完整版本号` 锁定单个构建；较短的数字前缀可以匹配多个版本。`vm_version` 是按点号分段匹配的数字前缀：`"9.9"` 选择当前镜像目录中最新的 `9.9.x` 构建，`"9"` 选择最新的 `9.x`。请加引号，让 YAML 把它当作字符串，且不要与 `:channel` 或 `@version` 后缀同时使用。
 
-若需要跨镜像目录更新保持严格可复现，请直接锁定 `barn image info` 显示的完整版本号：
+要在今后的镜像目录更新后仍得到同一构建，锁定 `barn image info` 报告的完整版本：
 
 ```yaml {title="barn.yml"}
 all:
   vars:
     vm_image: d13@20261123.2671.1
+  hosts:
+    10.10.10.10: {nodename: meta}
 ```
 
-修改 `vm_image` 或 `vm_version` 后，先运行 `barn plan` 查看变更。已有节点会保留当前根盘，直到显式执行 `barn recreate <node>`；运行 `barn update` 仅影响后续新建或重建的节点。
+修改 `vm_image` 或 `vm_version` 后，先运行 `barn plan`。已有节点保留原根盘，直到你运行 `barn recreate <node>`。`barn update` 获取、校验并激活最新的镜像目录，只影响新建或重建的节点。
 
-### 临时覆盖与架构选择 {#architecture}
+要更新已缓存的镜像，先用 `barn image update --dry-run` 查看将要下载的版本，再运行 `barn image update`。空缓存只刷新目录；首次下载可指定 `barn image update d13i d13a`，分别获取 amd64 和 arm64 的 Debian 13。
 
-使用 `-I`（`--image`）与 `-A`（`--arch`）可在单次命令执行中临时覆盖镜像与架构设置。
-
-默认使用宿主架构；只有显式配置 `vm_arch` 或传入 `--arch/-A` 时才覆盖。优先级为 `-A` → `vm_arch` → 宿主架构；`-A native` 表示忽略清单中的固定架构，恢复跟随宿主。`amd64` 接受 `x86_64`、`x64` 别名，`arm64` 接受 `aarch64`、`a64` 别名。
+### 为单条命令覆盖镜像或架构 {#architecture}
 
 ```bash
 barn plan -I u24 -A amd64
 barn up -I u24 -A amd64
 ```
 
-`-I u24` 替代所选节点的 `vm_image` 与 `vm_version`，不改变架构。短家族别名（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`）及带架构后缀别名（`a` 表示 `arm64`、`x`/`i` 表示 `amd64`，如 `-I el10a` 或 `vm_image: u24x`）可同时指定镜像家族并推导目标架构；显式传入冲突的 `-A` 或 `BARN_ARCH`（包括 `native`）会报错，而 YAML 清单默认的 `vm_arch: native` 会让位于带架构后缀的 `vm_image`。这些覆盖不会改写清单；要长期保留，请设置 `vm_image` 与 `all.vars.vm_arch`，移除被替代的 `vm_version`，或用 `barn init -I u24 -A amd64`、`barn init -I u24x` 生成新清单。已有节点改镜像或架构仍需 `recreate`，架构变更必须覆盖全部已有节点。完整规则见[配置参考](../../reference/configuration/#image-and-architecture)。
+`-I`（`--image`）和 `-A`（`--arch`）只对当前命令覆盖清单，不修改文件。客机默认使用宿主架构，除非 `vm_arch` 或 `-A` 另行指定；`-A native` 重新跟随宿主。带架构后缀的别名（如 `-I u24x`）同时指定家族和架构。此时若显式传入 `-A` 或 `BARN_ARCH`，必须指定相同架构，传另一种架构或 `native` 都会校验失败。
 
-`barn image list` 会列出所有架构；独立的 `info` 和 `pull` 默认按宿主架构查询，不读取清单的 `vm_arch`，可用 `--arch/-A` 指定（旧 `-a` 仍兼容）。镜像缺少目标架构变体时会报错，不会改选其他架构。当前 Barn 接受的客机架构只有 `amd64` 与 `arm64`：
+要保留覆盖结果，在清单中设置 `vm_image` 和 `all.vars.vm_arch`（并删除不再适用的 `vm_version`），或用 `barn init -I u24 -A amd64`、`barn init -I u24x` 生成新清单。已有节点更换镜像或架构都需要 `recreate`，且更换架构时必须包含所有已有节点。优先级规则与架构写法见[镜像与架构覆盖](../../reference/configuration/#image-and-architecture)。
 
-- **`el7`** 仅支持在原生 `linux/amd64` 宿主上运行。
-- **Apple Silicon 上的 `el8`（`arm64`）** 会自动启用 QEMU TCG 软件模拟，因为上游 RHEL/Rocky 8 `arm64` 内核要求 64 KiB 页粒度，而 macOS HVF 硬件加速不支持该页大小。跨架构模拟器与固件要求见[运行时排查](../troubleshooting/#native-acceleration-or-compatibility-runtime-is-unavailable)。
+单独运行 `barn image info` 或 `barn image pull` 时，不带架构后缀的别名默认使用宿主架构。可通过后缀或 `-A` 选择其他架构。这两条命令都不读取清单中的 `vm_arch` 或环境变量 `BARN_ARCH`。镜像没有该架构的构建时，命令直接报错。Barn 只运行 `amd64` 和 `arm64` 客机。客机架构与宿主不同时以 TCG 模拟运行；在 Linux 上需先安装对应模拟器，见 [HVF、KVM 或模拟器不可用](../troubleshooting/#native-acceleration-or-compatibility-runtime-is-unavailable)。
 
-> [!NOTE]
-> `el7`（已停服兼容镜像）、`el8` 与 `u22` 标记为 `deprecated`（逐步淘汰）；`el9`、`el10`、`d12`、`d13`、`u24` 与 `u26` 保持 `supported` 状态。
+## 从国内镜像站下载 {#use-a-mirror}
 
-## 使用镜像站 {#use-a-mirror}
-
-发行版默认使用全球镜像源 `https://repo.pigsty.io/barn`。单次命令可通过 `--mirror` 切换至中国官方镜像站（`https://repo.pigsty.cc/barn`），或通过 `--repo` 指定自定义仓库 URL 或本地目录路径：
+发行版默认从 `https://repo.pigsty.io/barn` 下载。加 `--mirror` 改用国内镜像站 `https://repo.pigsty.cc/barn`：
 
 ```bash
-barn image pull u24 --mirror
+barn update --mirror
 barn up --mirror
+barn image pull u24 --mirror
+```
+
+从任一官方仓库下载时，Barn 会自动重试临时网络错误、续传未完成的部分，并在某个制品不可达时切换到另一个官方仓库。
+
+要使用自己的仓库，用 `--repo` 传入 URL 或本地目录，或在当前 Shell 会话中导出 `BARN_REPO`：
+
+```bash
 barn update --repo https://mirror.example/barn
 barn image pull u24 --repo https://mirror.example/barn
 barn up --repo https://mirror.example/barn
-```
 
-也可以通过环境变量 `BARN_REPO` 为当前 Shell 会话设置默认仓库：
-
-```bash
 export BARN_REPO=https://mirror.example/barn
 barn update
 barn up
 ```
 
-仓库选择优先级依次为 `--repo` → `--mirror` → `BARN_REPO` → 全球默认源（`https://repo.pigsty.io/barn`）。两个官方仓库以及任何明文 `http://` 仓库都强制要求可信 Minisign 签名（`catalog.json.minisig`）；显式指定的本地目录和自定义 `https://` 仓库则允许使用未签名的 `catalog.json`。所有下载的镜像文件都会严格校验字节大小、SHA-256 摘要与 `qemu-img` 结构完整性。
+优先级为 `--repo` → `--mirror` → `BARN_REPO` → `https://repo.pigsty.io/barn`。自定义 `--repo` 只从该仓库根目录下载，不会回退。每个仓库根目录在 `BARN_HOME` 下有各自的当前镜像目录，所以使用只在该仓库中定义的镜像前，先运行 `barn update --repo <root>`，之后持续传入同一个 `--repo`。
 
-使用官方仓库下载镜像时，Barn 会自动重试临时网络故障并支持断点续传；若所选官方站点不可达，还会自动回退到另一个官方镜像站。自定义 `--repo` 仓库则不会向外部站点回退。
+官方仓库和任何明文 `http://` 仓库都必须提供有效的 Minisign 签名（`catalog.json.minisig`）；本地目录或自定义 `https://` 端点可以提供未签名的 `catalog.json`。无论哪种，下载的镜像都必须与镜像目录中的字节大小和 SHA-256 一致，并通过 `qemu-img` 检查，见[信任与校验](../../reference/images/#trust-and-verification)。
 
-每个仓库根路径在 `BARN_HOME` 下各自维护独立的活动镜像目录状态。首次将 `--repo` 指向包含自定义镜像的仓库时，请先执行 `barn update --repo <root>` 激活其镜像目录，再运行 `plan` 或 `up`。
+## 导入本地 qcow2 {#import-a-local-image}
+
+只想用一个自定义镜像、不想维护仓库时，用 `local-` 别名导入，再在清单中写 `vm_image: local-mybase`：
+{#import-a-local-image-and-prune-the-cache}
+
+```bash
+barn image import --name local-mybase --boot uefi \
+  --source-user ubuntu --sha256 <digest> /path/to/base.qcow2
+```
+
+- `--name`（必须以 `local-` 开头）、`--boot`（`uefi` 或 `bios`）和 `--source-user` 必须一起提供。不带它们时，Barn 按内容摘要缓存校验过的 `qcow2`，但不创建别名。
+- 镜像必须已内置 cloud-init，Barn 用它完成首次启动配置。
+- `local-*` 别名不可变。每次重新构建镜像都要注册一个新名称。
+- 记录的架构默认为宿主架构。`-A`（需要同时给出 `--name`）可记录其他架构，例如 `barn image import /path/to/arm64.qcow2 --name local-arm64 --boot uefi --source-user ubuntu -A arm64`。Barn 只记录这一声明，不会转换镜像或检测其客机 CPU，所以要把清单的 `vm_arch` 或命令的 `-A` 设成一致的值。
+
+要查看哪些镜像可以回收，请参阅[清理缓存](#prune-the-cache)。
 
 ## 构建静态仓库 {#build-a-static-repository}
 
-Barn 镜像仓库是一个普通的静态目录，可直接通过本地路径读取、用 `rsync` 同步或由任意静态 HTTP/HTTPS 服务托管：
+有了仓库，多台宿主或整个团队可以共享同一批镜像，也可以离线使用。仓库就是一个普通目录，可以通过 HTTP 或 HTTPS 提供，用 `rsync` 复制，或直接作为本地路径读取：
 
 ```filetree {title="/srv/barn"}
 barn/
@@ -102,7 +128,7 @@ barn/
     └── d13-1-arm64.qcow2    # 经校验且支持 cloud-init 的 qcow2 基础镜像
 ```
 
-`repo.yaml` 是唯一需要人工编辑的源文件。对应上方单个 `arm64` 镜像的最小配置如下：
+`repo.yaml` 是唯一需要手工编辑的文件。上面这个单一 `arm64` 镜像对应的内容为：
 
 ```yaml {title="/srv/barn/repo.yaml"}
 schema: 1
@@ -119,7 +145,7 @@ images:
             source_user: debian
 ```
 
-将准备好的 `qcow2` 镜像放入 `/srv/barn/images/d13-1-arm64.qcow2`（支持相对仓库路径、目录符号链接与共享可写目录），随后在安装了 `qemu-img` 的宿主上生成并校验 `catalog.json`：
+把支持 cloud-init 的镜像放到 `/srv/barn/images/d13-1-arm64.qcow2`（相对根目录、目录符号链接和共享可写目录都可以）。然后在装有 `qemu-img` 的宿主上生成并检查镜像目录：
 
 ```bash
 barn repo scan /srv/barn
@@ -127,9 +153,9 @@ barn repo build /srv/barn
 barn repo verify /srv/barn
 ```
 
-`barn repo scan` 以只读方式检查目录结构，`barn repo build` 则会运行完整的 `qemu-img check`，将文件名、SHA-256、文件大小和虚拟容量写入 `catalog.json`。每次更新镜像目录内容时都请递增 `revision`；发布到远端服务器时，先上传不可变的 `.qcow2` 镜像文件，最后再更新 `catalog.json` 及其签名。
+`barn repo scan` 只读检查目录结构。`barn repo build` 运行 `qemu-img check`，并把准确的文件名、SHA-256 摘要、压缩后大小和虚拟容量写入 `catalog.json`。每次修改 `repo.yaml` 或新增镜像都要递增 `revision`，并先上传不可变的 `.qcow2` 文件，再发布新的 `catalog.json`（及其 `.minisig`）。
 
-激活并验证该本地仓库：
+激活并测试该仓库：
 
 ```bash
 barn update --repo /srv/barn
@@ -137,28 +163,15 @@ barn image info d13 --arch arm64 --repo /srv/barn
 barn image pull d13 --arch arm64 --repo /srv/barn
 ```
 
-后续运行 `plan`、`up` 和 `recreate` 时传入 `--repo /srv/barn`（或设置 `export BARN_REPO=/srv/barn`），并在清单中配置 `vm_image: d13@1`。如需将该仓库恢复为二进制内置目录（同时保留防回滚版本号记录），可执行 `barn image reset --repo /srv/barn`。
+对 `plan`、`up` 和 `recreate` 传 `--repo /srv/barn`（或 `export BARN_REPO=/srv/barn`），并在清单中设置 `vm_image: d13@1`。要让 `/srv/barn` 切回二进制内置的镜像目录、同时保留其防回滚高水位，运行 `barn image reset --repo /srv/barn`。文件格式见[静态仓库格式](../../reference/images/#static-repository-format)。
 
-## 导入本地镜像与清理缓存 {#import-a-local-image-and-prune-the-cache}
+## 清理缓存 {#prune-the-cache}
 
-如果只需使用单个自定义 `qcow2` 镜像，无需搭建静态仓库，可直接将其作为 `local-*` 别名导入本地缓存，默认记录宿主架构：
-
-```bash
-barn image import --name local-mybase --boot uefi \
-  --source-user ubuntu --sha256 <digest> /path/to/base.qcow2
-```
-
-注册别名时需同时指定 `--name`（必须以 `local-` 开头）、`--boot`（`uefi` 或 `bios`）和 `--source-user`；省略这组参数则仅校验镜像并按内容摘要缓存。导入的镜像必须已预装并启用 cloud-init。命名别名一旦注册即不可变——重新制作镜像后请注册新的 `local-*` 名称，并在 `barn.yml` 中通过 `vm_image: local-mybase` 引用。
-
-命名导入支持 `-A`，例如 `barn image import /path/to/arm64.qcow2 --name local-arm64 --boot uefi --source-user ubuntu -A arm64`。它记录你声明的架构，不会转换镜像或检测客机 CPU；使用该镜像时，也要让清单的 `vm_arch` 或生命周期命令的 `-A` 与之匹配。不带 `--name` 时不能传入 `-A`。
-
-清理未被使用的缓存镜像与中断下载暂存文件：
+`barn image prune` 删除没有任何引用的缓存镜像和中断下载留下的临时文件，以回收磁盘空间。先预览，再删除：
 
 ```bash
 barn image prune --dry-run
 barn image prune --yes
 ```
 
-`barn image prune`（依赖本机 `qemu-img`）会自动保护当前所选仓库活动镜像目录中的全部镜像、已有节点正在使用的基础镜像以及所有已注册的 `local-*` 别名。
-
-签名信任链、防回滚机制、缓存目录结构及架构兼容规则详见[镜像参考](../../reference/images/)；从上游云镜像制作候选镜像并执行发布前验收的完整流程详见[镜像流水线](../../reference/image-pipeline/)。
+清理需要 `qemu-img`。它会保留所选仓库当前镜像目录中的全部镜像、`BARN_HOME` 中任何节点正在使用的基础镜像，以及所有已注册的 `local-*` 别名。预览和删除请使用相同的 `--repo`。详见[清理规则](../../reference/images/#pruning)；要从上游云镜像构建新的基础镜像，见[镜像流水线](../../reference/image-pipeline/)。

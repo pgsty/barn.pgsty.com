@@ -1,13 +1,20 @@
 ---
 title: Repository Commands
-description: Scan, build, and verify static image repositories from repo.yaml and qcow2 artifacts.
+description: Scan, build, and verify a self-hosted static image repository from repo.yaml and qcow2 files.
 weight: 50
 date: 2026-11-11
+lastmod: 2026-12-02
 ---
 
-Scan, build, and verify static image repositories from repo.yaml and qcow2 artifacts.
+You need these commands only if you host your own Linux image repository, such as an internal mirror or a directory of custom images that other hosts use through `--repo`. A repository holds a hand-edited `repo.yaml`, a flat `images/` directory of `qcow2` files, and the `catalog.json` that Barn clients read. [Build a static repository](../../../start/images/#build-a-static-repository) walks through the workflow; [Static repository format](../../images/#static-repository-format) defines the files.
 
-This reference covers **Barn 1.4.0**. All commands below were also available in 1.1.0 and 1.2.0; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+```bash
+barn repo scan /srv/barn     # check which qcow2 files repo.yaml references
+barn repo build /srv/barn    # write catalog.json
+barn repo verify /srv/barn   # confirm catalog.json matches repo.yaml and the images
+```
+
+All three have been available since 1.1.0. Each takes one repository root and has no options beyond the [global options](/docs/reference/commands/#global-options).
 
 ## `barn repo scan` {#barn-repo-scan}
 
@@ -15,13 +22,19 @@ This reference covers **Barn 1.4.0**. All commands below were also available in 
 barn repo scan <root> [flags]
 ```
 
-Scan one repository root containing `repo.yaml` and a flat `images/` directory. Report tracked, missing, untracked, and unsafe qcow2 files without changing them or requiring `qemu-img`. Successful scanning exits `0` even with findings; automation must inspect `missing` and `unsafe` rather than rely on the exit code alone.
+Report the state of every `qcow2` file without changing anything or needing `qemu-img`:
 
-No local options beyond `--help`; global presentation options still apply.
+| State | Meaning |
+|---|---|
+| `tracked` | Referenced by `repo.yaml` and present |
+| `missing` | Referenced by `repo.yaml` but absent from `images/` |
+| `untracked` | Present in `images/` but not referenced by `repo.yaml` |
+| `unsafe` | Not a safe regular `qcow2` file |
+
+`--json` returns `root` and the four arrays. The scan exits `0` whenever it completes, even with findings, so a script must check `missing` and `unsafe` itself:
 
 ```bash
-barn repo scan /srv/barn
-barn --json repo scan /srv/barn
+barn --json repo scan /srv/barn | jq -e '(.missing + .unsafe) | length == 0'
 ```
 
 ## `barn repo build` {#barn-repo-build}
@@ -30,11 +43,9 @@ barn --json repo scan /srv/barn
 barn repo build <root> [flags]
 ```
 
-Validate `repo.yaml`, inspect the declared qcow2 artifacts with `qemu-img`, calculate final digests/sizes, and atomically generate `catalog.json`. Missing or unsafe artifacts fail the build; untracked files are omitted. `repo.yaml` and image bytes are preserved.
+Validate `repo.yaml`, inspect each declared artifact with `qemu-img`, and atomically write `catalog.json` with the final digests and sizes. `repo.yaml` and the images are only read. A `missing` or `unsafe` artifact fails the build; `untracked` files are left out.
 
-This command does not sign or publish a catalog. Increment the revision for changed contents, keep artifact filenames immutable, and use the separate contributor signing tools before publication. See [repository format](../../images/#static-repository-format).
-
-No local options beyond `--help`; global presentation options still apply.
+Increment `revision` whenever the catalog contents change, or the build stops with `bump revision first`. Keep artifact filenames immutable, and upload new images before the catalog that names them. `build` does not sign: a local directory or HTTPS repository may serve the catalog unsigned ([trust rules](../../images/#trust-and-verification)), and the official repositories are signed separately with the contributor signing tools.
 
 ```bash
 barn repo build /srv/barn
@@ -47,9 +58,7 @@ barn --json repo build /srv/barn
 barn repo verify <root> [flags]
 ```
 
-Rebuild the expected catalog in memory and require byte-for-byte agreement with the existing `catalog.json`, using `repo.yaml` and actual image bytes. Requires `qemu-img`. It checks repository consistency; detached-signature verification belongs to catalog activation and the signing tools.
-
-No local options beyond `--help`; global presentation options still apply.
+Rebuild the catalog in memory from `repo.yaml` and the actual image bytes, and require a byte-for-byte match with the existing `catalog.json`. Requires `qemu-img`. Run it before publishing or after copying a repository. It checks consistency only; clients check signatures when they activate the catalog.
 
 ```bash
 barn repo verify /srv/barn
@@ -58,6 +67,4 @@ barn --json repo verify /srv/barn
 
 ## Implementation {#implementation}
 
-[command_repo.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_repo.go)
-
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.4.0.
+[command_repo.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_repo.go) · [repo.go](https://github.com/pgsty/barn/blob/v1.4.0/internal/image/repo.go)

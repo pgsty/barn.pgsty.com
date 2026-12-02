@@ -29,14 +29,14 @@ The table below lists the `stable` channel targets in catalog `2026112601`. See 
 | `u26` | `20261108.0.1` | `u`, `ubuntu`, `ubuntu26`, `ubuntu2604`, `resolute` | `u26a`, `ua` / `u26x`, `u26i`, `ux`, `ui` |
 {.wide .expand}
 
-Unversioned family shorthands point to the newest mainstream family (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`; in Barn 1.2.0, `rocky` mapped to `el9` and `ubuntu` mapped to `u24`). Appending `a` selects `arm64`, and appending `x` or `i` selects `amd64`—accepted everywhere an image reference is read (`image info/pull`, `--image/-I`, `BARN_IMAGE`, and `vm_image`, including `:channel` or `@version`). Conflicting explicit `--arch/-A` or `BARN_ARCH` values (including `native`) fail closed across all commands, while an inventory's default `vm_arch: native` defers to an architecture-suffixed `vm_image`; when `vm_image` is omitted, the catalog default remains `u24`.
+Unversioned family shorthands point to the newest mainstream family (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`; in Barn 1.2.0, `rocky` mapped to `el9` and `ubuntu` mapped to `u24`). Appending `a` selects `arm64`, and appending `x` or `i` selects `amd64`—accepted everywhere an image reference is read (`image info/pull`, `--image/-I`, `BARN_IMAGE`, and `vm_image`, including `:channel` or `@version`). For `image info/pull`, an explicit `-A` must name the matching architecture. Inventory commands also honor `BARN_ARCH`. An inventory's default `vm_arch: native` defers to an architecture-suffixed `vm_image`; when `vm_image` is omitted, the catalog default remains `u24`.
 
 Distribution notes:
 
 - `u22`, `u24`, and `u26` are Ubuntu 22.04, 24.04, and 26.04 LTS; `d12` and `d13` are Debian 12 and 13. Barn's image recipe builds them from the distributions' cloud images: the image ships a `dba` user (UID/GID 88), XFS userspace tools are present, and `en_US.UTF-8` is available while `C.UTF-8` stays the default locale.
 - `el7` is CentOS Linux 7.9 (`amd64` BIOS), and `el8`, `el9`, and `el10` are Rocky Linux (`amd64` and `arm64` UEFI). All three Rocky families go through Barn's recipe (`dba`, UID/GID 88). The current `el10` images also include signed kernel modules required by Docker's default bridge networking, iptables firewall rules, and overlay filesystem. `el7` remains the distribution's unmodified cloud image.
 - `cloud-init` configures accounts and networking on first boot for every image.
-- Running `barn update` updates what `:stable` or a numeric prefix resolves to for new nodes without altering running VMs or pinned `@version` selectors. If an existing inventory uses a channel or prefix whose target changed in the updated catalog, `barn plan` and `barn up` report the image drift and require `barn recreate` before replacing any node.
+- After a catalog refresh, existing nodes with unchanged definitions use their recorded image, even if the version has left the catalog. New nodes and explicit `barn recreate` operations resolve the selected image against the active catalog. [Catalog rotation tests](https://github.com/pgsty/barn/blob/v1.4.0/internal/linuxvm/catalog_rotation_test.go)
 
 | Alias | Distribution | Architectures | Boot | Status |
 |---|---|---|---:|---|
@@ -93,7 +93,7 @@ BARN_REPO=/absolute/local/repository barn up
 
 ## Trust and verification {#trust-and-verification}
 
-Release binaries embed both production Ed25519 public verification keys (private signing keys live outside the source repository). Catalog activation rejects unknown signing keys, malformed JSON, conflicting content at the same revision number (equivocation), and revisions lower than the repository's highest accepted revision unless `--allow-downgrade` is passed to `barn image sync`. A missing or failed signature and an equivocating revision exit `7` (`integrity`; see [exit codes](../cli/#exit-codes)). A new trusted signature over identical catalog bytes is accepted, which also repairs a damaged cached signature.
+Release binaries embed both production Ed25519 public verification keys (private signing keys live outside the source repository). Catalog activation rejects unknown signing keys, malformed JSON, conflicting content at the same revision number (equivocation), and revisions lower than the repository's highest accepted revision unless `--allow-downgrade` is passed to `barn image sync`. A missing required signature, an invalid signature, or a revision with conflicting bytes produces [exit code `7` (`integrity`)](../cli/#exit-codes). A new trusted signature over identical catalog bytes is accepted, which also repairs a damaged cached signature.
 
 Every cached or imported image must be a standalone `qcow2` file matching its declared byte size and SHA-256 digest, with no backing file, external data file, encryption, or unknown incompatible `qcow2` feature bits. Barn marks verified base images read-only and creates copy-on-write overlay disks for each VM node.
 

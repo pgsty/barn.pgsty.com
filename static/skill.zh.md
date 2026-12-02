@@ -23,7 +23,7 @@ Barn 只负责把机器准备好。机器上装什么，比如 Pigsty、数据�
 ## 心智模型
 
 - **每个用户只有一套 Linux 部署。** 状态保存在 `$BARN_HOME`（默认 `~/.barn`）。换目录不会多出一套实验环境，在任何目录里运行 `barn up`，面对的都是同一套部署。
-- **清单就是期望状态。** 清单是静态的 Ansible YAML：IP 作为主机键，`vm_*` 描述硬件，Barn 不读的变量（例如 Pigsty 的 `pg_*`）原样留给上层。`-f` 优先，否则在当前目录依次查找 `barn.yml`、`barn.yaml`、`pigsty.yml`、`pigsty.yaml`。`plan` 看差异，`up` 收敛；CPU 和内存用 `resize` 调整，镜像、磁盘、共享目录的变化用 `recreate`。
+- **清单就是期望状态。** 清单是静态的 Ansible YAML：IP 作为主机键，`vm_*` 描述硬件，Barn 不读的变量（例如 Pigsty 的 `pg_*`）原样留给上层。`-f` 优先，否则在当前目录依次查找 `barn.yml`、`barn.yaml`、`pigsty.yml`、`pigsty.yaml`。`plan` 看差异，`up` 收敛；用 `resize` 调整 CPU、内存或扩大受支持的根分区。更换基础镜像、调整数据盘布局或修改共享目录时，使用 `recreate`。
 - **删除永远是显式的。** 从 YAML 里删掉主机不会删除虚拟机，`plan` 只会把它标成 `missing`；只有 `destroy` 和 `purge` 会删除。
 - **一个 /24 私网。** `.1` 是宿主，`.2`–`.8` 保留，节点从 `.9` 起。节点名只能用小写字母、数字和连字符。
 - **默认值。** 镜像 `u24`（Ubuntu 24.04），每个节点 1 vCPU、2 GiB 内存、64 GiB 根盘，另有 128 GiB 测试盘挂在 `/data`，登录用户 `dba`。磁盘都是精简置备。
@@ -34,7 +34,7 @@ Barn 只负责把机器准备好。机器上装什么，比如 Pigsty、数据�
 - 文档：<https://barn.pgsty.com/docs/>（中文在 `/zh/docs/` 下）。在任意页面 URL 后加 `index.md` 可以读取 Markdown；<https://barn.pgsty.com/llms.txt>（中文 `/zh/llms.txt`）列出了全部页面。
 - 本机版本：`barn version` 和 `barn <command> --help`。文档描述当前稳定版，本机可能更旧；参数以本机帮助为准，缺功能时建议用户升级。
 - 实际状态：`barn status`、`barn plan`、`barn mac ls`。加 `--json` 得到结构化结果，退出码的含义见 CLI 契约。
-- 源码与发布：<https://github.com/pgsty/barn>，发布说明见 <https://barn.pgsty.com/zh/blog/release/>。
+- 源码与发布：<https://github.com/pgsty/barn>，发布说明见 <https://barn.pgsty.com/zh/release/>。
 - 目标项目自己的 `AGENTS.md`、`CLAUDE.md`、`README` 和 `Makefile` 对该项目有约束力。
 
 文档目录（路径相对于 `https://barn.pgsty.com/zh/docs/`）：
@@ -126,7 +126,7 @@ barn up -f pigsty.yml
 
 ### 脚本与 CI
 
-无人值守时，先用 `validate`、`plan`、`setup --dry-run` 看清计划，再运行 `setup --yes` 和 `up --json`。管理 SSH 就绪时 `up` 就返回 0，即使数据盘、私网或共享目录报告了限制，所以要检查 JSON 中每个节点的 `warnings` 和 `repairs`。要在多台客机里批量跑脚本，用 `barn provision --script`，脚本应当可以重复执行。参考 `start/automation/` 和 `reference/cli/#exit-codes`。
+无人值守时，先用 `validate`、`plan`、`setup --dry-run` 看清计划，再运行 `setup --yes` 和 `up --json`。默认情况下，`up` 会通过管理 SSH 核对客机就绪标记。即使数据盘、私网或共享目录报告限制，命令也可能返回 0，应检查 JSON 中每个节点的 `warnings` 和 `repairs`。要在多台客机里批量跑脚本，用 `barn provision --script`，脚本应当可以重复执行。参考 `start/automation/` 和 `reference/cli/#exit-codes`。
 
 ### macOS 虚拟机
 

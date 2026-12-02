@@ -23,7 +23,7 @@ Requests are often a sentence or two: "spin up an Ubuntu box to try this", "give
 ## Mental model
 
 - **One Linux deployment per user.** State lives in `$BARN_HOME` (default `~/.barn`). Changing directories does not create another lab; `barn up` in any directory acts on the same deployment.
-- **The inventory is desired state.** It is static Ansible YAML: IPs are host keys, `vm_*` variables describe hardware, and variables Barn does not read (such as Pigsty's `pg_*`) are left for the layer above. `-f` wins; otherwise Barn looks for `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml` in the working directory, in that order. `plan` shows the difference and `up` converges; CPU and memory change with `resize`, while image, disk, and share changes need `recreate`.
+- **The inventory is desired state.** It is static Ansible YAML: IPs are host keys, `vm_*` variables describe hardware, and variables Barn does not read (such as Pigsty's `pg_*`) are left for the layer above. `-f` wins; otherwise Barn looks for `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml` in the working directory, in that order. `plan` shows the difference and `up` converges; `resize` changes CPU or memory and grows a supported root partition. Changing the base image, data-disk layout or shares requires `recreate`.
 - **Deletion is always explicit.** Removing a host from YAML does not delete its VM; `plan` marks it `missing`. Only `destroy` and `purge` delete.
 - **One /24 private network.** `.1` is the host, `.2`–`.8` are reserved, and nodes start at `.9`. Node names use lowercase letters, digits, and hyphens only.
 - **Defaults.** Image `u24` (Ubuntu 24.04); per node 1 vCPU, 2 GiB of memory, a 64 GiB root disk, and a 128 GiB test disk at `/data`; login user `dba`. All disks are thin-provisioned.
@@ -34,7 +34,7 @@ Requests are often a sentence or two: "spin up an Ubuntu box to try this", "give
 - Documentation: <https://barn.pgsty.com/docs/> (Chinese under `/zh/docs/`). Append `index.md` to any page URL to read its Markdown; <https://barn.pgsty.com/llms.txt> (Chinese: `/zh/llms.txt`) lists every page.
 - Installed version: `barn version` and `barn <command> --help`. The documentation describes the current stable release and the local binary may be older; trust the local help for options, and suggest an upgrade when a feature is missing.
 - Actual state: `barn status`, `barn plan`, `barn mac ls`. Add `--json` for structured results; the CLI contracts define the exit codes.
-- Source and releases: <https://github.com/pgsty/barn>; release notes at <https://barn.pgsty.com/blog/release/>.
+- Source and releases: <https://github.com/pgsty/barn>; release notes at <https://barn.pgsty.com/release/>.
 - The target project's own `AGENTS.md`, `CLAUDE.md`, `README`, and `Makefile` are binding for that project.
 
 Documentation map (paths relative to `https://barn.pgsty.com/docs/`):
@@ -126,7 +126,7 @@ Nodes in one deployment can each run a different distribution by setting their o
 
 ### Scripts and CI
 
-For unattended runs, review the plan with `validate`, `plan`, and `setup --dry-run`, then run `setup --yes` and `up --json`. `up` exits 0 once management SSH is ready, even when a data disk, the private network, or a share reported a limitation, so check each node's `warnings` and `repairs` in the JSON. To run a script on several guests, use `barn provision --script` and make the script safe to re-run. See `start/automation/` and `reference/cli/#exit-codes`.
+For unattended runs, review the plan with `validate`, `plan`, and `setup --dry-run`, then run `setup --yes` and `up --json`. By default, `up` reads the guest readiness marker over management SSH. It can still exit 0 when a data disk, the private network, or a share reported a limitation, so check each node's `warnings` and `repairs` in the JSON. To run a script on several guests, use `barn provision --script` and make the script safe to re-run. See `start/automation/` and `reference/cli/#exit-codes`.
 
 ### macOS VMs
 

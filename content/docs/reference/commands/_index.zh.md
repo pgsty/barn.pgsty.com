@@ -4,7 +4,7 @@ linkTitle: 命令参考
 description: 逐项介绍 Barn 全部命令的语法、局部选项、默认值、使用示例与版本范围。
 weight: 5
 date: 2026-11-11
-lastmod: 2026-11-27
+lastmod: 2026-12-02
 icon: fa-solid fa-terminal
 no_list: true
 ---
@@ -13,7 +13,7 @@ no_list: true
 
 ## 版本基线 {#versions}
 
-本参考对应 **Barn 1.4.0**。本版新增 `barn image update`，可预览、下载和清理缓存。 [发布源码](https://github.com/pgsty/barn/tree/v1.4.0)
+本参考对应 **Barn 1.4.0**。本版新增 `barn image update` 及其五个局部选项，可预览、下载和清理缓存。[发布源码](https://github.com/pgsty/barn/tree/v1.4.0)
 
 | 标记 | 可用范围 | 行为 |
 |---|---|---|
@@ -23,7 +23,7 @@ no_list: true
 | **1.4.0** | 1.4.0 新增 | `barn image update`、目录签名密钥轮换、Debian 13.8 双架构镜像、立即关闭运行中 Linux VM 的 purge |
 {.wide .expand}
 
-从 1.1.0 升级时如需保留旧资源默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`，并检查 `barn plan`。已应用 VM 的资源会保留到显式执行资源变更操作为止。用 `barn version` 和 `barn COMMAND --help` 核对已安装构建；另见[发布说明](/zh/blog/release/1.4.0/)与[验证记录](/zh/docs/about/history/#release-1-4-0)。
+从 1.1.0 升级时如需保留旧资源默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`，并检查 `barn plan`。已应用 VM 的资源会保留到显式执行资源变更操作为止。用 `barn version` 和 `barn COMMAND --help` 核对已安装构建；另见[发布说明](/zh/release/1.4.0/)与[验证记录](/zh/docs/about/history/#release-1-4-0)。
 
 ## 命令索引 {#command-index}
 
@@ -38,7 +38,7 @@ no_list: true
 | 发布宿主名称 | [hosts install](access/#barn-hosts-install)、[hosts uninstall](access/#barn-hosts-uninstall) |
 | 校准时钟 | [time status、sync、auto](time/) |
 | 刷新目录 | [update](image/#barn-update)、[image sync](image/#barn-image-sync)、[image reset](image/#barn-image-reset) |
-| 管理 Linux 镜像 | [image list](image/#barn-image-list)、[info](image/#barn-image-info)、[pull](image/#barn-image-pull)、[update](image/#barn-image-update)、[import](image/#barn-image-import)、[prune](image/#barn-image-prune) |
+| 管理 Linux 镜像 | [image list](image/#barn-image-list)、[info](image/#barn-image-info)、[pull](image/#barn-image-pull)、[update（1.4.0）](image/#barn-image-update)、[import](image/#barn-image-import)、[prune](image/#barn-image-prune) |
 | 维护镜像仓库 | [repo scan](repo/#barn-repo-scan)、[build](repo/#barn-repo-build)、[verify](repo/#barn-repo-verify) |
 | 宿主网络 | [network status](network/#barn-network-status)、[install](network/#barn-network-install)、[uninstall](network/#barn-network-uninstall) |
 | 原生 macOS VM | [mac ls](mac/#barn-mac-ls)、[up](mac/#barn-mac-up)、[start](mac/#barn-mac-start)、[stop](mac/#barn-mac-stop)、[restart](mac/#barn-mac-restart)、[configure](mac/#barn-mac-configure)、[recreate](mac/#barn-mac-recreate)、[destroy](mac/#barn-mac-destroy) |

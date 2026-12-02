@@ -1,13 +1,16 @@
 ---
 title: 宿主网络命令
-description: 检查、安装和移除 Linux 客机使用的固定 IP 网络。
+description: 检查、安装、修复和移除让 Linux 节点彼此互通的固定 IP 网络。
 weight: 60
 date: 2026-11-11
+lastmod: 2026-12-02
 ---
 
-检查、安装和移除 Linux 客机使用的固定 IP 网络。
+每个 Linux 节点都有两张网卡：一张经 QEMU 内置 NAT 访问互联网，另一张接入固定的 `/24` 网段，宿主和其他节点通过清单中写明的地址访问它（见[为什么是两张网卡](/zh/blog/design/fixed-ip-two-nics/)）。这些命令管理第二个网络在宿主侧的部分：macOS 上是 `socket_vmnet`，Linux 上是 `barn0` 网桥。`barn setup` 和在终端中首次执行的 `barn up` 会自动安装它（见[宿主准备](../setup/#barn-setup)）；检查、修复、调整或移除它时再用这些命令。
 
-本参考对应 **Barn 1.4.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+宿主上所有 Linux 客机共用一个网络，原生 Mac 虚拟机另有自己的网络。`install` 和 `uninstall` 先打印需要提权的计划，在终端中会先询问再执行。没有终端或使用 `--json`、`--yaml` 时只打印计划；`--yes` 不经询问直接执行，不过 `sudo` 仍可能要求输入密码。
+
+`barn network` 也可以写作 `n` 或 `net`。所有命令都接受[全局选项](/zh/docs/reference/commands/#global-options)；**可用版本** 列从 1.1.0 起标注各选项的可用版本（见[版本基线](/zh/docs/reference/commands/#versions)）。
 
 ## `barn network status` {#barn-network-status}
 
@@ -15,7 +18,7 @@ date: 2026-11-11
 barn network status [flags]
 ```
 
-检查宿主上供 Linux 客机使用的唯一 Barn 网络，包括后端、已安装 CIDR、归属、健康状态和生命周期预检发现。`--cidr` 指定预期子网，省略时检查已安装子网；本操作只读。每个原生 Mac VM 的独立网络另行管理。
+显示后端、已安装的 CIDR、归属、健康状态，以及生命周期命令在改动前检查的预检结果。本命令只读。`--cidr` 按预期子网检查，省略时检查已安装的子网。结果为 `partial` 或 `invalid` 时，请参阅[故障排查](../../../start/troubleshooting/#network-is-partial-or-invalid)。
 
 别名：`st`。
 
@@ -35,11 +38,9 @@ barn --json network status --cidr 10.10.10.0/24
 barn network install [flags]
 ```
 
-在 macOS 上，如果共享服务已启动，但 vmnet 配置中既没有自定义子网地址，也没有掩码，Barn 可以继续安装或修复已有同网段网络。如果预览时无法读取配置，Barn 会提示在用户批准后、写入网络文件或重启 `socket_vmnet` 前检查这两项。如果子网与现有网卡、路由或节点地址冲突，预览就会报告阻塞。批准后，若配置仍不可读、冲突或地址与掩码只配置了一项，操作会在修改宿主前停止。
+按 `--cidr` 安装或修复后端：macOS 上是 `socket_vmnet`，可选 `host` 或 `shared` vmnet 模式；Linux 上通过当前活动的网络管理器配置 `barn0`，只接受 `host`。已有网络必须与所选子网和模式一致，修改任一项之前先用 `status` 检查。
 
-检查或安装宿主网络后端：macOS 使用 `socket_vmnet`，Linux 通过活动网络管理器配置 `barn0`。终端先展示提权计划并询问；结构化或非交互调用默认仅预览，`--yes` 才执行。新 Mac 建议先用 `setup` 获取锁定的 socket_vmnet 压缩包。
-
-`--archive`、`--interface-id` 仅适用于 macOS，`host/shared` 是 macOS vmnet 模式，Linux 不接受 `shared`。已有网络必须匹配所选配置，变更子网或模式前先检查状态。
+全新的 Mac 请改用 `barn setup`。首次安装需要锁定版本的 `socket_vmnet` 压缩包和新的 vmnet 接口 UUID，这两者由 setup 提供；不同时提供 `--archive` 和 `--interface-id` 时，`network install` 以退出码 `3` 失败，原因为 `network_absent`，并建议执行 `barn setup`。这两个选项仅适用于 macOS。
 
 别名：`i`。
 
@@ -57,13 +58,17 @@ barn network install --json
 barn network install --cidr 10.10.10.0/24 --yes
 ```
 
+### macOS 互联网共享 {#macos-internet-sharing}
+
+开启互联网共享时也可以安装或修复网络，前提是其 vmnet 配置既没有设置自定义子网地址，也没有设置掩码。预览时若无法读取这些配置，会注明这一点，Barn 在你批准后、写入网络文件或重启 `socket_vmnet` 之前再检查。子网与现有网卡、路由或节点地址冲突时，预览阶段就会阻止该计划。批准后若发现配置不可读、存在冲突或只设置了其中一项，操作会在改动宿主之前停止。
+
 ## `barn network uninstall` {#barn-network-uninstall}
 
 ```text
 barn network uninstall [flags]
 ```
 
-仅移除 Barn 管理的网络配置并恢复已记录的宿主设置，运行中 Linux 客机会阻止卸载，应先停止。终端模式显示计划后询问，结构化或非交互调用默认预览，`--yes` 才执行。不会删除 VM 磁盘或原生 Mac 网络。
+移除 Barn 管理的网络配置，并恢复安装时记录的宿主设置。请先停止 Linux 节点；只要有节点在运行，卸载就会拒绝执行。终端提问 `Remove the Barn network? [y/N]` 默认为否。虚拟机磁盘和原生 Mac 虚拟机的网络保持原样。
 
 别名：`u`。
 
@@ -81,5 +86,3 @@ barn network uninstall --yes
 ## 实现依据 {#implementation}
 
 [command_network.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_network.go)
-
-发布源码与 1.1.0–1.4.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

@@ -29,7 +29,7 @@ hero:
     - { label: 运行 macOS 虚拟机, url: docs/start/macos/, icon: fa-brands fa-apple, style: ghost }
   detail:
     label: 了解 1.4.0 的新变化
-    url: blog/release/1.4.0/
+    url: release/1.4.0/
 
 quickstart:
   eyebrow: 快速上手

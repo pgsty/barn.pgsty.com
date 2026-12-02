@@ -1,24 +1,25 @@
 ---
 title: Image Pipeline
-description: Validate or offline-normalize an explicit qcow2 candidate without downloading, uploading, or signing it.
+description: Contributor tools that validate or offline-normalize qcow2 candidates for Barn's official Linux images.
 weight: 40
 icon: fa-solid fa-diagram-project
+lastmod: 2026-12-02
 ---
 
-Use `packaging/image-pipeline/build.sh` in the Barn source checkout to validate or offline-normalize a downloaded `qcow2` candidate against an expected SHA-256 digest. The builder runs locally without network access, signing keys, or changes to Barn runtime state, and produces a `testing` candidate bundle ready for smoke testing and release review.
+This page is for contributors who build Barn's official Linux images; if you only use images, skip it. To share images of your own, [build a static repository](../../start/images/#build-a-static-repository) instead.
 
-Host requirements:
+The tools live under `packaging/image-pipeline/` in the Barn source checkout. `build.sh` turns one downloaded `qcow2` with a known SHA-256 into a `testing` candidate bundle, either validated as it is or normalized offline; `build-official.py` runs it over the official matrix and assembles a candidate repository. The builder needs no network access or signing keys and leaves Barn's runtime state alone. Its output then goes through live smoke tests and release review.
 
-- **Tools**: Python 3 and `qemu-img` for all modes; `offline` mode also requires working `libguestfs` tools (`virt-customize` and `virt-cat`). You can override tool binaries with `--qemu-img`, `--virt-customize`, and `--virt-cat` or the `QEMU_IMG`, `VIRT_CUSTOMIZE`, and `VIRT_CAT` environment variables.
-- **Out-of-tree storage**: Keep source images, RPM/DEB package caches, and output directories outside the Git working tree (the repository tracks recipes and lockfiles only).
-- **Architecture**: `--arch` records the target metadata architecture; run `offline` customization on a host where `libguestfs` can execute the guest's architecture.
+- **Tools**: Python 3 and `qemu-img`; `offline` mode also needs working `libguestfs` tools (`virt-customize`, `virt-cat`). Override them with `--qemu-img`, `--virt-customize`, and `--virt-cat`, or with `QEMU_IMG`, `VIRT_CUSTOMIZE`, and `VIRT_CAT`.
+- **Storage**: keep source images, RPM/DEB package caches, and output directories outside the Git working tree, which tracks only recipes and lockfiles.
+- **Architecture**: `--arch` records the target architecture in the metadata; run `offline` customization where `libguestfs` can execute that architecture.
 
 ## Modes and profiles {#modes-and-profiles}
 
-- **`validate`**: Copies and re-hashes the source image, verifies a single-file `qcow2` structure with `qemu-img check`, and writes an evidence bundle without modifying guest files or credentials.
-- **`offline`**: Runs `virt-customize --no-network` and `virt-cat` on the staged copy to normalize guest access: it verifies that UID/GID `88` is free of unrelated accounts, configures the locked `dba`/`admin` identity, disables SSH password and root login, strips SSH host keys, shell history, machine-id, and `cloud-init` caches, restores SELinux labels, and verifies a deterministic guest marker.
+- **`validate`** copies and re-hashes the source, checks that it is a single-file `qcow2` with `qemu-img check`, and writes an evidence bundle without touching guest files or credentials.
+- **`offline`** normalizes guest access on a staged copy with `virt-customize --no-network` and `virt-cat`: it confirms UID/GID `88` is free of unrelated accounts, configures the locked `dba`/`admin` identity, disables SSH password and root login, strips SSH host keys, shell history, machine-id, and `cloud-init` caches, restores SELinux labels, and reads back a deterministic guest marker.
 
-`build.sh` defaults to `--profile base`. The available profiles are:
+The profile adds distribution-specific steps; `build.sh` defaults to `--profile base`:
 
 | Profile | Normalization steps | Package inputs |
 |---|---|---|
@@ -29,15 +30,11 @@ Host requirements:
 | `d12`, `d13` | Base normalization plus offline XFS userspace tools and `en_US.UTF-8` / `C.UTF-8` locale setup | Locked DEB dependency set |
 {.wide .expand}
 
-`validate` mode accepts only `--profile base`. In `offline` mode, `el8`, `el10`, `d12`, and `d13` require both `--package-lock` and `--package-cache` matching the profile and architecture. For official catalog targets, use `build-official.py` to drive these inputs automatically.
+`validate` accepts only `--profile base`. In `offline` mode, `el8`, `el10`, `d12`, and `d13` require `--package-lock` and `--package-cache` matching the profile and architecture; `build-official.py` supplies both for official targets.
 
 ## Official candidate matrix {#official-candidate-matrix}
 
-`packaging/image-pipeline/build-official.py` builds the ten offline-normalized official targets—Debian 12/13 (`d12`, `d13`) and Rocky Linux 8/9/10 (`el8`, `el9`, `el10`) on `amd64` and `arm64`—using the upstream URLs, package locks, release versions, SHA-256 digests, and `SOURCE_DATE_EPOCH` pinned in `official-v1.json` (the catalog's Ubuntu artifacts come from the same recipe run directly by `pipeline.py`; Ubuntu cloud images already ship `xfsprogs`, so they need no offline package lock).
-
-The inputs for catalog `2026112601` use Debian builds `20261117-2665` / `20261123-2671` and Rocky Linux 9.9 / 10.3. Both Rocky 10 architectures lock kernel packages to `6.12.0-264.16.1.el10_3`; the [refresh record](/blog/design/image-refresh-20261121/) covers native acceptance and publication.
-
-Both Debian 13.8 builds passed native boot and XFS persistence tests. [Debian image acceptance](/blog/design/image-refresh-20261126/)
+`build-official.py` builds the ten official targets, Debian 12 and 13 (`d12`, `d13`) and Rocky Linux 8, 9, and 10 (`el8`, `el9`, `el10`), each on `amd64` and `arm64`, from the upstream URLs, package locks, release versions, SHA-256 digests, and `SOURCE_DATE_EPOCH` pinned in `official-v1.json`. `--list` prints what your checkout pins; the [latest image refresh](/blog/design/image-refresh-20261121/) records how the current inputs were accepted. Ubuntu artifacts come from the same recipe run directly by `pipeline.py`, and need no offline package lock because Ubuntu cloud images already ship `xfsprogs`.
 
 ```bash
 ./packaging/image-pipeline/build-official.py --list
@@ -49,12 +46,9 @@ Both Debian 13.8 builds passed native boot and XFS persistence tests. [Debian im
   --target d13/arm64 --fetch
 ```
 
-Usage notes:
+Create `--source-cache`, `--package-cache`, and `--output` beforehand and pass canonical absolute paths. `--fetch` downloads missing pinned HTTPS inputs and verifies their SHA-256 before `virt-customize --no-network` runs; without it, every locked input must already be cached. Omit `--target` to build all ten, or repeat it for a subset.
 
-- Create `--source-cache`, `--package-cache`, and `--output` beforehand and pass canonical absolute paths. With `--fetch`, the wrapper downloads any missing pinned HTTPS inputs and verifies their SHA-256 digests before running `virt-customize --no-network`; without `--fetch`, all locked inputs must already be present in the cache directories.
-- Omit `--target` to build all ten targets, or repeat `--target` to build a subset. `--list` prints the exact releases pinned in your checkout.
-
-Once all ten target bundles have been built, assemble them into a candidate static repository by passing the **parent directory** (or repeating `--assemble-from` across multiple parent directories) that contains the bundle directories:
+Once all ten bundles exist, assemble a candidate static repository from the **parent directory** that holds them, repeating `--assemble-from` for bundles spread over several parents:
 
 ```bash
 ./packaging/image-pipeline/build-official.py \
@@ -62,7 +56,7 @@ Once all ten target bundles have been built, assemble them into a candidate stat
   --output /absolute/new-candidate-repository
 ```
 
-`--assemble-from` requires exactly one bundle for each of the ten targets and writes to a new `--output` path that does not yet exist, invoking `barn repo build` and `barn repo verify` (using `barn` on `PATH` or `--barn /absolute/path/to/barn`). The assembled repository maps its channels to `candidate` (for example `d13:candidate`) with status `testing` so you can run live VM acceptance checks before promoting images to `stable` and `supported`.
+Assembly requires exactly one bundle per target and a new `--output` path that does not exist yet. It runs `barn repo build` and `barn repo verify` with the `barn` on `PATH` or `--barn /absolute/path/to/barn`. The result maps channels to `candidate` (for example `d13:candidate`) with status `testing`, ready for live VM acceptance before promotion to `stable` and `supported`.
 
 ## Validate a single downloaded image {#validate-a-single-downloaded-image}
 
@@ -83,13 +77,9 @@ SOURCE_DATE_EPOCH=1787486400
   --manifest-version 2026082903
 ```
 
-Path and size constraints:
+`--source` must be a canonical absolute path to a regular file, not a symlink, of at most 16 GiB; that cap is the recipe's, while Barn checks runtime images against their catalog size ([local import](../images/#local-image-import)). `--output` must be a new path in an existing directory. The builder takes an adjacent lockfile, stages in a `0700` temporary directory, and renames the finished bundle into place; on failure it removes only its staging directory.
 
-- `--source` must be a canonical absolute path to a regular file (not a symlink) up to 16 GiB, and `--output` must be a new path inside an existing parent directory.
-- Barn validates runtime image artifacts against their declared catalog sizes (or actual file size on local import; see [Local image import](../images/#local-image-import)). The contributor pipeline retains its own recipe bounds.
-- The builder acquires an adjacent lockfile, stages work in a `0700` temporary directory, and atomically renames the completed bundle into `--output` (cleaning up only its staging directory on failure).
-
-Each completed output bundle contains:
+Each completed bundle contains:
 
 | File | Purpose |
 |---|---|
@@ -99,8 +89,17 @@ Each completed output bundle contains:
 | `provenance.intoto.json` | SLSA build provenance statement |
 | `sbom.spdx.json` | SPDX software bill of materials covering declared pipeline inputs and injected packages |
 | `validation.json` | Before/after `qcow2` checks, normalization marker results, and pending release gates |
-| `checksums.txt` | SHA-256 checksums of all files in the bundle |
+| `checksums.txt` | SHA-256 checksums of the other files in the bundle |
 | `package-lock.json` | Included when the profile installs locked RPM/DEB packages |
 {.wide .expand}
 
-With fixed inputs and tool versions, `validate` mode is byte-for-byte reproducible; for `offline` mode, build the candidate twice and compare the bundles when preparing release evidence. Promoting a candidate to a public `supported` release requires running live VM smoke tests across target host/guest combinations, updating `repo.yaml` with the new catalog `revision` and `supported` status, running `barn repo build` and `barn repo verify`, signing `catalog.json.minisig`, and verifying the published repository endpoints.
+## Promote a candidate {#promote-a-candidate}
+
+With fixed inputs and tool versions, `validate` mode is byte-for-byte reproducible; for `offline` mode, build the candidate twice and compare the bundles as release evidence. To promote a candidate to a public `supported` release:
+
+1. Run live VM smoke tests across the target host and guest combinations.
+2. Update `repo.yaml` with the new catalog `revision` and `supported` status.
+3. Run `barn repo build` and `barn repo verify`.
+4. Sign `catalog.json` and publish its detached signature as `catalog.json.minisig`.
+5. Verify the published repository endpoints.
+{.steps}

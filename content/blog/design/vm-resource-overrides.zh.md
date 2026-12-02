@@ -173,7 +173,7 @@ DNS 已拆成独立设计，不将 hosts 发布或服务域名混入这六个规
 | C：根盘原地增长 | resize 的 D 参数、变化分类、停机扩盘、客机扩展、部分失败恢复 | 不缩盘、不丢原数据、身份保持、真实容量验证、运行/停机状态和重复执行 |
 {.wide .expand}
 
-A、B、C 与 SPEC 显示均已实现；根盘扩容经过独立的 ext4/XFS 真机验收。源码还应覆盖 [模板生成](https://github.com/pgsty/barn/blob/main/internal/config/template.go)、[setup](https://github.com/pgsty/barn/blob/main/cmd/barn/setup.go)、[resize 边界](https://github.com/pgsty/barn/blob/main/internal/private/resize.go) 与 [根盘创建](https://github.com/pgsty/barn/blob/main/internal/disk/disk.go) 的回归。
+A、B、C 与 SPEC 显示均已实现；根盘扩容经过独立的 ext4/XFS 真机验收。源码还应覆盖 [模板生成](https://github.com/pgsty/barn/blob/main/internal/config/template.go)、[setup](https://github.com/pgsty/barn/blob/main/cmd/barn/setup.go)、[resize 边界](https://github.com/pgsty/barn/blob/main/internal/linuxvm/resize.go) 与 [根盘创建](https://github.com/pgsty/barn/blob/main/internal/disk/disk.go) 的回归。
 
 本轮验收覆盖 `internal/config/resources_test.go`、`cmd/barn/vm_inputs_test.go`，并运行 `make build`、源码 `make check` 和站点 `make check`。构建与只读 CLI 验收使用临时 `BARN_HOME`；没有对现有 VM 或宿主网络执行变更。根盘扩容还覆盖 `internal/private/root_resize_test.go` 与独立临时部署的 [真机验收](/zh/blog/design/root-disk-growth/)。当前契约见 [规格覆盖](/zh/docs/reference/configuration/#specification-overrides) 与 [SPEC 显示](/zh/docs/reference/cli/#vm-specification-flags)。
 

@@ -1,13 +1,16 @@
 ---
 title: Host Network Commands
-description: Inspect, install, and remove the fixed-IP network used by Linux guests.
+description: Inspect, install, repair, and remove the fixed-IP network that lets Linux nodes reach each other.
 weight: 60
 date: 2026-11-11
+lastmod: 2026-12-02
 ---
 
-Inspect, install, and remove the fixed-IP network used by Linux guests.
+Every Linux node gets two NICs: one reaches the Internet through QEMU's built-in NAT, and one sits on a fixed `/24` where the host and the other nodes reach it at the address your inventory names ([why two NICs](/blog/design/fixed-ip-two-nics/)). These commands manage the host side of that second network, `socket_vmnet` on macOS and the `barn0` bridge on Linux. `barn setup` and the first interactive `barn up` install it for you ([host preparation](../setup/#barn-setup)); use these commands to check, repair, reconfigure, or remove it.
 
-This reference covers **Barn 1.4.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+One network serves all Linux guests on the host; native Mac VMs have their own. `install` and `uninstall` print a privileged plan first and, on a terminal, ask before applying it. Without a terminal, or with `--json` or `--yaml`, they only print the plan; `--yes` applies it without asking, though `sudo` may still want a password.
+
+`barn network` also answers to `n` and `net`. Every command accepts the [global options](/docs/reference/commands/#global-options); **Available in** shows availability from the 1.1.0 baseline onward ([version baseline](/docs/reference/commands/#versions)).
 
 ## `barn network status` {#barn-network-status}
 
@@ -15,7 +18,7 @@ This reference covers **Barn 1.4.0**. Option tables mark the earliest version th
 barn network status [flags]
 ```
 
-Inspect the one host-wide Linux-guest network: backend, installed CIDR, ownership, health, and lifecycle preflight findings. `--cidr` checks an expected subnet; omitting it inspects the installed one. It is read-only. This network is separate from each native Mac VM’s private network.
+Show the backend, installed CIDR, ownership, health, and the preflight findings that lifecycle commands check before changing anything. It is read-only. `--cidr` checks against an expected subnet; without it, status inspects the installed one. For `partial` or `invalid` results, see [troubleshooting](../../../start/troubleshooting/#network-is-partial-or-invalid).
 
 Aliases: `st`.
 
@@ -35,11 +38,9 @@ barn --json network status --cidr 10.10.10.0/24
 barn network install [flags]
 ```
 
-On macOS, network installation and repair accept an active sharing service whose vmnet preferences have neither a custom subnet address nor a mask. If the preview cannot read the preferences, it reports the deferred check for both fresh installation and repair of an existing matching network; once approved, Barn checks both keys before writing network files or restarting `socket_vmnet`. A conflict with a live interface, route, or node address blocks installation or repair at preview time. An unreadable, conflicting, or partially configured subnet during the approved check also stops the operation without changing the host.
+Install or repair the backend for `--cidr`: `socket_vmnet` on macOS in `host` or `shared` vmnet mode, or `barn0` through the active Linux network manager, which accepts only `host`. An existing network must match the chosen subnet and mode, so check `status` before changing either.
 
-Inspect or install the host-wide backend: `socket_vmnet` on macOS or `barn0` through the active Linux network manager. On a terminal it shows a privileged plan and asks; structured/noninteractive calls only preview unless `--yes` is supplied. On a fresh Mac, use `setup` to obtain the pinned socket_vmnet archive first.
-
-`--archive` and `--interface-id` are macOS-only. `host`/`shared` are macOS vmnet modes; Linux rejects `shared`. An existing network must match the chosen configuration; review status before changing subnet or mode.
+On a fresh Mac, run `barn setup` instead. A first install needs a pinned `socket_vmnet` archive and a new vmnet interface UUID, which setup supplies; without both `--archive` and `--interface-id`, `network install` exits `3` with reason `network_absent` and suggests `barn setup`. Both flags are macOS-only.
 
 Aliases: `i`.
 
@@ -57,13 +58,17 @@ barn network install --json
 barn network install --cidr 10.10.10.0/24 --yes
 ```
 
+### macOS Internet Sharing {#macos-internet-sharing}
+
+Install and repair work while Internet Sharing is on, as long as its vmnet preferences set neither a custom subnet address nor a mask. If the preview cannot read those preferences, it says so, and Barn checks them after you approve, before writing network files or restarting `socket_vmnet`. A subnet that conflicts with a live interface, route, or node address blocks the plan at preview. Preferences that turn out unreadable, conflicting, or only half set stop the operation before the host changes.
+
 ## `barn network uninstall` {#barn-network-uninstall}
 
 ```text
 barn network uninstall [flags]
 ```
 
-Remove only Barn-owned network configuration and restore recorded host settings. Stop running Linux guests first: the operation refuses a live deployment. Terminal mode asks after showing the plan; structured/noninteractive calls preview unless `--yes` is set. This does not delete VM disks or native Mac networks.
+Remove Barn-owned network configuration and restore the host settings recorded at install. Stop the Linux nodes first; uninstall refuses while any node is running. The terminal question, `Remove the Barn network? [y/N]`, defaults to no. VM disks and native Mac VM networks stay in place.
 
 Aliases: `u`.
 
@@ -81,5 +86,3 @@ barn network uninstall --yes
 ## Implementation {#implementation}
 
 [command_network.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_network.go)
-
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.4.0.

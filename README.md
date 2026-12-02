@@ -21,9 +21,9 @@ This repository contains the bilingual documentation and blog site for Barn, pub
 
 Paper is the default visual preset. Readers can switch between Paper, Slate, Ink, and Terminal independently of light or dark mode from the Appearance menu.
 
-The guides and command reference cover **Barn 1.4.0**. The release adds `barn image update`, Debian 13.8 images for both architectures and signed catalog `2026112601`. [Release notes](content/blog/release/1.4.0.md) · [Command reference](content/docs/reference/commands/_index.md) · [Validation history](content/docs/about/history.md)
+Current guides and command references cover **Barn 1.4.0**, released on 2026-11-27. This version adds `barn image update`, ships Debian 13.8 on amd64 and arm64 in signed catalog `2026112601`, and powers off running Linux VMs immediately during purge. See the [release notes](content/release/1.4.0.md), [command reference](content/docs/reference/commands/_index.md), and [validation history](content/docs/about/history.md).
 
-Earlier release notes and validation records in [content/blog/release/](content/blog/release/) and [content/docs/about/history.md](content/docs/about/history.md) retain their original version numbers and test evidence.
+Earlier release notes and validation records in [content/release/](content/release/) and [content/docs/about/history.md](content/docs/about/history.md) retain their original version numbers and test evidence.
 
 ## Brand assets
 
@@ -58,7 +58,7 @@ make check
 
 `make build` and `make check` clear `HUGO_MODULE_REPLACEMENTS`, disable Go/Hugo workspaces (`GOWORK=off`, `HUGO_MODULE_WORKSPACE=off`), and build with Hugo Extended 0.169.0 in production mode. `make check` also runs `bin/check_internal_links.py public`. This OINK version uses LibSass, which Hugo removed in 0.170. Keep the LibSass deprecation warning visible during the build.
 
-When auditing CLI behavior or configuration examples against the `v1.3.0` source tag or the source commit named by a release note, point `BARN_HOME` at a temporary directory for `validate` and `plan` so you do not touch an active local lab.
+When auditing CLI behavior or configuration examples against the `v1.4.0` source tag or the source commit named by a release note, point `BARN_HOME` at a temporary directory for `validate` and `plan` so you do not touch an active local lab.
 
 `wrangler.toml` configures Cloudflare Pages with the current supported Hugo release and `GO_VERSION=1.27.3` for both Production and Preview deployments, targeting `https://barn.pgsty.com/`.
 
@@ -66,6 +66,6 @@ The `content/render.html` and `print/page-content.html` partial overrides preser
 
 ## Content policy
 
-Store each English page beside its Simplified Chinese counterpart as `page.md` and `page.zh.md`. Follow [STYLE_GUIDE.md](STYLE_GUIDE.md) for writing style, terminology, and OINK component usage. Place blog posts under `content/blog/article`, `content/blog/design`, or `content/blog/release`.
+Store each English page beside its Simplified Chinese counterpart as `page.md` and `page.zh.md`. Follow [STYLE_GUIDE.md](STYLE_GUIDE.md) for writing style, terminology, and OINK component usage. Place blog articles under `content/blog/article/`, design notes under `content/blog/design/`, and release notes under `content/release/`.
 
-Lead with the user's task in `docs/start/`, keep exhaustive flag and schema tables in `docs/reference/`, explain architectural trade-offs in `docs/about/` and `blog/design/`, and preserve dated test evidence and release history in `docs/about/history` and `blog/release/`.
+Lead with the user's task in `docs/start/`, keep exhaustive flag and schema tables in `docs/reference/`, explain architectural trade-offs in `docs/about/` and `blog/design/`, and preserve dated test evidence and release history in `docs/about/history` and `release/`.

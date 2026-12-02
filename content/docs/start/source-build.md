@@ -1,88 +1,57 @@
 ---
 title: Build from Source
-description: Build Barn 1.4.0 or the development branch, including the native Mac component, and run the contributor checks.
+description: Build the Barn CLI and the native Barn.app from source to try unreleased changes on main or to reproduce a release.
 weight: 80
+lastmod: 2026-12-02
 icon: fa-solid fa-hammer
 ---
 
-Build Barn from source when developing a change or auditing a release tag. For prebuilt CLI binaries and the native `Barn.app` included in the Apple Silicon release, see [Install Barn](../installation/).
+Build Barn yourself to try changes on `main` before they are released, or to rebuild a release from its tag. To simply use Barn, [install a release](../installation/) instead: it needs neither Go nor Xcode, and the Apple Silicon release already includes a signed `Barn.app`.
 
 ## Check out the source {#check-out-the-source}
 
-Clone tag **v1.4.0** to reproduce the documented release (or omit `--branch v1.4.0` to work on `main`), and record `git log -1 --oneline` and `git status --short` alongside any build report:
-
 ```bash
-git clone --branch v1.4.0 https://github.com/pgsty/barn.git
+git clone https://github.com/pgsty/barn.git
 cd barn
 ```
 
-Tag `v1.4.0` reproduces the published release described in the [Barn 1.4.0 release notes](/blog/release/1.4.0/). Leave `BARN_VERSION` unset for a development build.
+This gives you `main`. To build the current stable release instead, clone with `--branch v1.4.0`.
 
 ## Build the CLI {#build-the-cli}
 
-Barn `1.4.0` pins **Go 1.27.4** in `go.mod` and `packaging/toolchain.env`, and requires Git, Make, Bash, and standard C/POSIX build tools (compiling the CLI does not require QEMU or host-network setup):
+You need Go 1.27.4 (pinned in `go.mod`), Git, Make, and Bash. Compiling needs no QEMU and no host network setup.
 
 ```bash
-BARN_VERSION=1.4.0 make build
+make build
 export PATH="$PWD/bin:$PATH"
 barn version
 ```
 
-`make build` compiles both `barn` and `barn-hosts-helper` into `bin/.barn-releases/`, embeds the helper's SHA-256 digest into the CLI, and creates entry-point symlinks under `bin/`. Always use `make build` rather than a bare `go build ./cmd/barn`, and keep `bin/.barn-releases/` alongside the `bin/` links if you move the build output.
+An unstamped build reports version `dev`, and its commit reads `uncommitted` if the working tree has changes. To stamp a version, set `BARN_VERSION`, for example `BARN_VERSION=1.4.0 make build` on the `v1.4.0` tag.
 
-Without `BARN_VERSION`, development builds report `dev`, and the commit field marks modified working trees as `uncommitted`.
+`make build` writes the CLI and its matching `barn-hosts-helper` into `bin/.barn-releases/` and links them as `bin/barn` and `bin/barn-hosts-helper`. Use it instead of `go build ./cmd/barn`: the CLI embeds the helper's SHA-256 and runs only a helper that matches. If you move the build, keep `bin/.barn-releases/` next to the two links.
 
-To cross-compile the Go CLI and helper for all four supported targets (`darwin_amd64`, `darwin_arm64`, `linux_amd64`, and `linux_arm64`), run `make cross`. Keep build artifacts (`bin/`, `dist/`, `.goreleaser-*/`) and lab inventories out of version control; check ignore rules before generating them in the working tree.
-
-Run the contributor checks below against the exact checkout you intend to use. Earlier dated acceptance records are kept in [Validation History](../../about/history/).
-
-Follow `packaging/toolchain.env` in the checkout being built. Formal assets use the [signed and notarized release procedure](../../about/mac-release/).
+To build all four targets (`darwin_amd64`, `darwin_arm64`, `linux_amd64`, and `linux_arm64`) into `bin/<os>_<arch>/`, run `make cross`.
 
 ## Build the Mac component {#mac-component}
 
-Before rebuilding a local Mac bundle, stop any running Mac VMs that use it.
-
-On an Apple Silicon Mac running macOS 27+ with **Xcode 27+** selected for `xcrun` (providing the macOS 27 SDK and Swift compiler), run:
+On an Apple Silicon Mac running macOS 27 or later, with Xcode 27 or later selected for `xcrun`, stop any Mac VMs that use a previous local build, then run:
 
 ```bash
-BARN_VERSION=1.4.0 make mac-build
+make mac-build
 export PATH="$PWD/bin/mac:$PATH"
 barn mac doctor
 ```
 
-`make mac-build` produces a matched bundle under `bin/mac` (`barn`, `barn-hosts-helper`, standalone `barn-mac-runner`, and `Barn.app`) as well as `bin/barn-mac-darwin-arm64.tar.gz`. Run `make mac-native-test` to execute the Swift component test suite, and follow the [macOS VM guide](../macos/) to provision a guest.
+`make mac-build` puts a matched set in `bin/mac/`, namely `barn`, `barn-hosts-helper`, the standalone `barn-mac-runner`, and `Barn.app`, and also writes `bin/barn-mac-darwin-arm64.tar.gz`. `BARN_VERSION` stamps it the same way as `make build`. Run the CLI from `bin/mac` so it uses the `Barn.app` built with it.
 
-| Source tag | Native app bundle | Bundle identifier |
-|---|---|---|
-| `v0.9.0` | `Barn Mac.app` | `io.pgsty.barn.mac-runner` |
-| `v0.9.1` and later | `Barn.app` | `com.pgsty.barn` |
+The build is ad-hoc signed, which is all you need to run VMs on your own Mac. Developer ID signing and notarization are part of the [release procedure](../../about/mac-release/). Continue with the [macOS guide](../macos/) to create a VM.
+{#code-signing-and-notarization}
 
-The current CLI discovers both `Barn.app` and legacy `Barn Mac.app` bundles, whereas the `0.9.0` CLI only looks for `Barn Mac.app`—always use the `barn` CLI and native app built together in `bin/mac`.
-
-### Code signing and notarization {#code-signing-and-notarization}
-
-When signing environment variables are unset, `make mac-build` applies an **ad-hoc signature** for local development. For signed or notarized builds:
-
-- Set `BARN_CODESIGN_IDENTITY` to sign `Barn.app` with a Developer ID certificate.
-- Set `BARN_NOTARY_PROFILE` and `BARN_MAC_REQUIRE_NOTARIZATION=1` to submit `Barn.app` for Apple notarization, staple the ticket, and verify Gatekeeper acceptance.
-- With `BARN_CODESIGN_IDENTITY` set, `make mac-build` also signs the Go helper before embedding its final SHA-256 in the CLI, then signs the CLI. The [Mac release handbook](../../about/mac-release/) adds joint notarization of the CLI/helper/app and verification of the exported release payload.
-
-## Run contributor checks {#run-contributor-checks}
-
-Running the full `make check` suite requires Python 3, `jq`, a C compiler (for `-race`), and the linter/scanner versions pinned in `packaging/toolchain.env`:
-
-```bash
-go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
-go install golang.org/x/tools/cmd/deadcode@v0.53.0
-go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
-go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
-```
-
-Ensure `GOBIN` (or `$(go env GOPATH)/bin`) is on your `PATH`, then run:
+## Run the tests {#run-contributor-checks}
 
 ```bash
 make test
-make check
 ```
 
-`make check` verifies `go.mod`, shell scripts, repository maintenance rules, unit and race tests, `go vet`, `staticcheck`, `deadcode`, `golangci-lint`, `govulncheck`, four-target cross-builds, image-pipeline and installer tests, and dependency licenses. See [Contributing and Release Engineering](../../about/engineering/) for packaging snapshot checks.
+Before opening a pull request, run the full `make check` gate with the pinned linters. [Contributing](../../about/engineering/#build-and-test) lists the tools and what each target covers.

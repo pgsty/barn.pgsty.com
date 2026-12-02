@@ -4,7 +4,7 @@ linkTitle: Commands
 description: Every Barn command with syntax, all local options, defaults, examples, and version availability.
 weight: 5
 date: 2026-11-11
-lastmod: 2026-11-27
+lastmod: 2026-12-02
 icon: fa-solid fa-terminal
 no_list: true
 ---
@@ -23,7 +23,7 @@ This reference covers **Barn 1.4.0**, including the new `barn image update` comm
 | **1.4.0** | Added in 1.4.0 | `barn image update`, catalog signing key rotation, Debian 13.8 on both architectures, and immediate power-off during Linux purge |
 {.wide .expand}
 
-To preserve the 1.1.0 resource defaults when upgrading from 1.1.0, set `vm_cpu: 2` and `vm_mem: 4GiB` explicitly and inspect `barn plan`. Existing applied VMs keep their resources until a resource-changing operation is requested. Use `barn version` and `barn COMMAND --help` to check an installed build. See the [release notes](/blog/release/1.4.0/) and [validation history](/docs/about/history/#release-1-4-0).
+To preserve the 1.1.0 resource defaults when upgrading from 1.1.0, set `vm_cpu: 2` and `vm_mem: 4GiB` explicitly and inspect `barn plan`. Existing applied VMs keep their resources until a resource-changing operation is requested. Use `barn version` and `barn COMMAND --help` to check an installed build. See the [release notes](/release/1.4.0/) and [validation history](/docs/about/history/#release-1-4-0).
 
 ## Command index {#command-index}
 
@@ -38,7 +38,7 @@ To preserve the 1.1.0 resource defaults when upgrading from 1.1.0, set `vm_cpu: 
 | Publish host names | [hosts install](access/#barn-hosts-install), [hosts uninstall](access/#barn-hosts-uninstall) |
 | Synchronize clocks | [time status, sync, auto](time/) |
 | Refresh catalog | [update](image/#barn-update), [image sync](image/#barn-image-sync), [image reset](image/#barn-image-reset) |
-| Manage Linux images | [image list](image/#barn-image-list), [info](image/#barn-image-info), [pull](image/#barn-image-pull), [update](image/#barn-image-update), [import](image/#barn-image-import), [prune](image/#barn-image-prune) |
+| Manage Linux images | [image list](image/#barn-image-list), [info](image/#barn-image-info), [pull](image/#barn-image-pull), [update (1.4.0)](image/#barn-image-update), [import](image/#barn-image-import), [prune](image/#barn-image-prune) |
 | Maintain a repository | [repo scan](repo/#barn-repo-scan), [build](repo/#barn-repo-build), [verify](repo/#barn-repo-verify) |
 | Host network | [network status](network/#barn-network-status), [install](network/#barn-network-install), [uninstall](network/#barn-network-uninstall) |
 | Native macOS VMs | [mac ls](mac/#barn-mac-ls), [up](mac/#barn-mac-up), [start](mac/#barn-mac-start), [stop](mac/#barn-mac-stop), [restart](mac/#barn-mac-restart), [configure](mac/#barn-mac-configure), [recreate](mac/#barn-mac-recreate), [destroy](mac/#barn-mac-destroy) |

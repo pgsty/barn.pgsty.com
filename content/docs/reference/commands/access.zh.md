@@ -1,13 +1,39 @@
 ---
 title: 客机访问与 hosts
-description: 连接 Linux 客机、执行脚本、读取日志，以及发布 SSH 和 hosts 条目。
+description: 登录 Linux 客机，执行命令与脚本，读取日志，并发布 SSH 别名与 /etc/hosts 名称。
 weight: 30
 date: 2026-11-11
+lastmod: 2026-12-02
 ---
 
-连接 Linux 客机、执行脚本、读取日志，以及发布 SSH 和 hosts 条目。
+这些命令从宿主访问运行中的 Linux 客机：`ssh` 和 `exec` 打开 shell 或执行单条命令，`provision` 将脚本分发到多个节点执行，`logs` 显示节点的输出。`ssh-config` 和 `hosts` 发布节点名称，让宿主上的其他工具也能访问节点。所有命令都接受[全局选项](/zh/docs/reference/commands/#global-options)；**可用版本** 列从 1.1.0 起标注各选项的可用版本（见[版本基线](/zh/docs/reference/commands/#versions)）。
 
-本参考对应 **Barn 1.4.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+## 远程命令与 `--` {#remote-commands}
+
+`barn ssh` 和 `barn exec` 遵循同一条参数规则：先写 Barn 选项和最多一个节点名，然后是 `--`，最后是远程命令。两者的区别在于客机收到什么：
+
+```text
+barn ssh  [node] [-- command...]   # words joined into one line for the guest shell
+barn exec [node] -- command...     # program and arguments passed separately
+```
+
+| | `barn ssh meta -- …` | `barn exec meta -- …` |
+|---|---|---|
+| 客机收到 | 一个字符串，由客机 shell 解析，与普通 `ssh` 相同 | 程序及其参数，中间没有 shell |
+| 管道、`;`、`$VAR` | 可以直接用；加引号，避免被本地 shell 先处理 | 包进 `sh -c '…'` |
+| 空格、引号、空参数 | 由客机 shell 重新解析 | 原样保留 |
+| 不带命令 | 打开交互式登录 shell | 报错：`exec` 必须带 `--` 和命令 |
+{.wide}
+
+- **`--` 之前**：Barn 选项（如 `--json`）和一个可选的节点名。节点名必须是解析后的节点名，不能是 IP、别名或组名；未知节点名以退出码 `2` 失败。省略时选择已准备的控制节点，没有则选第一个已准备节点。
+- **`--` 之后**：全部交给客机，包括第二个 `--` 以及形似 Barn 或 OpenSSH 选项的参数。第一个词不能为空。出于兼容考虑，`exec` 也接受单个带引号的字符串，并交给客机 shell 执行。
+- **退出码**：Barn 以远程命令的退出码退出，客机里 `exit 17` 会让 `barn` 也以 `17` 退出。遇到非零退出码时，先确认它是否来自客机，再按 Barn [错误类别](../../cli/#exit-codes)解读。
+
+```bash
+barn ssh meta -- 'df -h /data; id'           # a shell line, quoted like plain ssh
+barn exec meta -- printf '<%s>\n' 'a b' ''   # 'a b' stays one argument; '' is kept
+barn exec meta -- sh -c 'uptime; id'         # shell features through sh -c
+```
 
 ## `barn ssh` {#barn-ssh}
 
@@ -15,11 +41,9 @@ date: 2026-11-11
 barn ssh [flags] [node] [-- command...]
 ```
 
-打开所选已准备节点的交互 SSH 会话，默认选择已准备的控制节点，否则选第一个已准备节点。远程命令必须放在 `--` 后，参数会像普通 `ssh` 一样合并后交给远程 shell 解析；Barn 选项放在分隔符前。节点参数必须是解析后的节点名，不能使用 IP、别名或组名。
+打开节点上的交互式 shell，或在节点上执行一行 shell 命令（见[参数规则](#remote-commands)）。使用 `--json` 时，会话输出写入 stderr，最终报告写入 stdout。
 
-远程命令的退出码原样传回。结构化交互 SSH 将会话输出发送到 stderr，最终报告写入 stdout。详见 [SSH 参数规则](../../cli/#ssh-passthrough-and-completion)。
-
-除 `--help` 外没有局部选项，仍可使用全局输出选项。
+没有专属选项。
 
 ```bash
 barn ssh
@@ -33,13 +57,9 @@ barn ssh meta -- 'df -h /data; id'
 barn exec [flags] [node] -- command...
 ```
 
-在所选已准备节点运行一个远程命令，默认节点选择规则与 `ssh` 一致。必须使用 `--`，首个命令参数不能为空；分开的参数保留空格、引号以及后续空值。管道、重定向和变量展开请用 `sh -c`，也兼容将单个完整字符串作为 shell 命令。
+在节点上执行一条命令，中间不经过 shell（见[参数规则](#remote-commands)）；脚本和智能体应使用这种形式。文本模式下客机的输出和退出码原样透传；使用 `--json` 时，报告包含 `success`、`exit_code`、`stdout` 和 `stderr`。
 
-文本模式转发子进程输出与退出码；结构化结果包含 `success`、`exit_code`、`stdout`、`stderr`。远程非零退出码原样返回，应先检查报告再判断是否属于 Barn 自身错误。
-
-别名：`ex`。
-
-除 `--help` 外没有局部选项，仍可使用全局输出选项。
+别名：`ex`。没有专属选项。
 
 ```bash
 barn exec meta -- hostname
@@ -53,7 +73,9 @@ barn --json exec meta -- sh -c 'echo out; exit 17'
 barn logs [node] [flags]
 ```
 
-读取所选节点的串口或 QEMU 诊断日志，默认选已准备的控制节点或第一个已准备节点。`--source events` 读取部署级有界事件日志，不接受节点参数，可在部署状态建立前使用。跟随模式持续输出流，`-f` 在这里表示跟随日志，不是清单文件。QEMU 参数仅在详细输出开启时显示。
+读取节点日志；节点未能就绪时先从这里查起（见[故障排查](../../../start/troubleshooting/#a-node-did-not-become-ready)）。`--source serial`（默认）读取客机串口控制台，`qemu` 读取 QEMU 诊断信息，仅在 `--verbose` 下显示 QEMU 启动参数。这两种都针对一个节点，默认为已准备的控制节点，没有则为第一个已准备节点。`events` 读取部署级、有容量上限的 Barn 事件日志，其中包括 `setup`；它不接受节点参数，部署建立前即可读取。
+
+`--follow` 持续输出新增内容：文本模式输出原始字节流，`--json` 输出 NDJSON，`--yaml` 输出 YAML 文档流。这里的 `-f` 表示 `--follow`，不是 `--file`。
 
 别名：`l`。
 
@@ -76,9 +98,9 @@ barn --json logs meta --follow
 barn provision [node...] [flags]
 ```
 
-通过已验证的部署 SSH 连接，将本地 Bash 脚本流式发送给所选运行中节点；未选节点时针对全部节点。脚本不会作为文件留在客机，执行记录包含脚本摘要；命令不创建或启动 VM。
+在运行中的节点上执行本地 Bash 脚本，例如一次性初始化或检查多个节点；不指定节点名时在全部节点上执行。Barn 通过部署中已验证的 SSH 连接流式传输脚本，客机上不留副本，并记录脚本的 SHA-256。它不会创建或启动虚拟机。
 
-必须指定 `--script`，默认串行执行，整个操作默认超时一小时。此处 `--parallel 0` 无效，与生命周期并发规则不同。`--sudo` 在客机使用非交互的 `sudo -n`，需确保客机用户已有权限。结构化输出可以检查各节点的执行结果与失败。
+必须指定 `--script`。默认逐个节点执行，可用 `--parallel` 提高并发，但必须为正数：与生命周期命令不同，`provision` 不接受 `0`。`--timeout` 限定整个操作的时长。`--sudo` 通过 `sudo -n` 执行脚本，因此客机用户需要免密 `sudo`，官方镜像已满足。`--json` 返回 `script.sha256` 和逐节点的 `results[]`，包含 `node`、`success`、`exit_code`、`stdout` 和 `stderr`；只有部分节点失败时，退出码为 `5`。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
@@ -99,9 +121,9 @@ barn provision --script ./bootstrap.sh --sudo --parallel 2 --timeout 30m
 barn ssh-config [node...] [flags]
 ```
 
-默认打印 Linux 部署的 OpenSSH 配置片段。`--install` 写入片段并在 `~/.ssh/config` 加一条 `Include`，打印和安装都可选节点；`--remove` 只移除指定的 Barn 片段，不依赖部署状态，也不接受节点名。安装与移除选项互斥。
+打印部署的 OpenSSH 配置片段，让普通的 `ssh`、`scp` 等 OpenSSH 工具按名称访问节点（`ssh meta`）。`barn up` 等生命周期命令会自动维护默认片段 `~/.ssh/barn_config`，所以很少需要手动运行本命令。需要查看片段、只针对部分节点，或用 `--name` 安装另一份片段时再用它。
 
-默认前缀为 `barn`，片段路径为 `~/.ssh/barn_config`，普通生命周期命令会自动维护。用户 SSH 配置无法安全修改时，Barn 给出需要手工加入的 `Include`，直接使用 `barn ssh` 仍可连接。
+`--install` 写入片段，并在 `~/.ssh/config` 中加一行 `Include`。`--remove` 只移除以该名称安装的片段和 `Include`，不依赖部署状态，不接受节点名，也不能与 `--install` 同时使用。如果 `~/.ssh/config` 无法安全修改（例如它是符号链接），Barn 会写好片段，并打印需要你手动加入的 `Include` 行。
 
 别名：`sc`。
 
@@ -125,9 +147,11 @@ barn ssh-config --remove --name lab
 barn hosts install [flags]
 ```
 
-通过摘要匹配的提权 helper，将已应用节点的名称和别名写入宿主 `/etc/hosts` 的 Barn 区块。终端先展示变更并询问；非交互或结构化模式默认只预览，显式 `--yes` 才执行。区块内容未变化时无需提权，`up` 不会自动发布此文件。
+SSH 别名只对 OpenSSH 工具有效。要让浏览器、`psql` 等宿主程序也能解析节点名和别名，需要把它们发布到 `/etc/hosts` 中由 Barn 管理的区块；`barn up` 不做这件事。
 
-Barn 1.2.0 新增 `-f pigsty.yml`，可在创建 VM 前发布清单节点及 `all.vars.vm_hosts`。每次替换整个 Barn 区块，后来不带 `-f` 执行会移除仅来自清单的服务名，详见[本机服务名](../../configuration/#local-hosts)。
+默认发布已应用节点的名称和别名。自 1.2.0 起，`-f pigsty.yml` 改为发布清单中的节点及 `all.vars.vm_hosts`，虚拟机尚未创建也可以执行（见[本机服务域名](../../configuration/#local-hosts)）。每次执行都替换整个区块，因此之后不带 `-f` 再执行，会删掉仅来自清单的名称。
+
+在终端中，Barn 展示变更并询问 `Apply this /etc/hosts change? [Y/n]`。没有终端或使用 `--json`、`--yaml` 时只打印计划；`--yes` 不经询问直接执行，不过 `sudo` 仍可能要求输入密码。Barn 通过 root 所有的 helper `/opt/barn/libexec/barn-hosts-helper` 修改该文件，首次使用时安装，并按摘要校验。区块已是最新时无需提权。
 
 别名：`i`。
 
@@ -140,6 +164,7 @@ Barn 1.2.0 新增 `-f pigsty.yml`，可在创建 VM 前发布清单节点及 `al
 ```bash
 barn hosts install --json
 barn hosts install --yes
+barn hosts install -f pigsty.yml --yes
 ```
 
 ## `barn hosts uninstall` {#barn-hosts-uninstall}
@@ -148,7 +173,7 @@ barn hosts install --yes
 barn hosts uninstall [flags]
 ```
 
-只移除宿主 `/etc/hosts` 中 Barn 管理的区块，保留其他条目，不需要清单或部署状态。终端模式展示计划并询问；非交互或结构化模式默认预览，`--yes` 才执行。移除此区块不删除 VM 或修改客机 DNS 配置。
+从 `/etc/hosts` 中移除 Barn 管理的区块，保留其他所有行。不需要清单或部署状态。确认方式与 `hosts install` 相同，只是终端提问 `Remove the Barn block from /etc/hosts? [y/N]` 默认为否。
 
 别名：`u`。
 
@@ -165,5 +190,3 @@ barn hosts uninstall --yes
 ## 实现依据 {#implementation}
 
 [command_root.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_root.go) · [command_access.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_access.go) · [main.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/main.go)
-
-发布源码与 1.1.0–1.4.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

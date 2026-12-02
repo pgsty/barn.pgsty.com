@@ -1,13 +1,12 @@
 ---
 title: Preparation and Utilities
-description: Initialize inventories, prepare the host, validate configuration, and inspect the CLI.
+description: Prepare the host with barn setup, write and validate inventories, diagnose the host, and print the version or completion scripts.
 weight: 10
 date: 2026-11-11
+lastmod: 2026-12-02
 ---
 
-Initialize inventories, prepare the host, validate configuration, and inspect the CLI.
-
-This reference covers **Barn 1.4.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+`barn setup` prepares a host to run Linux VMs: it installs QEMU and UEFI firmware, creates the fixed-IP network the nodes share, and writes an inventory if you have none. This page also covers `init`, `validate`, `doctor`, `version`, and `completion`. Every command accepts the [global options](/docs/reference/commands/#global-options); **Available in** shows availability from the 1.1.0 baseline onward ([version baseline](/docs/reference/commands/#versions)).
 
 ## `barn setup` {#barn-setup}
 
@@ -15,11 +14,50 @@ This reference covers **Barn 1.4.0**. Option tables mark the earliest version th
 barn setup [meta|dual|trio|full] [flags]
 ```
 
-Prepare host packages, the fixed-IP network, images, and the selected inventory. It does not create the Linux VMs: run `barn up` afterward. With no template or `-f`, reuse the discovered inventory or generate `meta`. The templates `meta`, `dual`, `trio`, and `full` contain 1, 2, 3, and 4 nodes. `-c` and specification flags customize a generated template; explicit specification flags cannot be used to rewrite an existing inventory. Specification environment variables are also ignored when setup reuses an inventory.
+On a terminal, the first `barn up` runs this preparation itself and asks once. Run `barn setup` directly to preview the changes, to prepare a host from a script or CI job, or to get ready before the first `up`. It creates no VMs and downloads no base images; [`barn up`](../lifecycle/#barn-up) does that.
 
-`--dry-run` previews the transaction. Applying it requires terminal confirmation or `--yes`; operating-system privilege prompts can still occur. On a fresh unedited default template, setup may choose a free private `/24` and save `barn.yml.before-network-change` if the default subnet conflicts. Explicit inventories retain their subnet. On Linux, foreign-architecture QEMU emulators and firmware need separate installation.
+```bash
+barn setup --dry-run              # print the plan, change nothing
+barn setup                        # print the plan, ask, then apply
+barn setup full -I el9 --yes      # generate a four-node EL9 lab without asking
+barn setup -f pigsty.yml --yes    # prepare the host for an existing inventory
+barn up
+```
 
 Aliases: `s`.
+
+### What setup changes {#setup-steps}
+
+Setup skips steps that are already satisfied and prints the whole plan before the first change:
+
+| Step | What it does | Root |
+|---|---|---|
+| `dependencies` | Installs missing QEMU, `qemu-img`, UEFI firmware, and OpenSSH: `brew install qemu` on macOS (Homebrew required), `apt-get` or `dnf` on Linux | Linux only |
+| `capabilities` | Runs the host checks of [`barn doctor`](#barn-doctor) | No |
+| `network` | Installs or repairs the [fixed-IP network](../network/): `socket_vmnet` as a root service under `/opt/barn` on macOS, the `barn0` bridge through NetworkManager or systemd-networkd on Linux | Yes |
+| `verify` | Re-checks the installed network | No |
+| `config` | Writes the generated inventory, or uses the existing one | No |
+{.wide .expand}
+
+The network step needs root because it changes host networking; in return, QEMU itself runs as you. `/etc/hosts` is not part of setup: the first [`barn hosts install`](../access/#barn-hosts-install) installs its root-owned helper, which is why setup reports the `hosts-helper` step as `on-demand`.
+
+On macOS, `socket_vmnet` comes from the first of `BARN_VMNET_ARCHIVE`, Barn's cache, Homebrew, or a SHA-256-pinned download from the selected repository or `github.com/lima-vm`; `--mirror` and `--repo` change the download source. Behind a proxy, setup passes `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, and `NO_PROXY` (either case) through `sudo` to `apt-get` and `dnf`. On Linux, setup installs only the host-architecture emulator; for foreign-architecture guests, install the other `qemu-system-*` package and its UEFI firmware yourself.
+
+### sudo and confirmation {#setup-privileges}
+
+Run setup as your normal user. It asks for your password at most once, at the first root step, after printing why; Homebrew runs as you. On a terminal, setup shows the plan and asks `Continue with this setup? [Y/n]`, unless nothing needs to change.
+
+- `--yes` skips that question and is required without a terminal, where setup otherwise exits `2`. It cannot answer `sudo`: without a terminal, `sudo` must work without a password, or setup exits `3` with reason `sudo_unavailable` ([troubleshooting](../../../start/troubleshooting/#setup-needs-sudo)).
+- `--dry-run` prints the plan and changes nothing; its `next:` line is the command that applies it. It cannot be combined with `--yes`.
+- `barn --json setup` reports `ready`, `blocked`, `steps[]`, `dependencies` (with `missing[]` and the exact package-manager `commands[]`), `network`, and `next`/`next_argv`.
+
+### Which inventory it prepares {#setup-inventory}
+
+With no template and no `-f`, setup reuses the first [discovered](../../configuration/#discovery) inventory or writes the `meta` template to `./barn.yml`. A template (`meta`, `dual`, `trio`, or `full`, with 1 to 4 nodes) generates that lab; `-f` prepares an existing file and cannot be combined with a template. `-c` and the specification flags shape generated templates only: setup rejects them for an existing inventory and ignores the matching `BARN_*` variables when it reuses one.
+
+If the default subnet is taken and the inventory is a fresh, unedited template, setup picks a free private `/24` and keeps the original as `barn.yml.before-network-change`. An inventory you wrote or edited keeps its subnet, and a conflict stops setup.
+
+### Options {#setup-options}
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -38,22 +76,15 @@ Aliases: `s`.
 | `-y, --yes` | accept the one-time setup plan (required without a terminal) | 1.1.0 |
 {.wide .expand}
 
-```bash
-barn setup --dry-run
-barn setup full -I el9 --yes
-barn setup -f pigsty.yml --yes
-barn up
-```
-
 ## `barn init` {#barn-init}
 
 ```text
 barn init [meta|dual|trio|full] [flags]
 ```
 
-Generate a Pigsty-compatible YAML inventory. The default is the one-node `meta` template in `./barn.yml`; `dual`, `trio`, and `full` add nodes at `.11`, `.12`, and `.13`. The control node is `.10`. Existing files require `--force`; `-o -` prints the inventory. This command does not download images or prepare the host.
+Write an editable, Pigsty-compatible inventory without touching the host. The default is the one-node `meta` template in `./barn.yml`, with the control node at `.10`; `dual`, `trio`, and `full` add `.11`, `.12`, and `.13`. Existing files are kept unless you pass `--force`, and `-o -` prints to stdout.
 
-Since Barn 1.2.0, new nodes default to 1 vCPU and 2 GiB, with a 64 GiB root and a separate 128 GiB `/data` disk. Generated templates persist all six specification fields, including `vm_scale`. Version 1.1.0 used 2 vCPUs and 4 GiB by default. See [specification defaults](../../configuration/#specification-overrides).
+Generated nodes get 1 vCPU, 2 GiB of memory, a 64 GiB root disk, and a 128 GiB `/data` disk, written out as all six specification fields including `vm_scale` ([specification overrides](../../configuration/#specification-overrides)). Barn 1.1.0 templates used 2 vCPUs and 4 GiB ([upgrade notes](../../../start/installation/#upgrade-barn)).
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -80,7 +111,7 @@ barn init dual -c 10.20.30.0/24 -o -
 barn validate [flags]
 ```
 
-Read one inventory, validate the fields Barn consumes, and report the resolved nodes. It accepts no node selectors. Discovery checks `barn.yml`, `barn.yaml`, `pigsty.yml`, then `pigsty.yaml` in the current directory; no inventory means an error even if applied state exists. Overrides affect this validation only. Use `--json` to inspect the resolved specification, and `plan` to compare it with an existing deployment.
+Check an inventory before `up`. `validate` checks every field Barn reads and prints the resolved nodes, or the full resolved specification with `--json`. It reads only an inventory file, either `-f` or the first of `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml` in the current directory, and fails without one even if a deployment exists. It takes no node names, and overrides apply to this check only. To compare an inventory with the running deployment, use [`barn plan`](../lifecycle/#barn-plan).
 
 Aliases: `v`.
 
@@ -107,11 +138,9 @@ barn --json validate -f lab.yml -I u24 -A arm64
 barn doctor [flags]
 ```
 
-Probe QEMU, native acceleration, firmware, OpenSSH, a short accelerated boot test, and host networking. This is a host diagnostic and takes no inventory or node arguments. Missing compute capabilities fail the command; missing network setup is reported as informational. Inspect `barn network status` for the detailed network plan and `barn mac doctor` for native macOS VMs.
+Check whether this host can run Linux VMs: QEMU, native acceleration, firmware, OpenSSH, a short accelerated boot, and host networking. A missing compute capability exits `3` and prints a `fix:` line for each problem. A missing network is only a warning, because `setup` installs it. For network detail, run [`barn network status`](../network/#barn-network-status); for macOS guests, run `barn mac doctor`.
 
-Aliases: `dt`.
-
-No local options beyond `--help`; global presentation options still apply.
+Aliases: `dt`. No options of its own.
 
 ```bash
 barn doctor
@@ -125,11 +154,9 @@ barn doctor --verbose
 barn version [flags]
 ```
 
-Print version, source commit, build time, host OS, and architecture. Development builds normally report `dev`; release identity comes from the build stamp. Use this report when matching documentation or filing an issue. The root shortcut `barn --version` is also available.
+Print the version, source commit, build time, OS, and architecture to include in a bug report; `barn --version` prints the same line. `--json` returns `name`, `version`, `commit`, `built`, `os`, and `arch`. Source builds without a release stamp report `dev`.
 
-Aliases: `ver`.
-
-No local options beyond `--help`; global presentation options still apply.
+Aliases: `ver`. No options of its own.
 
 ```bash
 barn version
@@ -142,9 +169,9 @@ barn --json version
 barn completion [bash|zsh|fish|powershell] [flags]
 ```
 
-Require one shell name: `bash`, `zsh`, `fish`, or `powershell`. Print its completion script to stdout; the command does not install the script. Completion includes scoped flags, templates, image aliases, and best-effort node names. Reload it after upgrading Barn. Use text output when sourcing shell code.
+Print one shell's completion script to stdout, then install it as shown below. It completes commands, flags, templates, image aliases, and, on a best-effort basis, node names. Regenerate it after upgrading Barn. Use text mode: with `--json` or `BARN_OUTPUT=json`, the script arrives wrapped in a `{shell, script}` object.
 
-No local options beyond `--help`; global presentation options still apply.
+No options of its own.
 
 ```bash
 source <(barn completion bash)
@@ -155,6 +182,4 @@ barn completion powershell
 
 ## Implementation {#implementation}
 
-[command_setup.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_setup.go) · [command_misc.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_misc.go) · [command_root.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_root.go)
-
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.4.0.
+[command_setup.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_setup.go) · [setup.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/setup.go) · [internal/setup](https://github.com/pgsty/barn/tree/v1.4.0/internal/setup) · [command_misc.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_misc.go) · [command_root.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_root.go)

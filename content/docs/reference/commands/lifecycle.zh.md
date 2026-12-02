@@ -3,38 +3,59 @@ title: Linux 生命周期
 description: 规划、创建、启停、调整、查看和显式删除 Linux 虚拟机。
 weight: 20
 date: 2026-11-11
+lastmod: 2026-12-02
 ---
 
-规划、创建、启停、调整、查看和显式删除 Linux 虚拟机。
+这组命令负责把 Linux 实验环境从主机清单变成运行中的虚拟机，之后修改它，最后拆除它。各选项表的 **可用版本** 列标出引入该选项的版本（见[版本基线](/zh/docs/reference/commands/#versions)）。
 
-本参考对应 **Barn 1.4.0**；选项表标注各选项的最早可用版本，具体范围见[版本基线](/zh/docs/reference/commands/#versions)。所有命令继承[全局选项](/zh/docs/reference/commands/#global-options)。
+## 选择命令 {#choosing-a-command}
 
-节点参数使用 `meta`、`node-1` 等解析后的名称，省略时选择该命令清单或已应用范围内的全部节点；IP、组名、`vm_alias` 均不能作为选择器。`plan`、`up`、`reload`、`resize`、`recreate` 依次读取 `-f`、当前目录清单、已应用状态，其他生命周期命令直接使用已应用状态。
+| 你要做的事 | 运行 | 磁盘会怎样 |
+|---|---|---|
+| 查看一项变更会带来什么 | `plan` | 不变；只读 |
+| 创建实验环境，或在停机、重启后让它恢复运行 | `up` | 保留 |
+| 按现状启动、关闭或重启已有节点 | `start`、`stop`、`restart` | 保留 |
+| 重启节点并重新应用清单（先停止，再执行 `up`） | `reload` | 保留；清单中新增的节点会被创建 |
+| 修改 CPU 或内存，或扩大根盘 | `resize` | 保留 |
+| 修改镜像、架构、数据盘、网络或共享目录 | `recreate` | 替换根盘与非持久数据盘 |
+| 删除部分节点，或删除整个实验环境但保留持久数据 | `destroy` | 删除，持久数据盘除外 |
+| 从零开始 | `purge` | 全部删除，包括持久数据盘 |
+{.wide .expand}
 
-规格覆盖、缩放和环境变量见[配置参考](../../configuration/#specification-overrides)。`--parallel` 并发选项只适用于下文列出该参数的命令，`plan`、`resize`、`status` 不接受它。结构化结果与退出码见 [CLI 契约](../../cli/#lifecycle-results)。
+完整的保留规则见[各操作保留哪些数据](../../../start/storage/#what-survives-each-operation)。
+
+## 选择节点 {#selecting-nodes}
+
+节点参数是 `meta`、`node-1` 这样的解析后节点名；省略时选择该命令所覆盖的全部节点。IP 地址、组名和 `vm_alias` 都不能作为选择器。
+
+`plan`、`up`、`reload`、`resize`、`recreate` 依次从 `-f`、当前目录的清单、已应用状态读取期望清单。其他生命周期命令只使用已应用状态，因此在使用同一 `BARN_HOME` 的任意目录下都能运行。
+
+所有命令都接受[全局选项](/zh/docs/reference/commands/#global-options)。规格覆盖（`-I`、`-A`、`-C`、`-M`、`-S`、`-D`）及其环境变量定义在[配置参考](../../configuration/#specification-overrides)。`--parallel` 只出现在列出它的选项表中，`plan`、`resize`、`status` 不接受该选项。结构化结果与退出码见 [CLI 契约](../../cli/#lifecycle-results)。
 
 ## `barn plan` {#barn-plan}
+
+在运行 `up`、`resize` 或 `recreate` 之前先运行 `plan`，看看它们会改动什么。它不改动任何虚拟机，也不下载任何东西。
 
 ```text
 barn plan [node...] [flags]
 ```
 
-将有效期望清单与已应用状态比较，输出精确镜像、资源、逐盘动作，以及需要创建、调整资源、重建、启动或显式移除的节点，不改变 VM 或下载镜像。目录镜像仅需本地元数据，具名本地镜像还需要 `qemu-img`。
+`plan` 将有效的期望清单与已应用状态比较，报告精确的镜像、资源、逐盘动作，以及需要创建、调整资源、重建、启动或显式移除的节点。目录镜像只需本地元数据；检查具名本地镜像还需要 `qemu-img`。
 
-退出码 `0` 表示成功生成计划，也可能是因清单遗漏节点而阻塞的计划；脚本需检查 `action`、`blocked` 和变更数组。显式选择节点时保留其他节点的已应用定义。结果格式见[计划输出](../../cli/#planning)。
+退出码 `0` 表示已生成计划，其中也包括因清单遗漏节点而被阻塞的计划，因此自动化脚本必须检查 `action`、`blocked` 和各变更数组（见[计划输出](../../cli/#planning)）。显式选择节点时，未选中的节点沿用已应用定义。
 
 别名：`pl`。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
-| `-A, --arch string` | 客机架构：`native`、`amd64`、`arm64`；也接受 `x86_64`、`x64`、`aarch64`、`a64` | 1.1.0 |
-| `-C, --cpu string` | 缩放前的基础 vCPU 数，整数 1–256；最终 CPU 数也不能超过 256 | 1.2.0 |
-| `-D, --disk string` | 根盘绝对容量，裸整数单位为 GiB，例如 `128GiB`；至少达到基础镜像虚拟容量 | 1.2.0 |
-| `-f, --file string` | 显式清单路径；生命周期命令依次使用该文件、当前目录发现的清单、已应用状态 | 1.1.0 |
-| `-I, --image string` | 镜像引用，如 `u24`、`el10a`、`el9:stable` 或 `d13@20261116`；覆盖所选节点的 `vm_image/vm_version` | 1.1.0 |
-| `-M, --mem string` | 缩放前的基础内存，裸整数单位为 MiB，例如 `4GiB`；至少 512 MiB | 1.2.0 |
-| `-r, --repo string` | 镜像仓库 URL 或本地目录，优先于 `BARN_REPO`；支持 `--mirror` 的命令中也优先于该选项 | 1.1.0 |
-| `-S, --scale string` | CPU 与内存的整数倍率，1–256；磁盘容量不缩放 | 1.2.0 |
+| `-A, --arch string` | 覆盖部署的 `vm_arch`：`native`、`amd64` 或 `arm64`；环境变量覆盖需要 1.2.0 | 1.1.0 |
+| `-C, --cpu string` | 缩放前的基础 vCPU 数，整数 1–256；最终 CPU 数同样不超过 256；覆盖 `BARN_CPU` | 1.2.0 |
+| `-D, --disk string` | 根盘绝对容量，不小于基础镜像虚拟容量；裸整数单位为 GiB；覆盖 `BARN_DISK` | 1.2.0 |
+| `-f, --file string` | 期望清单；默认使用发现的清单，其次为已应用状态 | 1.1.0 |
+| `-I, --image string` | 覆盖所选节点的 `vm_image/vm_version`；环境变量覆盖需要 1.2.0 | 1.1.0 |
+| `-M, --mem string` | 缩放前的基础内存，最少 512 MiB；裸整数单位为 MiB；覆盖 `BARN_MEM` | 1.2.0 |
+| `-r, --repo string` | 镜像仓库 URL 或目录；覆盖 `$BARN_REPO` | 1.1.0 |
+| `-S, --scale string` | 整数 1–256，只放大基础 CPU 与内存，磁盘不缩放；覆盖 `BARN_SCALE` | 1.2.0 |
 {.wide .expand}
 
 ```bash
@@ -45,28 +66,32 @@ barn --json plan -I u24 -A amd64
 
 ## `barn up` {#barn-up}
 
+`up` 是日常最常用的命令：创建缺失的节点，启动已停止的节点，补完尚未完成的客机配置，健康运行的虚拟机则保持运行。
+
 ```text
 barn up [node...] [flags]
 ```
 
-创建缺失节点、启动已停止节点，并在保留健康 VM 进程的同时重试未完成的客机配置。除非传入 `--no-wait`，否则默认等待管理 SSH 就绪，自动校准偏差超过两秒的客机时钟，并更新宿主 SSH 别名、客机 hosts 与控制节点 SSH 条目；非致命客机配置或校时问题放入 `warnings`，已就绪节点仍视为成功。
+除非传入 `--no-wait`，`up` 会通过管理 SSH 核对各客机的就绪标记，以宿主时间为准校正偏差超过两秒的客机时钟，并刷新宿主 SSH 别名以及客机中的主机名与控制节点条目。非致命的客机配置或校时问题记录在 `warnings` 中，已就绪的节点仍算成功。
 
-首次交互运行时可以准备缺失的宿主依赖；清单与部署状态都不存在时会生成 `meta`。脚本应先运行 `setup --yes`。已有节点的定义变化需用 `resize` 或 `recreate`，清单遗漏的节点需显式 `destroy`。`--rollback` 仅清理本轮准备失败节点中尚未提交且可安全回收的制品。
+第一次在交互终端运行时，`up` 会准备缺失的宿主依赖；既没有清单也没有已应用部署时，还会生成 `meta`。脚本应先运行 [`setup --yes`](../setup/#barn-setup)。
+
+`up` 从不应用已变更的节点定义：CPU、内存或根盘扩容用 `resize`，其他变更用 `recreate`。从清单中删掉的节点会一直保留，直到你用 `destroy` 删除。`--rollback` 只清理本次运行中准备失败留下的、尚未提交且可安全回收的制品。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
-| `-A, --arch string` | 客机架构：`native`、`amd64`、`arm64`；也接受 `x86_64`、`x64`、`aarch64`、`a64` | 1.1.0 |
-| `-C, --cpu string` | 缩放前的基础 vCPU 数，整数 1–256；最终 CPU 数也不能超过 256 | 1.2.0 |
-| `-D, --disk string` | 根盘绝对容量，裸整数单位为 GiB，例如 `128GiB`；至少达到基础镜像虚拟容量 | 1.2.0 |
-| `-f, --file string` | 显式清单路径；生命周期命令依次使用该文件、当前目录发现的清单、已应用状态 | 1.1.0 |
-| `-I, --image string` | 镜像引用，如 `u24`、`el10a`、`el9:stable` 或 `d13@20261116`；覆盖所选节点的 `vm_image/vm_version` | 1.1.0 |
-| `-M, --mem string` | 缩放前的基础内存，裸整数单位为 MiB，例如 `4GiB`；至少 512 MiB | 1.2.0 |
-| `--mirror` | 使用中国官方源 `https://repo.pigsty.cc/barn`；显式 `--repo` 优先 | 1.1.0 |
-| `-n, --no-wait` | QEMU 启动并通过进程身份核验后返回；SSH 就绪与客机恢复延后到下一次 `up` | 1.1.0 |
-| `-p, --parallel int` | 节点并发上限；省略时为 `max(1, 逻辑 CPU 数 - 2)`，`0` 表示所选节点全部并发 | 1.2.0 |
-| `-r, --repo string` | 镜像仓库 URL 或本地目录，优先于 `BARN_REPO`；支持 `--mirror` 的命令中也优先于该选项 | 1.1.0 |
-| `--rollback` | 清理本次准备失败节点中尚未提交、可以安全回收的制品 | 1.1.0 |
-| `-S, --scale string` | CPU 与内存的整数倍率，1–256；磁盘容量不缩放 | 1.2.0 |
+| `-A, --arch string` | 覆盖部署的 `vm_arch`：`native`、`amd64` 或 `arm64`；环境变量覆盖需要 1.2.0 | 1.1.0 |
+| `-C, --cpu string` | 缩放前的基础 vCPU 数，整数 1–256；最终 CPU 数同样不超过 256；覆盖 `BARN_CPU` | 1.2.0 |
+| `-D, --disk string` | 根盘绝对容量，不小于基础镜像虚拟容量；裸整数单位为 GiB；覆盖 `BARN_DISK` | 1.2.0 |
+| `-f, --file string` | 期望清单；默认使用发现的清单，其次为已应用状态 | 1.1.0 |
+| `-I, --image string` | 覆盖所选节点的 `vm_image/vm_version`；环境变量覆盖需要 1.2.0 | 1.1.0 |
+| `-M, --mem string` | 缩放前的基础内存，最少 512 MiB；裸整数单位为 MiB；覆盖 `BARN_MEM` | 1.2.0 |
+| `--mirror` | 使用中国官方源 repo.pigsty.cc；`--repo` 优先 | 1.1.0 |
+| `-n, --no-wait` | QEMU 运行后即返回，不等待客机启动 | 1.1.0 |
+| `-p, --parallel int` | 节点并发：省略时为 max(1, 逻辑 CPU 数 - 2)；0 表示所选节点全部并发；正整数为上限 | 1.2.0 |
+| `-r, --repo string` | 镜像仓库 URL 或目录；覆盖 `--mirror` 与 `$BARN_REPO` | 1.1.0 |
+| `--rollback` | 清理准备失败的节点留下的可安全回收的制品 | 1.1.0 |
+| `-S, --scale string` | 整数 1–256，只放大基础 CPU 与内存，磁盘不缩放；覆盖 `BARN_SCALE` | 1.2.0 |
 {.wide .expand}
 
 ```bash
@@ -78,16 +103,18 @@ barn up meta --no-wait
 
 ## `barn start` {#barn-start}
 
+在任意目录下用 `start` 启动已经存在的节点：它读取已应用状态而不是清单，也从不创建节点。
+
 ```text
 barn start [node...] [flags]
 ```
 
-按已应用状态启动所选已停止节点，除非传入 `--no-wait`，否则等待 SSH 并校准偏差超过两秒的客机时钟。使用同一 `BARN_HOME` 时可从任意目录执行，不读取清单或创建新节点。启动会刷新 SSH 访问配置；已经运行的 VM 需要补做客机配置时用 `up`。共享目录不可用只影响对应节点，独立节点继续执行。
+除非传入 `--no-wait`，`start` 会等待 SSH，并校正偏差超过两秒的客机时钟。它会刷新 SSH 访问配置；要在已运行的虚拟机上补做未完成的客机配置，请用 `up`。某个宿主共享目录不可用时只影响对应节点，其他独立节点照常继续。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
-| `-n, --no-wait` | QEMU 启动并通过进程身份核验后返回；SSH 就绪与客机恢复延后到下一次 `up` | 1.1.0 |
-| `-p, --parallel int` | 节点并发上限；省略时为 `max(1, 逻辑 CPU 数 - 2)`，`0` 表示所选节点全部并发 | 1.2.0 |
+| `-n, --no-wait` | QEMU 运行后即返回，不等待客机启动 | 1.1.0 |
+| `-p, --parallel int` | 节点并发：省略时为 max(1, 逻辑 CPU 数 - 2)；0 表示所选节点全部并发；正整数为上限 | 1.2.0 |
 {.wide .expand}
 
 ```bash
@@ -97,15 +124,17 @@ barn start meta --no-wait
 
 ## `barn stop` {#barn-stop}
 
+用 `stop` 关闭节点、释放宿主 CPU 和内存；根盘、数据盘、密钥和部署状态全部保留。
+
 ```text
 barn stop [node...] [flags]
 ```
 
-核验已记录的进程身份后停止所选 Linux VM，保留根盘、数据盘、密钥与部署状态。未指定名称时停止整套 Linux 部署；原生 macOS VM 和宿主网络分别由各自命令管理。
+`stop` 依据已记录的进程身份识别每台虚拟机。不传名称时停止整套 Linux 部署；macOS 虚拟机和宿主网络继续运行。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
-| `-p, --parallel int` | 节点并发上限；省略时为 `max(1, 逻辑 CPU 数 - 2)`，`0` 表示所选节点全部并发 | 1.2.0 |
+| `-p, --parallel int` | 节点并发：省略时为 max(1, 逻辑 CPU 数 - 2)；0 表示所选节点全部并发；正整数为上限 | 1.2.0 |
 {.wide .expand}
 
 ```bash
@@ -115,16 +144,18 @@ barn stop
 
 ## `barn restart` {#barn-restart}
 
+用 `restart` 按节点创建时的配置原样重启。它忽略清单的修改；要让修改生效，请用 `reload`。
+
 ```text
 barn restart [node...] [flags]
 ```
 
-使用已应用状态停止并重新启动已有节点，不读取清单修改。需要重新读取清单用 `reload`，应用已有节点的定义变化用 `resize` 或 `recreate`。默认等待 SSH 并检查客机时钟，`--no-wait` 可跳过等待。
+`restart` 按已应用状态停止并重新启动已有节点，除非传入 `--no-wait`，之后会等待 SSH 并检查客机时钟。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
-| `-n, --no-wait` | QEMU 启动并通过进程身份核验后返回；SSH 就绪与客机恢复延后到下一次 `up` | 1.1.0 |
-| `-p, --parallel int` | 节点并发上限；省略时为 `max(1, 逻辑 CPU 数 - 2)`，`0` 表示所选节点全部并发 | 1.2.0 |
+| `-n, --no-wait` | QEMU 运行后即返回，不等待客机启动 | 1.1.0 |
+| `-p, --parallel int` | 节点并发：省略时为 max(1, 逻辑 CPU 数 - 2)；0 表示所选节点全部并发；正整数为上限 | 1.2.0 |
 {.wide .expand}
 
 ```bash
@@ -134,26 +165,28 @@ barn restart meta --no-wait
 
 ## `barn reload` {#barn-reload}
 
+编辑清单后用 `reload` 重启节点：Barn 重新读取清单，停止所选节点，再运行 `up`，新增的节点也在这一步创建。
+
 ```text
 barn reload [node...] [flags]
 ```
 
-先校验期望规格与启动依赖，通过后才停止所选节点并按 `up` 流程收敛，可以创建清单中新增加的节点。需要调整资源或重建的变更，以及清单遗漏的已应用节点，都会在停止任何 VM 前阻止执行。仅按已记录配置重启时用 `restart`。
+`reload` 在停止任何节点之前先校验期望规格和启动依赖。需要 `resize` 或 `recreate` 的变更，以及清单中缺失的已应用节点，都会在这一步被拦下，所有虚拟机保持运行。只想按已记录的配置重启时，请用 `restart`。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
-| `-A, --arch string` | 客机架构：`native`、`amd64`、`arm64`；也接受 `x86_64`、`x64`、`aarch64`、`a64` | 1.1.0 |
-| `-C, --cpu string` | 缩放前的基础 vCPU 数，整数 1–256；最终 CPU 数也不能超过 256 | 1.2.0 |
-| `-D, --disk string` | 根盘绝对容量，裸整数单位为 GiB，例如 `128GiB`；至少达到基础镜像虚拟容量 | 1.2.0 |
-| `-f, --file string` | 显式清单路径；生命周期命令依次使用该文件、当前目录发现的清单、已应用状态 | 1.1.0 |
-| `-I, --image string` | 镜像引用，如 `u24`、`el10a`、`el9:stable` 或 `d13@20261116`；覆盖所选节点的 `vm_image/vm_version` | 1.1.0 |
-| `-M, --mem string` | 缩放前的基础内存，裸整数单位为 MiB，例如 `4GiB`；至少 512 MiB | 1.2.0 |
-| `--mirror` | 使用中国官方源 `https://repo.pigsty.cc/barn`；显式 `--repo` 优先 | 1.1.0 |
-| `-n, --no-wait` | QEMU 启动并通过进程身份核验后返回；SSH 就绪与客机恢复延后到下一次 `up` | 1.1.0 |
-| `-p, --parallel int` | 节点并发上限；省略时为 `max(1, 逻辑 CPU 数 - 2)`，`0` 表示所选节点全部并发 | 1.2.0 |
-| `-r, --repo string` | 镜像仓库 URL 或本地目录，优先于 `BARN_REPO`；支持 `--mirror` 的命令中也优先于该选项 | 1.1.0 |
-| `--rollback` | 清理本次准备失败节点中尚未提交、可以安全回收的制品 | 1.1.0 |
-| `-S, --scale string` | CPU 与内存的整数倍率，1–256；磁盘容量不缩放 | 1.2.0 |
+| `-A, --arch string` | 覆盖部署的 `vm_arch`：`native`、`amd64` 或 `arm64`；环境变量覆盖需要 1.2.0 | 1.1.0 |
+| `-C, --cpu string` | 缩放前的基础 vCPU 数，整数 1–256；最终 CPU 数同样不超过 256；覆盖 `BARN_CPU` | 1.2.0 |
+| `-D, --disk string` | 根盘绝对容量，不小于基础镜像虚拟容量；裸整数单位为 GiB；覆盖 `BARN_DISK` | 1.2.0 |
+| `-f, --file string` | 期望清单；默认使用发现的清单，其次为已应用状态 | 1.1.0 |
+| `-I, --image string` | 覆盖所选节点的 `vm_image/vm_version`；环境变量覆盖需要 1.2.0 | 1.1.0 |
+| `-M, --mem string` | 缩放前的基础内存，最少 512 MiB；裸整数单位为 MiB；覆盖 `BARN_MEM` | 1.2.0 |
+| `--mirror` | 使用中国官方源 repo.pigsty.cc；`--repo` 优先 | 1.1.0 |
+| `-n, --no-wait` | QEMU 运行后即返回，不等待客机启动 | 1.1.0 |
+| `-p, --parallel int` | 节点并发：省略时为 max(1, 逻辑 CPU 数 - 2)；0 表示所选节点全部并发；正整数为上限 | 1.2.0 |
+| `-r, --repo string` | 镜像仓库 URL 或目录；覆盖 `--mirror` 与 `$BARN_REPO` | 1.1.0 |
+| `--rollback` | 清理准备失败的节点留下的可安全回收的制品 | 1.1.0 |
+| `-S, --scale string` | 整数 1–256，只放大基础 CPU 与内存，磁盘不缩放；覆盖 `BARN_SCALE` | 1.2.0 |
 {.wide .expand}
 
 ```bash
@@ -163,23 +196,25 @@ barn reload meta --mirror
 
 ## `barn resize` {#barn-resize}
 
+用 `resize` 修改 CPU 或内存、扩大根盘，虚拟机上的东西一样不丢：身份、磁盘和 SSH 密钥都保留。
+
 ```text
 barn resize [node...] [flags]
 ```
 
-调整 CPU/内存并扩大根盘，保留 VM 身份、磁盘与 SSH 密钥。目标规格来自清单、环境变量或命令行覆盖。支持的 CPU/内存增加操作使用热插拔，减少资源或不支持在线修改时使用停机再启动。镜像、架构、数据盘、网络、共享目录、节点创建和移除均不能通过 resize 应用。
+目标资源来自清单、环境变量或命令行覆盖；命令行覆盖不会改写清单。支持的 CPU 与内存增加通过热插拔完成；减少资源或虚拟机无法在线接受的变更，会退回到先停机再启动。镜像、架构、数据盘、网络和共享目录的变更需要 `recreate`；新增节点用 `up`，移除节点用 `destroy`。
 
-使用 `-D 128GiB` 可原地扩容根盘：停止 QEMU、扩展镜像、启动客机扩展并核验最后一个普通 ext4/XFS 根分区，原先停止的 VM 最后恢复为停止状态。目标只能增加，且须对齐 512 字节。中断后用同一目标重试；不支持缩小、LVM、加密根盘或非末尾分区。详见[根盘扩容与恢复](../../cli/#root-disk-growth)。命令行覆盖不改写清单。
+`-D 128GiB` 把现有根盘扩大到 128 GiB。Barn 会停止 QEMU、扩展镜像、启动客机以扩展并核验最后一个普通 ext4/XFS 根分区；原本处于停止状态的虚拟机最后恢复为停止。目标只能扩大磁盘，且须按 512 字节对齐。中断后用同一目标重试。不支持缩小、LVM、加密根盘，以及根分区不是最后一个分区的情况；见[根盘扩容与恢复](../../cli/#root-disk-growth)。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
-| `-A, --arch string` | 客机架构：`native`、`amd64`、`arm64`；也接受 `x86_64`、`x64`、`aarch64`、`a64` | 1.1.0 |
-| `-C, --cpu string` | 缩放前的基础 vCPU 数，整数 1–256；最终 CPU 数也不能超过 256 | 1.2.0 |
-| `-D, --disk string` | 根盘绝对容量，裸整数单位为 GiB，例如 `128GiB`；至少达到基础镜像虚拟容量 | 1.2.0 |
-| `-f, --file string` | 显式清单路径；生命周期命令依次使用该文件、当前目录发现的清单、已应用状态 | 1.1.0 |
-| `-I, --image string` | 镜像引用，如 `u24`、`el10a`、`el9:stable` 或 `d13@20261116`；覆盖所选节点的 `vm_image/vm_version` | 1.1.0 |
-| `-M, --mem string` | 缩放前的基础内存，裸整数单位为 MiB，例如 `4GiB`；至少 512 MiB | 1.2.0 |
-| `-S, --scale string` | CPU 与内存的整数倍率，1–256；磁盘容量不缩放 | 1.2.0 |
+| `-A, --arch string` | 覆盖部署的 `vm_arch`：`native`、`amd64` 或 `arm64`；环境变量覆盖需要 1.2.0 | 1.1.0 |
+| `-C, --cpu string` | 缩放前的基础 vCPU 数，整数 1–256；最终 CPU 数同样不超过 256；覆盖 `BARN_CPU` | 1.2.0 |
+| `-D, --disk string` | 根盘绝对容量，不小于基础镜像虚拟容量；裸整数单位为 GiB；覆盖 `BARN_DISK` | 1.2.0 |
+| `-f, --file string` | 期望清单；默认使用发现的清单，其次为已应用状态 | 1.1.0 |
+| `-I, --image string` | 覆盖所选节点的 `vm_image/vm_version`；环境变量覆盖需要 1.2.0 | 1.1.0 |
+| `-M, --mem string` | 缩放前的基础内存，最少 512 MiB；裸整数单位为 MiB；覆盖 `BARN_MEM` | 1.2.0 |
+| `-S, --scale string` | 整数 1–256，只放大基础 CPU 与内存，磁盘不缩放；覆盖 `BARN_SCALE` | 1.2.0 |
 {.wide .expand}
 
 ```bash
@@ -190,31 +225,36 @@ barn --json status meta
 
 ## `barn recreate` {#barn-recreate}
 
+`resize` 做不到的变更，例如更换镜像、架构、数据盘布局、网络或共享目录，用 `recreate`：Barn 按期望清单重建所选虚拟机。
+
+> [!WARNING]
+> `recreate` 会删除所选节点的根盘和非持久数据盘，以及其中保存的全部内容，只有兼容的持久数据盘会重新挂接。请先运行 `barn plan` 查看它会替换哪些节点；完整规则见[各操作保留哪些数据](../../../start/storage/#what-survives-each-operation)。
+
 ```text
 barn recreate [node...] [flags]
 ```
 
-按期望清单替换所选 VM，会删除这些节点的根盘与非持久数据盘，并重新挂接兼容的持久盘。先用 `plan` 检查范围；终端要求输入 `recreate`，脚本必须传 `--yes` 或 `--force`，没有 `-y` 简写。
+在终端中需要输入 `recreate` 确认；脚本传入 `--yes` 或 `--force`（没有 `-y`）。
 
-不选节点时应用整个清单；清单遗漏已有节点会在停止 VM 前报错，需先显式销毁该节点或将它加回清单。选择性重建保留其他节点，成功后也会刷新 SSH 访问配置。
+不指定节点时，`recreate` 应用整份清单；如果清单遗漏了某个已应用节点，命令会在停止任何虚拟机之前失败，此时请显式销毁该节点，或把它加回清单。只重建所选节点时，其他节点保持原样。重建成功后还会刷新 SSH 访问配置。
 
 别名：`rc`。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
-| `-A, --arch string` | 客机架构：`native`、`amd64`、`arm64`；也接受 `x86_64`、`x64`、`aarch64`、`a64` | 1.1.0 |
-| `-C, --cpu string` | 缩放前的基础 vCPU 数，整数 1–256；最终 CPU 数也不能超过 256 | 1.2.0 |
-| `-D, --disk string` | 根盘绝对容量，裸整数单位为 GiB，例如 `128GiB`；至少达到基础镜像虚拟容量 | 1.2.0 |
-| `-f, --file string` | 显式清单路径；生命周期命令依次使用该文件、当前目录发现的清单、已应用状态 | 1.1.0 |
-| `--force` | 跳过交互确认；无终端执行销毁或重建时必须显式确认 | 1.1.0 |
-| `-I, --image string` | 镜像引用，如 `u24`、`el10a`、`el9:stable` 或 `d13@20261116`；覆盖所选节点的 `vm_image/vm_version` | 1.1.0 |
-| `-M, --mem string` | 缩放前的基础内存，裸整数单位为 MiB，例如 `4GiB`；至少 512 MiB | 1.2.0 |
-| `--mirror` | 使用中国官方源 `https://repo.pigsty.cc/barn`；显式 `--repo` 优先 | 1.1.0 |
-| `-n, --no-wait` | QEMU 启动并通过进程身份核验后返回；SSH 就绪与客机恢复延后到下一次 `up` | 1.1.0 |
-| `-p, --parallel int` | 节点并发上限；省略时为 `max(1, 逻辑 CPU 数 - 2)`，`0` 表示所选节点全部并发 | 1.2.0 |
-| `-r, --repo string` | 镜像仓库 URL 或本地目录，优先于 `BARN_REPO`；支持 `--mirror` 的命令中也优先于该选项 | 1.1.0 |
-| `-S, --scale string` | CPU 与内存的整数倍率，1–256；磁盘容量不缩放 | 1.2.0 |
-| `--yes` | 确认并执行显示的计划；系统 `sudo` 仍可能要求密码 | 1.1.0 |
+| `-A, --arch string` | 覆盖部署的 `vm_arch`：`native`、`amd64` 或 `arm64`；环境变量覆盖需要 1.2.0 | 1.1.0 |
+| `-C, --cpu string` | 缩放前的基础 vCPU 数，整数 1–256；最终 CPU 数同样不超过 256；覆盖 `BARN_CPU` | 1.2.0 |
+| `-D, --disk string` | 根盘绝对容量，不小于基础镜像虚拟容量；裸整数单位为 GiB；覆盖 `BARN_DISK` | 1.2.0 |
+| `-f, --file string` | 期望清单；默认使用发现的清单，其次为已应用状态 | 1.1.0 |
+| `--force` | 跳过交互确认直接重建（无终端时必需） | 1.1.0 |
+| `-I, --image string` | 覆盖所选节点的 `vm_image/vm_version`；环境变量覆盖需要 1.2.0 | 1.1.0 |
+| `-M, --mem string` | 缩放前的基础内存，最少 512 MiB；裸整数单位为 MiB；覆盖 `BARN_MEM` | 1.2.0 |
+| `--mirror` | 使用中国官方源 repo.pigsty.cc；`--repo` 优先 | 1.1.0 |
+| `-n, --no-wait` | QEMU 运行后即返回，不等待客机启动 | 1.1.0 |
+| `-p, --parallel int` | 节点并发：省略时为 max(1, 逻辑 CPU 数 - 2)；0 表示所选节点全部并发；正整数为上限 | 1.2.0 |
+| `-r, --repo string` | 镜像仓库 URL 或目录；覆盖 `--mirror` 与 `$BARN_REPO` | 1.1.0 |
+| `-S, --scale string` | 整数 1–256，只放大基础 CPU 与内存，磁盘不缩放；覆盖 `BARN_SCALE` | 1.2.0 |
+| `--yes` | 等同于 `--force` | 1.1.0 |
 {.wide .expand}
 
 ```bash
@@ -225,11 +265,13 @@ barn recreate -f pigsty.yml meta --yes
 
 ## `barn status` {#barn-status}
 
+在任意目录下用 `status` 查看哪些节点在运行、各节点如何配置。
+
 ```text
 barn status [node...] [flags]
 ```
 
-检查已记录的节点配置与当前 QEMU 进程身份，无需位于清单目录。`running` 表示已核验 VM 进程存在，不能据此判断 SSH 就绪。`--verbose` 增加运行时细节，`--json` 返回节点记录、正在进行的操作说明和失败信息。退化节点可能使命令退出 `5`，健康节点仍会列出。文本输出使用 `2c4g` 这样的紧凑 `SPEC` 值。
+`status` 显示已记录的节点配置和实时的 QEMU 进程身份。`running` 表示已核验 VM 进程存在，并不代表 SSH 探测成功。`--verbose` 增加运行时细节；`--json` 给出节点记录、进行中操作的说明和失败信息。存在退化节点时命令以 `5` 退出，健康节点仍会列出。文本输出使用 `2c4g` 这样的紧凑 `SPEC` 值。
 
 别名：`st`。
 
@@ -243,23 +285,28 @@ barn --json status
 
 ## `barn destroy` {#barn-destroy}
 
+用 `destroy` 删除不再需要的节点，或删除整个 Linux 实验环境但保留持久数据盘，留待日后重建。
+
+> [!WARNING]
+> `destroy` 会删除所选节点的根盘和非持久数据盘；不传名称时删除所有节点的这些磁盘。持久数据盘默认保留，加 `--delete-persistent` 才会删除；`--purge` 还会连同 SSH 密钥和部署状态一起删除。见[各操作保留哪些数据](../../../start/storage/#what-survives-each-operation)。
+
 ```text
 barn destroy [node...] [flags]
 ```
 
-删除所选 VM，未指定节点时删除整套部署。根盘与非持久数据盘会被删除，持久盘默认保留；终端要求输入 `destroy`，脚本必须传 `--yes` 或 `--force`，没有 `-y`。
+在终端中需要输入 `destroy` 确认；脚本传入 `--yes` 或 `--force`（没有 `-y`）。`--delete-persistent` 与 `--purge` 只能用于整套部署。镜像缓存、宿主网络和原生 Mac 虚拟机都会保留。
 
-`--delete-persistent` 和 `--purge` 仅支持整套部署，后者还删除部署密钥与状态。镜像缓存、宿主网络和原生 Mac VM 保留。删除控制节点后，第一个剩余节点接任控制角色；随后更新 `admin_ip` 并运行 `up` 配置其控制 SSH 访问。
+删除控制节点后，剩余的第一个节点成为控制节点；更新 `admin_ip` 并运行 `up`，为它配置控制 SSH 访问。
 
 别名：`de`。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
-| `--delete-persistent` | 同时删除归 Barn 所有的持久数据盘，仅支持整套部署 | 1.1.0 |
-| `--force` | 跳过交互确认；无终端执行销毁或重建时必须显式确认 | 1.1.0 |
-| `-p, --parallel int` | 节点并发上限；省略时为 `max(1, 逻辑 CPU 数 - 2)`，`0` 表示所选节点全部并发 | 1.2.0 |
-| `--purge` | 同时删除持久盘、部署密钥与状态，仅支持整套部署 | 1.1.0 |
-| `--yes` | 确认并执行显示的计划；系统 `sudo` 仍可能要求密码 | 1.1.0 |
+| `--delete-persistent` | 同时删除本部署拥有的持久数据盘 | 1.1.0 |
+| `--force` | 跳过交互确认直接销毁（无终端时必需） | 1.1.0 |
+| `-p, --parallel int` | 节点并发：省略时为 max(1, 逻辑 CPU 数 - 2)；0 表示所选节点全部并发；正整数为上限 | 1.2.0 |
+| `--purge` | 彻底处置：同时删除持久盘、密钥与部署状态 | 1.1.0 |
+| `--yes` | 等同于 `--force` | 1.1.0 |
 {.wide .expand}
 
 ```bash
@@ -270,20 +317,23 @@ barn destroy --yes --purge
 
 ## `barn purge` {#barn-purge}
 
+`barn purge` 和 `barn destroy --yes --purge` 会立即切断运行中 Linux 虚拟机的电源，再删除磁盘。需要让数据库等服务正常退出时，先执行 `barn stop`。
+
+用 `purge` 从零开始：它一步删除整套 Linux 部署，不读取清单。部署状态已经不存在时，也用它删除遗留的持久数据盘。
+
+> [!CAUTION]
+> `purge` 默认立即删除，只有传入 `--ask` 才会确认：所有节点的根盘、全部持久数据盘、SSH 密钥、部署状态以及默认 SSH 配置片段。见[各操作保留哪些数据](../../../start/storage/#what-survives-each-operation)。
+
 ```text
 barn purge [flags]
 ```
 
-`barn purge` 和 `barn destroy --yes --purge` 会立即关闭运行中的 Linux 虚拟机。需要让客机服务正常关机时，先运行 `barn stop`。
-
-立即删除整套 Linux 部署，包括根盘、持久数据盘、密钥、状态和默认 SSH 配置片段，不接受节点名或读取清单。没有 `--yes`、`-y`、`--force` 选项；需要先审阅范围时用 `--ask`，输入 `y/yes` 确认，回车取消。
-
-镜像缓存、宿主网络和 Mac VM 保留。部署不存在时幂等成功，遗留制品身份不明时仍需核验。`--parallel` 控制清理过程中的节点并发。
+`purge` 不接受节点名，也没有 `--yes`、`-y` 或 `--force`。`--ask` 先显示删除范围，只有输入 `y` 或 `yes` 才继续，直接回车则取消。镜像缓存、宿主网络和 Mac 虚拟机都会保留。没有已应用部署时，`purge` 仍会删除 `BARN_HOME` 下遗留的部署数据，例如保留下来的持久数据盘和密钥；没有可删内容时直接成功。Barn 无法核验归属的制品会阻止删除。`--parallel` 控制清理过程中的节点并发。
 
 | 选项 | 含义 / 默认值 | 可用版本 |
 |---|---|---|
-| `--ask` | 先显示节点与删除范围，要求输入 `y/yes`；`n/no` 或回车取消 | 1.1.0 |
-| `-p, --parallel int` | 节点并发上限；省略时为 `max(1, 逻辑 CPU 数 - 2)`，`0` 表示所选节点全部并发 | 1.2.0 |
+| `--ask` | 先显示删除范围，输入 y/yes 后才执行清除 | 1.1.0 |
+| `-p, --parallel int` | 节点并发：省略时为 max(1, 逻辑 CPU 数 - 2)；0 表示所选节点全部并发；正整数为上限 | 1.2.0 |
 {.wide .expand}
 
 ```bash
@@ -294,5 +344,3 @@ barn --json purge
 ## 实现依据 {#implementation}
 
 [command_lifecycle.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_lifecycle.go) · [main.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/main.go)
-
-发布源码与 1.1.0–1.4.0 的变化见[版本基线](/zh/docs/reference/commands/#versions)。

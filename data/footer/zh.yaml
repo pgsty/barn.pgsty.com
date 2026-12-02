@@ -19,7 +19,7 @@ columns:
       - { label: 平台与限制, url: "docs/about/status/" }
   - title: 项目
     links:
-      - { label: 发布说明, url: "blog/release/" }
+      - { label: 发布说明, url: "release/" }
       - { label: 设计随笔, url: "blog/design/" }
       - { label: GitHub, url: "https://github.com/pgsty/barn", external: true }
       - { label: 参与贡献, url: "docs/about/engineering/" }

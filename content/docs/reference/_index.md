@@ -1,22 +1,23 @@
 ---
 title: Reference
 linkTitle: Reference
-description: Barn 1.4.0 configuration, command options, output formats, and image repositories.
+description: Exact syntax, options, defaults, output formats, and file layouts for every part of Barn.
 weight: 20
+lastmod: 2026-11-27
 icon: fa-solid fa-book-open
 no_list: true
 cascade:
   type: docs
 ---
 
-Use these pages to look up every command, configuration field, output schema, and image catalog rule in **Barn 1.4.0**. The [version table](commands/#versions) identifies additions across 1.1.0–1.4.0. For task-oriented walkthroughs, start with the [Guides](../start/).
+Look things up here once you know what you want to do. The [Guides](../start/) explain how to do it.
 
-- [Command Reference](commands/) — Every Linux and macOS command, complete option tables, defaults, examples, and version availability
-- [Linux Configuration](configuration/) — Inventory discovery, variables, defaults, data disks, host shares, and node drift rules
-- [CLI Contracts](cli/) — Global flags, Linux lifecycle commands, structured JSON/YAML output, and exit codes
-- [Mac Runtime Reference](mac/) — `barn mac` subcommands, VM settings, JSON schemas, error reasons, and runtime files
-- [Linux Images](images/) — Embedded catalog `2026112601`, aliases, repository verification, local imports, and cache pruning
-- [Image Pipeline](image-pipeline/) — Contributor tools for validating and offline-normalizing Linux qcow2 candidates
+- [Command Reference](commands/) — Every Linux and macOS command with its options, defaults, examples, and the version that added it.
+- [Linux Configuration](configuration/) — The inventory format, every `vm_*` variable and default, data disks, shares, and drift rules.
+- [CLI Contracts](cli/) — Output modes, the JSON envelope, lifecycle results, and exit codes shared by all commands.
+- [Mac Runtime Reference](mac/) — The `barn mac` machine model, networks, JSON schemas, failure reasons, and files on disk.
+- [Linux Images](images/) — The image catalog, aliases, signature checks, local imports, and cache pruning.
+- [Image Pipeline](image-pipeline/) — Contributor tooling for validating and normalizing new `qcow2` images.
 {.cards}
 
-Barn's public interface is the `barn` CLI (`barn version`, `barn <command> --help`); Go packages under `internal/` are internal implementation details. The image tables reflect the catalog embedded in Barn 1.4.0, while `barn update` can activate newer signed repository metadata without replacing the binary. For release verification and build gates, see [Release Engineering](../about/engineering/).
+Barn's public interface is the `barn` command; Go packages under `internal/` may change between releases. `barn COMMAND --help` shows the options of the build you have installed.

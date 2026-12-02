@@ -19,7 +19,7 @@ columns:
       - { label: Platforms and Limits, url: "docs/about/status/" }
   - title: Project
     links:
-      - { label: Release Notes, url: "blog/release/" }
+      - { label: Release Notes, url: "release/" }
       - { label: Design Notes, url: "blog/design/" }
       - { label: GitHub, url: "https://github.com/pgsty/barn", external: true }
       - { label: Contributing, url: "docs/about/engineering/" }

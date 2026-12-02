@@ -29,14 +29,14 @@ Barn 1.4.0 内置签名镜像目录 `2026112601`，两个官方仓库均已发�
 | `u26` | `20261108.0.1` | `u`、`ubuntu`、`ubuntu26`、`ubuntu2604`、`resolute` | `u26a`、`ua` / `u26x`、`u26i`、`ux`、`ui` |
 {.wide .expand}
 
-不带版本号的家族别名统一指向最新主流家族（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`；在 Barn 1.2.0 中 `rocky` 指向 `el9`、`ubuntu` 指向 `u24`）。后缀 `a` 固定选择 `arm64`，后缀 `x` 或 `i` 固定选择 `amd64`，在 `image info/pull`、`--image/-I`、`BARN_IMAGE` 与 `vm_image`（含 `:channel` 或 `@version`）中均生效；显式 `--arch/-A` 或 `BARN_ARCH`（含 `native`）与后缀冲突时在所有命令中统一报错，YAML 清单默认的 `vm_arch: native` 则让位于架构后缀别名，省略镜像时默认仍保持 `u24`。
+不带版本号的家族别名统一指向最新主流家族（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`；在 Barn 1.2.0 中 `rocky` 指向 `el9`、`ubuntu` 指向 `u24`）。后缀 `a` 固定选择 `arm64`，后缀 `x` 或 `i` 固定选择 `amd64`，在 `image info/pull`、`--image/-I`、`BARN_IMAGE` 与 `vm_image`（含 `:channel` 或 `@version`）中均生效；`image info/pull` 若显式指定 `-A`，必须与后缀的架构一致。读取主机清单的命令还支持 `BARN_ARCH`。清单默认的 `vm_arch: native` 则让位于架构后缀别名，省略镜像时默认仍保持 `u24`。
 
 发行版说明：
 
 - `u22`、`u24`、`u26` 分别对应 Ubuntu 22.04、24.04、26.04 LTS，`d12` 与 `d13` 对应 Debian 12 与 13。它们由 Barn 镜像配方基于发行版官方云镜像构建：镜像内置 `dba` 用户（UID/GID 88），已带 XFS 用户态工具，并提供 `en_US.UTF-8` 区域设置，默认区域设置保持为 `C.UTF-8`。
 - `el7` 为 CentOS Linux 7.9（`amd64` BIOS），`el8`、`el9`、`el10` 为 Rocky Linux（`amd64` 与 `arm64` UEFI）。三个 Rocky 系列均经过 Barn 配方处理（`dba`，UID/GID 88）；当前 `el10` 镜像还包含 Docker 默认网桥、iptables 防火墙与 overlay 文件系统所需的签名内核模块。`el7` 继续使用发行版未经修改的云镜像。
 - 所有镜像都在首次启动时由 `cloud-init` 完成账号与网络配置。
-- 运行 `barn update` 只会更新新节点的 `:stable` 或版本前缀解析结果，已运行的虚拟机和显式锁定 `@version` 的节点继续使用原有基础镜像。若现有清单使用的通道或版本前缀在新目录中指向了新版本，后续执行 `barn plan` 或 `barn up` 会报告镜像漂移，需显式运行 `barn recreate` 才会替换节点。
+- 镜像目录更新后，配置未变的已有节点继续使用创建时记录的镜像，即使原版本已经移出目录。新建节点或显式执行 `barn recreate` 时才会按当前目录解析所选镜像。[目录轮换测试](https://github.com/pgsty/barn/blob/v1.4.0/internal/linuxvm/catalog_rotation_test.go)
 
 | 别名 | 发行版 | 架构 | 引导方式 | 状态 |
 |---|---|---|---:|---|
@@ -93,7 +93,7 @@ BARN_REPO=/absolute/local/repository barn up
 
 ## 信任与校验 {#trust-and-verification}
 
-正式发布构建内置了两把生产环境 Ed25519 校验公钥（签名私钥保存在源码仓库之外）。激活镜像目录时，Barn 会拒绝未知签名密钥、格式错误的 JSON、同一修订号下字节不同的内容，以及低于该仓库历史最高已接受修订号的目录（除非在 `barn image sync` 时显式传入 `--allow-downgrade`）。缺少签名、签名校验失败或 revision 字节冲突时退出 `7`（`integrity`，见[退出码](../cli/#exit-codes)）。对相同目录字节的新可信签名会被接受，这也可以修复已损坏的缓存签名。
+正式发布构建内置了两把生产环境 Ed25519 校验公钥（签名私钥保存在源码仓库之外）。激活镜像目录时，Barn 会拒绝未知签名密钥、格式错误的 JSON、同一修订号下字节不同的内容，以及低于该仓库历史最高已接受修订号的目录（除非在 `barn image sync` 时显式传入 `--allow-downgrade`）。缺少必需的签名、签名校验失败或同一修订号的目录字节冲突时退出 `7`（`integrity`，见[退出码](../cli/#exit-codes)）。对相同目录字节的新可信签名会被接受，这也可以修复已损坏的缓存签名。
 
 所有缓存或导入的镜像都必须是文件大小与 SHA-256 严格匹配的独立 `qcow2` 文件，不得包含后端依赖链（backing file）、外部数据文件、加密或未知的不兼容特性位。通过校验后，Barn 将基础镜像设为只读，并为每个虚拟机节点创建独立的写时复制（CoW）overlay 根盘。
 

@@ -3,12 +3,12 @@ title: Image Commands
 description: Refresh signed catalogs, inspect or download images, import local files, and prune caches.
 weight: 40
 date: 2026-11-11
-lastmod: 2026-11-26
+lastmod: 2026-12-02
 ---
 
 Refresh signed catalogs, inspect or download images, import local files, and prune caches.
 
-This reference covers **Barn 1.4.0**. Option tables give the earliest version for each option. [Version baseline](/docs/reference/commands/#versions) · [Global options](/docs/reference/commands/#global-options)
+`barn image update` is available from 1.4.0. [Version baseline](/docs/reference/commands/#versions) · [Global options](/docs/reference/commands/#global-options)
 
 Official repositories and HTTP sources require a trusted detached signature. An explicitly selected custom HTTPS repository or local directory can be unsigned, provided the source is exactly that repository's `catalog.json`. Any supplied signature must verify. See [catalog trust](../../images/#trust-and-verification).
 
@@ -59,7 +59,7 @@ barn image list --repo /srv/barn
 barn image info [image[:channel]|image@version-prefix] [flags]
 ```
 
-Inspect metadata and verified cache state for one image, using the catalog default if omitted. Select a family (`u24`), shorthand family alias (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`), architecture-suffixed alias (`el10a`, `u24x`, `d13i`), channel (`u24:stable`), or numeric version prefix (`el9@9`). Architecture defaults to native; combining an architecture-suffixed alias with an explicit `--arch/-A` (including `native`) fails with exit `2`. The compatibility spelling `--architecture/-a` is also accepted for `--arch/-A`. It does not download the artifact. Supported aliases and exact embedded versions are in [Linux images](../../images/).
+Inspect metadata and verified cache state for one image, using the catalog default if omitted. Select a family (`u24`), shorthand family alias (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`), architecture-suffixed alias (`el10a`, `u24x`, `d13i`), channel (`u24:stable`), or numeric version prefix (`el9@9`). Architecture defaults to native; an explicit `-A arm64` agrees with `d13a`, while `-A amd64` or `-A native` conflicts with it (exit `2`). The compatibility spelling `--architecture/-a` is also accepted for `--arch/-A`. It does not download the artifact. Supported aliases and exact embedded versions are in [Linux images](../../images/).
 
 Aliases: `in`.
 
@@ -82,7 +82,7 @@ barn --json image info el9@9
 barn image pull [image[:channel]|image@version-prefix] [flags]
 ```
 
-Download the selected artifact and verify its SHA-256, byte size, qcow2 structure, and virtual capacity before activating the cache entry. Omitted image and architecture select the catalog default and native host architecture. Shorthand family and architecture-suffixed aliases such as `el10a` and `u24x` work here as well (and conflict with an explicit `--arch/-A`, including `native`). Existing valid cached bytes are reused. The catalog’s upstream URL is provenance, not a download fallback. `--architecture/-a` remains a compatibility alias. A foreign artifact does not install the corresponding QEMU emulator.
+Download the selected artifact and verify its SHA-256, byte size, qcow2 structure, and virtual capacity before activating the cache entry. Omitted image and architecture select the catalog default and native host architecture. Shorthand family and architecture-suffixed aliases such as `el10a` and `u24x` work here as well (a matching `-A` is accepted, a conflicting architecture or explicit `native` exits `2`). Existing valid cached bytes are reused. The catalog’s upstream URL is provenance, not a download fallback. `--architecture/-a` remains a compatibility alias. A foreign artifact does not install the corresponding QEMU emulator.
 
 Aliases: `p`.
 
@@ -105,7 +105,7 @@ barn image pull d13 -A amd64 --repo /srv/barn
 barn image update [image[:channel]...] [flags]
 ```
 
-Available in the **1.4.0**. Barn refreshes the selected repository's catalog under its trust policy, then downloads and verifies the selected files. With no arguments, it updates the image families and architectures already in the cache. An empty cache results in a catalog refresh only.
+Barn refreshes the selected repository's catalog under its trust policy, then downloads and verifies the selected files. With no arguments, it updates the image families and architectures already in the cache. An empty cache results in a catalog refresh only.
 
 To fetch a specific build into an empty cache, name an architecture alias such as `d13i` (amd64) or `d13a` (arm64). A bare family such as `d13` updates its cached architectures and uses the host architecture for its first download. The default channel is `stable`. Use `image pull` for a pinned version such as `d13@20261123.2671.1`. Existing VMs keep their original base images.
 

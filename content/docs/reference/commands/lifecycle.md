@@ -3,25 +3,46 @@ title: Linux Lifecycle
 description: Plan, create, start, resize, inspect, and explicitly remove Linux virtual machines.
 weight: 20
 date: 2026-11-11
+lastmod: 2026-12-02
 ---
 
-Plan, create, start, resize, inspect, and explicitly remove Linux virtual machines.
+These commands take a Linux lab from an inventory to running VMs, change it, and tear it down. The **Available in** column of each option table names the release that introduced the option ([version baseline](/docs/reference/commands/#versions)).
 
-This reference covers **Barn 1.4.0**. Option tables mark the earliest version that introduced each option; see the [version baseline](/docs/reference/commands/#versions). All commands inherit the [global options](/docs/reference/commands/#global-options).
+## Choosing a command {#choosing-a-command}
 
-Node arguments are resolved names such as `meta` and `node-1`. Omit them to select all nodes in the command’s inventory/applied scope. IP addresses, groups, and `vm_alias` are not selectors. `plan`, `up`, `reload`, `resize`, and `recreate` read `-f`, then the current directory’s inventory, then applied state. Other lifecycle commands use applied state directly.
+| You want to | Run | What happens to disks |
+|---|---|---|
+| See what a change would do | `plan` | Nothing; read-only |
+| Create the lab, or bring it back after a stop or reboot | `up` | Kept |
+| Boot, shut down, or reboot existing nodes as they are | `start`, `stop`, `restart` | Kept |
+| Restart nodes and re-apply the inventory (stop, then `up`) | `reload` | Kept; nodes new in the inventory are created |
+| Change CPU or memory, or grow the root disk | `resize` | Kept |
+| Change image, architecture, data disks, network, or shares | `recreate` | Root and non-persistent data disks replaced |
+| Remove some nodes, or the whole lab but keep persistent data | `destroy` | Deleted, except persistent data disks |
+| Start over from nothing | `purge` | Everything deleted, persistent data disks included |
+{.wide .expand}
 
-Specification overrides, scaling, and their environment variables are defined in [Configuration](../../configuration/#specification-overrides). The `--parallel` concurrency option applies only where listed below; `plan`, `resize`, and `status` do not accept it. For structured results and exit codes, see [CLI contracts](../../cli/#lifecycle-results).
+The full retention rules are in [What survives each operation](../../../start/storage/#what-survives-each-operation).
+
+## Selecting nodes {#selecting-nodes}
+
+Node arguments are resolved node names such as `meta` and `node-1`; omit them to select every node the command covers. IP addresses, groups, and `vm_alias` are not selectors.
+
+`plan`, `up`, `reload`, `resize`, and `recreate` read the desired inventory from `-f`, then the current directory's inventory, then applied state. The other lifecycle commands work from applied state only, so they run from any directory that uses the same `BARN_HOME`.
+
+All commands accept the [global options](/docs/reference/commands/#global-options). Specification overrides (`-I`, `-A`, `-C`, `-M`, `-S`, `-D`) and their environment variables are defined in [Configuration](../../configuration/#specification-overrides). `--parallel` appears only in the tables that list it; `plan`, `resize`, and `status` do not accept it. Structured results and exit codes are in [CLI contracts](../../cli/#lifecycle-results).
 
 ## `barn plan` {#barn-plan}
+
+Run `plan` before `up`, `resize`, or `recreate` to see what they would change. It changes no VM and downloads nothing.
 
 ```text
 barn plan [node...] [flags]
 ```
 
-Compare the effective desired inventory with applied state without changing VMs or downloading images. Report exact images, resources, per-disk actions, and nodes needing creation, resize, recreation, start, or explicit removal. Catalog images need only local metadata; inspecting a named local image also needs `qemu-img`.
+The plan compares the effective desired inventory with applied state and reports exact images, resources, per-disk actions, and the nodes that need creation, resize, recreation, start, or explicit removal. Catalog images need only local metadata; inspecting a named local image also needs `qemu-img`.
 
-Exit `0` means the plan was produced, including plans blocked by omitted nodes. Automation must inspect `action`, `blocked`, and the change arrays. Explicit selectors retain the applied definitions of unselected peers. [Planning output](../../cli/#planning) describes the result.
+Exit `0` means a plan was produced, including a plan blocked by nodes missing from the inventory, so automation must inspect `action`, `blocked`, and the change arrays ([planning output](../../cli/#planning)). Explicit selectors keep the applied definitions of unselected peers.
 
 Aliases: `pl`.
 
@@ -45,13 +66,17 @@ barn --json plan -I u24 -A amd64
 
 ## `barn up` {#barn-up}
 
+`up` is the everyday command: it creates missing nodes, starts stopped ones, and finishes any guest setup left undone, while healthy running VMs keep running.
+
 ```text
 barn up [node...] [flags]
 ```
 
-Create missing nodes, start stopped nodes, and retry unfinished guest setup while keeping healthy running VMs alive. Unless `--no-wait` is set, it waits for management SSH, corrects guest clock offsets greater than two seconds against the host, and refreshes host SSH aliases and guest host/control-node entries. Non-fatal guest setup or clock-sync problems appear in `warnings`; ready nodes still succeed.
+Unless `--no-wait` is set, `up` verifies each guest’s readiness marker over management SSH, corrects guest clock offsets greater than two seconds against the host, and refreshes host SSH aliases and the guests' host and control-node entries. Non-fatal guest setup or clock-sync problems appear in `warnings`; ready nodes still succeed.
 
-On an interactive first run, it can prepare missing host dependencies and generate `meta` when no inventory or applied deployment exists. Scripts should run `setup --yes` first. Existing definition changes require `resize` or `recreate`; inventory omissions require explicit `destroy`. `--rollback` only removes safe, uncommitted artifacts from preparation failures in this run.
+On an interactive first run, `up` prepares missing host dependencies and generates `meta` when no inventory or applied deployment exists. Scripts run [`setup --yes`](../setup/#barn-setup) first.
+
+`up` never applies a changed node definition: use `resize` for CPU, memory, or root growth and `recreate` for anything else. Nodes removed from the inventory stay until you `destroy` them. `--rollback` removes only safe, uncommitted artifacts left by preparation failures in this run.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -78,11 +103,13 @@ barn up meta --no-wait
 
 ## `barn start` {#barn-start}
 
+Use `start` to boot nodes that already exist, from any directory: it reads applied state, not the inventory, and never creates nodes.
+
 ```text
 barn start [node...] [flags]
 ```
 
-Start selected stopped nodes from applied state, wait for SSH, and correct guest clock offsets greater than two seconds unless `--no-wait` is set. It works from any directory using the same `BARN_HOME`, without reading an inventory or creating nodes. It refreshes SSH access; use `up` to retry unfinished guest setup on an already-running VM. An unavailable share fails its node while independent nodes continue.
+Unless `--no-wait` is set, `start` waits for SSH and corrects guest clock offsets greater than two seconds. It refreshes SSH access; to retry unfinished guest setup on a VM that is already running, use `up`. An unavailable host share fails only its node, and independent nodes continue.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -97,11 +124,13 @@ barn start meta --no-wait
 
 ## `barn stop` {#barn-stop}
 
+Use `stop` to shut nodes down and free host CPU and memory; root disks, data disks, keys, and deployment state all stay.
+
 ```text
 barn stop [node...] [flags]
 ```
 
-Stop selected running Linux VMs using their recorded process identities. It retains root disks, data disks, keys, and deployment state. With no names, stop the whole Linux deployment; it does not stop named macOS VMs or remove the host network.
+`stop` identifies each VM by its recorded process identity. With no names it stops the whole Linux deployment; macOS VMs and the host network keep running.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -115,11 +144,13 @@ barn stop
 
 ## `barn restart` {#barn-restart}
 
+Use `restart` to reboot nodes exactly as they were created. Inventory edits are ignored; use `reload` to pick them up.
+
 ```text
 barn restart [node...] [flags]
 ```
 
-Stop and start existing nodes using applied state. Inventory edits are not read. Use `reload` to re-read an inventory, or `resize`/`recreate` to apply changed definitions. It waits for SSH and checks guest clocks unless `--no-wait` is set.
+`restart` stops and starts existing nodes from applied state, then waits for SSH and checks guest clocks unless `--no-wait` is set.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -134,11 +165,13 @@ barn restart meta --no-wait
 
 ## `barn reload` {#barn-reload}
 
+Use `reload` to restart nodes after editing the inventory: Barn re-reads it, stops the selected nodes, and runs `up`, so nodes you added are created in the same step.
+
 ```text
 barn reload [node...] [flags]
 ```
 
-Validate the desired specification and startup dependencies before stopping selected nodes, then converge them through `up`. It can create newly added nodes. Changes requiring resize or recreation, and omitted applied nodes, fail preflight before any VM stops. Use `restart` when you want only the recorded configuration.
+`reload` validates the desired specification and startup dependencies before it stops anything. Changes that need `resize` or `recreate`, and applied nodes missing from the inventory, fail this preflight while every VM keeps running. To reboot with the recorded configuration only, use `restart`.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -163,13 +196,15 @@ barn reload meta --mirror
 
 ## `barn resize` {#barn-resize}
 
+Use `resize` to change CPU or memory, or grow the root disk, without losing anything on the VM: its identity, disks, and SSH keys stay.
+
 ```text
 barn resize [node...] [flags]
 ```
 
-Apply CPU/memory changes and grow the root disk while preserving VM identity, disks, and SSH keys. Desired resources come from the inventory, environment, or CLI overrides. Supported CPU/memory increases use hotplug; decreases or unsupported live changes use a stop/start fallback. Image, architecture, data-disk, network, share, create, and remove changes cannot be applied by resize.
+Desired resources come from the inventory, environment variables, or CLI overrides; CLI overrides do not rewrite the inventory. Supported CPU and memory increases are hot-plugged; decreases and changes the VM cannot take live fall back to a stop and start. Image, architecture, data-disk, network, and share changes need `recreate`; new nodes need `up`, and removed nodes need `destroy`.
 
-Use `-D 128GiB` to grow the existing root to 128 GiB. Root growth stops QEMU, expands its image, boots the guest to grow and verify a last plain ext4/XFS root partition, then restores an initially stopped VM to stopped. Targets must grow and align to 512 bytes. Retry an interrupted growth with the same target; shrinking, LVM, encrypted roots, and non-last partitions are unsupported. See [root growth and recovery](../../cli/#root-disk-growth). CLI overrides do not rewrite the inventory.
+`-D 128GiB` grows the existing root to 128 GiB. Barn stops QEMU, expands the image, boots the guest to grow and verify its last plain ext4/XFS root partition, and returns a VM that was stopped to stopped. The target can only grow the disk and must align to 512 bytes. After an interruption, repeat the same target. Shrinking, LVM, encrypted roots, and roots that are not the last partition are unsupported; see [root growth and recovery](../../cli/#root-disk-growth).
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -190,13 +225,18 @@ barn --json status meta
 
 ## `barn recreate` {#barn-recreate}
 
+Use `recreate` for changes `resize` cannot make, such as a new image, architecture, data-disk layout, network, or shares: Barn rebuilds the selected VMs from the desired inventory.
+
+> [!WARNING]
+> `recreate` deletes the selected nodes' root disks and non-persistent data disks, and everything stored on them. Only compatible persistent data disks are reattached. Run `barn plan` first to see which nodes it replaces; [What survives each operation](../../../start/storage/#what-survives-each-operation) has the full rules.
+
 ```text
 barn recreate [node...] [flags]
 ```
 
-Replace the selected VMs from the desired inventory. This deletes their root disks and non-persistent data disks; compatible persistent data disks are reattached. Inspect `plan` first. A terminal asks you to type `recreate`; scripts require `--yes` or `--force` (no `-y`).
+On a terminal you type `recreate` to confirm; scripts pass `--yes` or `--force` (there is no `-y`).
 
-No selector means the whole inventory. If it omits an applied node, the operation fails before stopping VMs; explicitly destroy that node or restore it in the inventory. Selected recreation preserves unselected peers. A successful recreation also refreshes SSH access.
+Without selectors `recreate` applies the whole inventory, and fails before stopping any VM if the inventory omits an applied node: destroy that node explicitly or add it back. Selected recreation keeps unselected peers as they are. A successful recreate also refreshes SSH access.
 
 Aliases: `rc`.
 
@@ -225,11 +265,13 @@ barn recreate -f pigsty.yml meta --yes
 
 ## `barn status` {#barn-status}
 
+Use `status` to check what is running and how each node is configured, from any directory.
+
 ```text
 barn status [node...] [flags]
 ```
 
-Inspect recorded node configuration and live QEMU process identity without requiring the inventory directory. `running` reports a verified VM process, not an SSH readiness probe. `--verbose` adds runtime details; `--json` exposes node records, active-operation notes, and failures. A degraded node can produce exit `5` while healthy peers are still listed. Text output uses compact `SPEC` values such as `2c4g`.
+`status` shows recorded node configuration and live QEMU process identity. `running` means a verified VM process, not a successful SSH probe. `--verbose` adds runtime details; `--json` exposes node records, notes on active operations, and failures. A degraded node makes the command exit `5` while healthy peers are still listed. Text output shows compact `SPEC` values such as `2c4g`.
 
 Aliases: `st`.
 
@@ -243,13 +285,18 @@ barn --json status
 
 ## `barn destroy` {#barn-destroy}
 
+Use `destroy` to remove nodes you no longer need, or the whole Linux lab while keeping persistent data disks for a later rebuild.
+
+> [!WARNING]
+> `destroy` deletes the root disks and non-persistent data disks of the selected nodes, or of every node when you pass no names. Persistent data disks are kept unless you add `--delete-persistent`; `--purge` also deletes them along with SSH keys and deployment state. See [What survives each operation](../../../start/storage/#what-survives-each-operation).
+
 ```text
 barn destroy [node...] [flags]
 ```
 
-Delete selected VMs, or the whole deployment without selectors. Root and non-persistent data disks are deleted; persistent data disks are retained unless a whole-deployment deletion flag is explicit. Terminal confirmation requires typing `destroy`; scripts need `--yes` or `--force`, with no `-y`.
+On a terminal you type `destroy` to confirm; scripts pass `--yes` or `--force` (there is no `-y`). `--delete-persistent` and `--purge` work only on the whole deployment. The image cache, the host network, and native Mac VMs remain.
 
-`--delete-persistent` and `--purge` require whole-deployment scope. `--purge` also removes deployment keys and state. The image cache, host network, and native Mac VMs remain. Removing the control node promotes the first remaining node; update `admin_ip` and run `up` to configure its control SSH access.
+Removing the control node makes the first remaining node the control node; update `admin_ip` and run `up` to configure its control SSH access.
 
 Aliases: `de`.
 
@@ -270,15 +317,18 @@ barn destroy --yes --purge
 
 ## `barn purge` {#barn-purge}
 
+`barn purge` and `barn destroy --yes --purge` immediately power off running Linux VMs before deleting their disks. Run `barn stop` first to give databases and other guest services time to shut down.
+
+Use `purge` to start over: it deletes the entire Linux deployment in one step, without reading an inventory. It is also how you remove retained persistent data disks once no deployment state is left.
+
+> [!CAUTION]
+> `purge` deletes immediately, with no confirmation unless you pass `--ask`: every node's root disk, all persistent data disks, SSH keys, deployment state, and the default SSH fragment. See [What survives each operation](../../../start/storage/#what-survives-each-operation).
+
 ```text
 barn purge [flags]
 ```
 
-`barn purge` and `barn destroy --yes --purge` immediately power off running Linux VMs. Run `barn stop` first when guest services need a graceful shutdown.
-
-Immediately delete the entire Linux deployment, including root disks, persistent data disks, keys, state, and the default SSH fragment. It takes no node names and reads no inventory. It has no `--yes`, `-y`, or `--force`: use `--ask` when you want to review the scope and confirm with `y/yes` (Enter cancels).
-
-Cached images, host networking, and Mac VMs remain. An absent deployment is an idempotent success; ambiguous retained artifacts still require identity checks. `--parallel` controls node work during disposal.
+`purge` takes no node names and has no `--yes`, `-y`, or `--force`. `--ask` shows the deletion scope first and proceeds only on `y` or `yes`; Enter cancels. Cached images, host networking, and Mac VMs remain. Without an applied deployment, `purge` still removes leftover deployment data under `BARN_HOME`, such as retained persistent data disks and keys, and succeeds when nothing is left; artifacts whose ownership Barn cannot verify block deletion. `--parallel` controls node work during disposal.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -294,5 +344,3 @@ barn --json purge
 ## Implementation {#implementation}
 
 [command_lifecycle.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/command_lifecycle.go) · [main.go](https://github.com/pgsty/barn/blob/v1.4.0/cmd/barn/main.go)
-
-The [version baseline](/docs/reference/commands/#versions) identifies the released source and the changes across 1.1.0–1.4.0.

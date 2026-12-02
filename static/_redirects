@@ -1,0 +1,4 @@
+/blog/release /release/ 301
+/zh/blog/release /zh/release/ 301
+/blog/release/* /release/:splat 301
+/zh/blog/release/* /zh/release/:splat 301

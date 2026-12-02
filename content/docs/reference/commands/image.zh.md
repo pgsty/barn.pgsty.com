@@ -3,12 +3,12 @@ title: 镜像命令
 description: 更新签名目录、查看和下载镜像、导入本地文件以及清理缓存。
 weight: 40
 date: 2026-11-11
-lastmod: 2026-11-26
+lastmod: 2026-12-02
 ---
 
 更新签名目录、查看和下载镜像、导入本地文件以及清理缓存。
 
-本页覆盖**Barn 1.4.0** 的镜像命令。选项表注明各选项的最早可用版本。[版本基线](/zh/docs/reference/commands/#versions) · [全局选项](/zh/docs/reference/commands/#global-options)
+`barn image update` 自 1.4.0 起提供。[版本基线](/zh/docs/reference/commands/#versions) · [全局选项](/zh/docs/reference/commands/#global-options)
 
 官方仓库和 HTTP 源必须提供受信任的分离签名。显式选择的自定义 HTTPS 仓库或本地目录可以不签名，但来源必须恰好是该仓库的 `catalog.json`；只要提供了签名，就必须验签成功。详见[目录信任规则](../../images/#trust-and-verification)。
 
@@ -59,7 +59,7 @@ barn image list --repo /srv/barn
 barn image info [image[:channel]|image@version-prefix] [flags]
 ```
 
-查看单个镜像的元数据与已验证缓存状态，省略镜像参数时使用目录默认值。可传家族名 `u24`、家族短别名（`e`/`el`/`rocky` → `el10`，`u`/`ubuntu` → `u26`，`d`/`debian` → `d13`）、架构后缀别名（`el10a`、`u24x`、`d13i`）、通道 `u24:stable` 或数字版本前缀 `el9@9`，架构默认原生；将架构后缀别名与显式 `--arch/-A`（包括 `native`）混用会以退出码 `2` 报错。`--architecture/-a` 是 `--arch/-A` 的兼容写法，不下载镜像制品。别名与精确内置版本见 [Linux 镜像](../../images/)。
+查看单个镜像的元数据与已验证缓存状态，省略镜像参数时使用目录默认值。可传家族名 `u24`、家族短别名（`e`/`el`/`rocky` → `el10`，`u`/`ubuntu` → `u26`，`d`/`debian` → `d13`）、架构后缀别名（`el10a`、`u24x`、`d13i`）、通道 `u24:stable` 或数字版本前缀 `el9@9`，架构默认原生；`d13a` 可与 `-A arm64` 一起使用，传入 `-A amd64` 或 `-A native` 则返回退出码 `2`。`--architecture/-a` 是 `--arch/-A` 的兼容写法，不下载镜像制品。别名与精确内置版本见 [Linux 镜像](../../images/)。
 
 别名：`in`。
 
@@ -82,7 +82,7 @@ barn --json image info el9@9
 barn image pull [image[:channel]|image@version-prefix] [flags]
 ```
 
-下载所选制品，核验 SHA-256、字节大小、qcow2 结构和虚拟容量后激活缓存。省略镜像和架构时使用目录默认镜像与宿主原生架构，同样支持 `el10a`、`u24x` 等家族短别名与架构后缀别名（不能与显式 `--arch/-A` 混用，包括 `native`）。已有有效缓存可以复用。目录中的 upstream URL 记录来源，不作为下载失败时的备用地址。仍支持兼容写法 `--architecture/-a`；下载异架构镜像不会安装对应 QEMU 模拟器。
+下载所选制品，核验 SHA-256、字节大小、qcow2 结构和虚拟容量后激活缓存。省略镜像和架构时使用目录默认镜像与宿主原生架构，同样支持 `el10a`、`u24x` 等家族短别名与架构后缀别名（可同时指定匹配的 `-A`，指定另一种架构或显式指定 `native` 时返回退出码 `2`）。已有有效缓存可以复用。目录中的 upstream URL 记录来源，不作为下载失败时的备用地址。仍支持兼容写法 `--architecture/-a`；下载异架构镜像不会安装对应 QEMU 模拟器。
 
 别名：`p`。
 
@@ -105,7 +105,7 @@ barn image pull d13 -A amd64 --repo /srv/barn
 barn image update [image[:channel]...] [flags]
 ```
 
-**1.4.0** 提供此命令。Barn 按所选仓库的信任策略刷新镜像目录，然后下载并校验选中的镜像。无参数时更新本地已缓存的镜像家族及架构。缓存为空时，只刷新目录。
+Barn 按所选仓库的信任策略刷新镜像目录，然后下载并校验选中的镜像。无参数时更新本地已缓存的镜像家族及架构。缓存为空时，只刷新目录。
 
 首次下载可以直接指定架构别名，例如 `d13i`（amd64）或 `d13a`（arm64）。只写家族名（如 `d13`）时，更新该家族已缓存的架构，首次下载则使用宿主架构。默认通道是 `stable`。要固定到 `d13@20261123.2671.1` 这样的版本，使用 `image pull`。已有虚拟机继续使用原基础镜像。
 

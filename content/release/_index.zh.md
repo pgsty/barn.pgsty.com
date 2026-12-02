@@ -1,0 +1,23 @@
+---
+title: 发布说明
+linkTitle: 发布
+description: Barn 的版本更新说明、升级指南与历史验证里程碑。
+weight: 40
+type: blog
+icon: fa-solid fa-tags
+sidebar_root_for: self
+sidebar_root_link_self: true
+blog_index: table
+blog_index_toggle: true
+featured_image: wash
+cascade:
+  type: blog
+  featured_image: wash
+  reading_time: true
+  toc_taxonomies: false
+aliases: [/blog/release/]
+---
+
+**[Barn 1.4.0](1.4.0/)**（2026-11-27）是当前稳定版。GitHub 将 0.9.0 至 0.9.3 列为预发布版，1.0.0 是首个稳定版。安装命令与归档校验方法请参阅[安装 Barn](/zh/docs/start/installation/)。
+
+日期按北京时间列出。0.1.0–0.8.0 采用原项目名 Farrow 和标签日期，0.9.0 起采用 GitHub 公开发布时间。2026 年 8 月的两条开发记录早于首个版本标签。

@@ -3,95 +3,121 @@ title: Image Repositories
 description: Choose guest images, use a mirror, import a local qcow2, and prune the cache.
 weight: 50
 icon: fa-solid fa-boxes-stacked
+lastmod: 2026-12-02
 ---
 
-This guide covers Linux guest image selection, mirrors, static repositories, and cache management.
-
-With the default inventory, `barn up` automatically resolves `u24:stable` for your host architecture and downloads the matching verified `qcow2` image on demand. Barn starts with the signed image catalog embedded in the binary (revision `2026112601`, 17 stable artifacts across 9 distribution families, 31 artifacts total including retained versions); run `barn update` whenever you want to fetch, verify, and activate the latest catalog from the repository (or `barn image sync` to load an exact catalog URL or local file).
-
-Preview updates to cached image families and architectures with `barn image update --dry-run`, then run `barn image update` to download them. Select `d13i d13a` for a first download of both Debian builds. [Image update command](../../reference/commands/image/#barn-image-update)
+On first use of an official Linux image, Barn downloads the selected base image and verifies it against the signed catalog. With no image set, `barn up` uses `u24:stable` (Ubuntu 24.04 LTS) for your host architecture. Use this page to pick another distribution, download from the China mirror, bring your own `qcow2`, host a repository, or reclaim disk space.
 
 ## Choose an image {#choose-an-image}
-
-Inspect the available distribution families and channels:
 
 ```bash
 barn image list
 barn image info u24
-barn image info u24:stable
 ```
 
-Barn provides nine built-in distribution families: `el7`, `el8`, `el9`, `el10`, `d12`, `d13`, `u22`, `u24`, and `u26`. A bare family name such as `el9` selects the `stable` channel, `name:channel` selects an explicit channel, and `name@version` pins an exact immutable build. You can also set a numeric prefix in `vm_version` to pick the newest matching release along dot boundaries:
+| Family | Distribution | Short aliases | Notes |
+|---|---|---|---|
+| `u24` | Ubuntu 24.04 LTS | `noble` | Default when `vm_image` is unset |
+| `u26` | Ubuntu 26.04 LTS | `u`, `ubuntu`, `resolute` | |
+| `u22` | Ubuntu 22.04 LTS | `jammy` | `deprecated` |
+| `d13` | Debian 13 | `d`, `debian`, `trixie` | |
+| `d12` | Debian 12 | `bookworm` | |
+| `el10` | Rocky Linux 10 | `e`, `el`, `rocky` | |
+| `el9` | Rocky Linux 9 | `rocky9` | |
+| `el8` | Rocky Linux 8 | `rocky8` | `deprecated`; `arm64` runs under TCG on Apple Silicon |
+| `el7` | CentOS Linux 7.9 | `c7`, `centos7` | `deprecated` (EOL); `amd64` only, native `linux/amd64` hosts only |
+{.wide .expand}
+
+Append `a` to a family name (or to `e`, `el`, `d`, `u`) for `arm64`, or `x`/`i` for `amd64`: `u24x`, `el10a`, `da`. Deprecated images still boot and print a status warning. If you upgraded from Barn 1.2.0, note that `rocky` and `ubuntu` now point to `el10` and `u26`; see [Upgrade Barn](../installation/#upgrade-barn). The full alias list is in the [image reference](../../reference/images/#aliases-and-pull-order).
+
+Set the image for the whole lab in the inventory:
 
 ```yaml {title="barn.yml"}
 all:
   vars:
     vm_image: el9
     vm_version: "9.9"
+  hosts:
+    10.10.10.10: {nodename: meta}
 ```
 
-Here `"9.9"` selects the newest `9.9.x` build in the active catalog, while `"9"` selects the newest `9.x` build (quote numeric `vm_version` values in YAML so they remain strings). Do not combine `vm_version` with a `:channel` or `@version` suffix in `vm_image`.
+A bare family such as `el9` follows its `stable` channel; `name:channel` picks another channel, and `name@full-version` pins one build (a shorter numeric prefix can match several versions). `vm_version` is a numeric prefix matched on dot boundaries: `"9.9"` selects the newest `9.9.x` build in the active catalog, `"9"` the newest `9.x`. Quote it so YAML keeps it a string, and don't combine it with a `:channel` or `@version` suffix.
 
-For strict reproducibility across catalog updates, pin the full version string reported by `barn image info`:
+To get the same build after future catalog updates, pin the full version that `barn image info` reports:
 
 ```yaml {title="barn.yml"}
 all:
   vars:
     vm_image: d13@20261123.2671.1
+  hosts:
+    10.10.10.10: {nodename: meta}
 ```
 
-After changing `vm_image` or `vm_version`, preview the change with `barn plan`. Existing nodes keep their current root disk until you run `barn recreate <node>`; updating the catalog with `barn update` only affects newly created or recreated nodes.
+After changing `vm_image` or `vm_version`, run `barn plan`. Existing nodes keep their root disk until you run `barn recreate <node>`. `barn update` fetches, verifies, and activates the newest catalog; it changes only what new or recreated nodes get.
 
-### Temporary overrides and architecture {#architecture}
+To refresh cached images, preview the downloads with `barn image update --dry-run` and then run `barn image update`. An empty cache refreshes only the catalog. Use `barn image update d13i d13a` for a first download of both Debian 13 architectures.
 
-Use `-I` (`--image`) and `-A` (`--arch`) to override image and architecture settings for one command invocation.
-
-Guests default to the host architecture unless explicitly overridden by `vm_arch` or `--arch/-A`. Precedence is `-A` → `vm_arch` → host architecture. `-A native` overrides a fixed inventory architecture and follows the host again. `amd64` accepts `x86_64` and `x64` aliases; `arm64` accepts `aarch64` and `a64`.
+### Override image or architecture for one command {#architecture}
 
 ```bash
 barn plan -I u24 -A amd64
 barn up -I u24 -A amd64
 ```
 
-`-I u24` replaces selected nodes' `vm_image` and `vm_version` without changing the architecture. Shorthand family aliases (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`) and architecture-suffixed aliases (`a` for `arm64`, `x`/`i` for `amd64`, such as `-I el10a` or `vm_image: u24x`) select both the family and target architecture; an explicit conflicting `-A` or `BARN_ARCH` (including `native`) fails validation, while an inventory's default `vm_arch: native` defers to an architecture-suffixed `vm_image`. These overrides leave the inventory intact. To keep them, set `vm_image` and `all.vars.vm_arch`, removing superseded `vm_version`, or generate a new inventory with `barn init -I u24 -A amd64` or `barn init -I u24x`. Existing nodes still require `recreate` to change image or architecture; architecture changes must include all existing nodes. See the [configuration reference](../../reference/configuration/#image-and-architecture).
+`-I` (`--image`) and `-A` (`--arch`) override the inventory for one command and leave the file as it is. Guests use the host architecture unless `vm_arch` or `-A` says otherwise, and `-A native` follows the host again. An architecture-suffixed alias such as `-I u24x` selects the family and architecture together. With such an alias, an explicit `-A` or `BARN_ARCH` must name the matching architecture. A different architecture or `native` fails validation.
 
-`barn image list` displays all architectures. Standalone `info` and `pull` default to the host architecture without reading inventory `vm_arch`; use `--arch/-A` to override it (legacy `-a` also works). A missing architecture variant is an error, not a reason to select another architecture. Barn currently accepts only `amd64` and `arm64` guests:
+To keep an override, set `vm_image` and `all.vars.vm_arch` in the inventory (removing a superseded `vm_version`), or generate a new inventory with `barn init -I u24 -A amd64` or `barn init -I u24x`. Existing nodes need `recreate` to change image or architecture, and an architecture change must include every existing node. Precedence rules and architecture spellings are in [Image and architecture overrides](../../reference/configuration/#image-and-architecture).
 
-- **`el7`** is supported only on native `linux/amd64` hosts.
-- **`el8` on `arm64`** automatically runs under QEMU TCG software emulation on Apple Silicon because the stock RHEL/Rocky 8 `arm64` kernel requires a 64 KiB page granule that macOS HVF does not support. See [Runtime rules](../troubleshooting/#native-acceleration-or-compatibility-runtime-is-unavailable) for foreign-architecture emulator requirements.
+For a bare alias, standalone `barn image info` and `barn image pull` default to the host architecture. Use an architecture-suffixed alias or pass `-A` to select another. These commands ignore both `vm_arch` and `BARN_ARCH`. If the image has no build for that architecture, the command fails. Barn runs only `amd64` and `arm64` guests. A guest whose architecture differs from the host runs under TCG emulation; on Linux, install the emulator first (see [HVF, KVM, or an emulator is unavailable](../troubleshooting/#native-acceleration-or-compatibility-runtime-is-unavailable)).
 
-> [!NOTE]
-> `el7` (EOL), `el8`, and `u22` are marked `deprecated` as support is phased out; `el9`, `el10`, `d12`, `d13`, `u24`, and `u26` carry `supported` status.
+## Download from the China mirror {#use-a-mirror}
 
-## Use a mirror {#use-a-mirror}
-
-Release builds default to `https://repo.pigsty.io/barn`. Pass `--mirror` to use the China mirror (`https://repo.pigsty.cc/barn`), or `--repo` to point at a custom repository URL or local directory:
+Release builds download from `https://repo.pigsty.io/barn`. Add `--mirror` to use the China mirror, `https://repo.pigsty.cc/barn`:
 
 ```bash
-barn image pull u24 --mirror
+barn update --mirror
 barn up --mirror
+barn image pull u24 --mirror
+```
+
+Downloads from either official repository retry transient errors, resume partial transfers, and switch to the other official repository if an artifact is unreachable.
+
+To use your own repository, pass `--repo` with a URL or local directory, or export `BARN_REPO` for the shell session:
+
+```bash
 barn update --repo https://mirror.example/barn
 barn image pull u24 --repo https://mirror.example/barn
 barn up --repo https://mirror.example/barn
-```
 
-To set a default repository for your current shell session, export `BARN_REPO`:
-
-```bash
 export BARN_REPO=https://mirror.example/barn
 barn update
 barn up
 ```
 
-Repository selection follows the precedence `--repo` → `--mirror` → `BARN_REPO` → global default (`https://repo.pigsty.io/barn`). Both official repositories and any plain `http://` repository require a valid Minisign signature (`catalog.json.minisig`); explicit local directory paths and custom `https://` endpoints may use an unsigned `catalog.json`. Every image download is verified against the catalog's byte size, SHA-256 digest, and `qemu-img` structural checks.
+The precedence is `--repo` → `--mirror` → `BARN_REPO` → `https://repo.pigsty.io/barn`. A custom `--repo` downloads only from that root, with no fallback. Each repository root has its own active catalog under `BARN_HOME`, so run `barn update --repo <root>` before using images that only that repository defines, and keep passing the same `--repo`.
 
-When downloading from either official repository, Barn automatically retries transient network errors, resumes partial transfers, and falls back to the peer official mirror if an artifact is unreachable. Custom `--repo` endpoints never fall back to external servers.
+The official repositories and any plain `http://` repository must serve a valid Minisign signature (`catalog.json.minisig`); a local directory or custom `https://` endpoint may serve an unsigned `catalog.json`. Either way, each download must match the catalog's byte size and SHA-256 and pass `qemu-img` checks; see [Trust and verification](../../reference/images/#trust-and-verification).
 
-Each repository root maintains its own active catalog state under `BARN_HOME`. When you point `--repo` at a custom repository that defines new image entries, run `barn update --repo <root>` first to activate its catalog before running `plan` or `up`.
+## Import a local qcow2 {#import-a-local-image}
+
+To use one custom image without running a repository, import it under a `local-` alias and set `vm_image: local-mybase` in the inventory:
+{#import-a-local-image-and-prune-the-cache}
+
+```bash
+barn image import --name local-mybase --boot uefi \
+  --source-user ubuntu --sha256 <digest> /path/to/base.qcow2
+```
+
+- `--name` (must start with `local-`), `--boot` (`uefi` or `bios`), and `--source-user` go together. Without them, Barn caches the verified `qcow2` by content digest but creates no alias.
+- The image must already include cloud-init, which Barn uses for first-boot provisioning.
+- `local-*` aliases are immutable. Register a new name each time you rebuild the image.
+- The recorded architecture defaults to the host. `-A` (which requires `--name`) records a different one, for example `barn image import /path/to/arm64.qcow2 --name local-arm64 --boot uefi --source-user ubuntu -A arm64`. Barn records the declaration without converting the image or detecting its guest CPU, so set the inventory's `vm_arch` or the command's `-A` to match.
+
+See [Prune the cache](#prune-the-cache) to check which images Barn can reclaim.
 
 ## Build a static repository {#build-a-static-repository}
 
-A Barn image repository is a plain directory that you can serve over static HTTP/HTTPS, copy with `rsync`, or read directly from a local path:
+A repository lets several hosts or a team share the same images, or work offline. It is a plain directory that you can serve over HTTP or HTTPS, copy with `rsync`, or read from a local path:
 
 ```filetree {title="/srv/barn"}
 barn/
@@ -102,7 +128,7 @@ barn/
     └── d13-1-arm64.qcow2    # Verified cloud-init qcow2 base image
 ```
 
-`repo.yaml` is the sole human-edited file. For the single `arm64` image above, create `/srv/barn/repo.yaml`:
+`repo.yaml` is the only file you edit. For the single `arm64` image above:
 
 ```yaml {title="/srv/barn/repo.yaml"}
 schema: 1
@@ -119,7 +145,7 @@ images:
             source_user: debian
 ```
 
-Place your cloud-init-capable `qcow2` image at `/srv/barn/images/d13-1-arm64.qcow2` (relative roots, directory symlinks, and shared writable directories are supported), then generate and verify `catalog.json` on a host with `qemu-img` installed:
+Put the cloud-init-capable image at `/srv/barn/images/d13-1-arm64.qcow2` (relative roots, directory symlinks, and shared writable directories all work). Then, on a host with `qemu-img`, generate and check the catalog:
 
 ```bash
 barn repo scan /srv/barn
@@ -127,9 +153,9 @@ barn repo build /srv/barn
 barn repo verify /srv/barn
 ```
 
-`barn repo scan` inspects the directory layout read-only, while `barn repo build` runs `qemu-img check` and writes `catalog.json` with exact filenames, SHA-256 digests, compressed sizes, and virtual capacities. Increment `revision` whenever you update `repo.yaml` or add images, and upload immutable `.qcow2` files before publishing the updated `catalog.json` (and `.minisig` signature).
+`barn repo scan` inspects the layout read-only. `barn repo build` runs `qemu-img check` and writes `catalog.json` with exact filenames, SHA-256 digests, compressed sizes, and virtual capacities. Increment `revision` whenever you change `repo.yaml` or add images, and upload the immutable `.qcow2` files before publishing the new `catalog.json` (and its `.minisig`).
 
-Activate and test the local repository:
+Activate and test the repository:
 
 ```bash
 barn update --repo /srv/barn
@@ -137,28 +163,15 @@ barn image info d13 --arch arm64 --repo /srv/barn
 barn image pull d13 --arch arm64 --repo /srv/barn
 ```
 
-Pass `--repo /srv/barn` (or `export BARN_REPO=/srv/barn`) to `plan`, `up`, and `recreate`, and set `vm_image: d13@1` in your inventory. To revert `/srv/barn` back to the binary's embedded catalog while keeping its anti-rollback high-water mark, run `barn image reset --repo /srv/barn`.
+Pass `--repo /srv/barn` (or `export BARN_REPO=/srv/barn`) to `plan`, `up`, and `recreate`, and set `vm_image: d13@1` in the inventory. To switch `/srv/barn` back to the binary's built-in catalog while keeping its anti-rollback high-water mark, run `barn image reset --repo /srv/barn`. The file formats are in [Static repository format](../../reference/images/#static-repository-format).
 
-## Import a local image and prune the cache {#import-a-local-image-and-prune-the-cache}
+## Prune the cache {#prune-the-cache}
 
-To use a single custom `qcow2` image without creating a repository, import it into Barn's local cache with a `local-` alias. The recorded architecture defaults to the host:
-
-```bash
-barn image import --name local-mybase --boot uefi \
-  --source-user ubuntu --sha256 <digest> /path/to/base.qcow2
-```
-
-`--name` (must start with `local-`), `--boot` (`uefi` or `bios`), and `--source-user` are required together when registering an alias; omitting them caches the verified `qcow2` bytes by content digest without creating an alias. The image must already include cloud-init support for Barn's first-boot provisioning. Named `local-*` aliases are immutable—register a new `local-*` name whenever you rebuild the image, and reference it in `barn.yml` with `vm_image: local-mybase`.
-
-Named imports accept `-A`, for example `barn image import /path/to/arm64.qcow2 --name local-arm64 --boot uefi --source-user ubuntu -A arm64`. This records your declaration; it does not convert the image or detect its guest CPU. Set inventory `vm_arch` or the lifecycle command's `-A` to match when using it. `-A` requires `--name` on import.
-
-To reclaim disk space from unreferenced images and interrupted download staging files:
+`barn image prune` reclaims disk space from cached images that nothing references and from interrupted download staging files. Preview first, then delete:
 
 ```bash
 barn image prune --dry-run
 barn image prune --yes
 ```
 
-`barn image prune` (which requires `qemu-img`) preserves all images listed in the selected repository's active catalog, all base images used by existing nodes in `BARN_HOME`, and all registered `local-*` aliases.
-
-See [Linux Images](../../reference/images/) for catalog signature rules, anti-rollback protection, and cache layout, or [Image Pipeline](../../reference/image-pipeline/) for building new base images from upstream cloud releases.
+Pruning needs `qemu-img`. It keeps every image in the selected repository's active catalog, every base image used by a node in `BARN_HOME`, and every registered `local-*` alias. Use the same `--repo` for the preview and the deletion. Details are in [Pruning](../../reference/images/#pruning); to build new base images from upstream cloud releases, see [Image Pipeline](../../reference/image-pipeline/).

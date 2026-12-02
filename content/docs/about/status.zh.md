@@ -1,58 +1,68 @@
 ---
 title: 平台与限制
 linkTitle: 平台与限制
-description: Barn 1.4.0 的宿主要求、Linux 镜像兼容性、macOS 运行条件与存储限制。
+description: Barn 能在哪些宿主上运行、支持哪些客机，以及规划实验环境前值得了解的限制。
 weight: 10
+lastmod: 2026-12-02
 icon: fa-solid fa-laptop-code
 ---
 
-Barn 专为 **本地开发与测试** 设计。在搭建实验环境前，可通过本页核对宿主软硬件要求及两类客机的支持范围。
+本页回答三个问题：Barn 能否在你的机器上运行、能启动哪些客机系统、有哪些限制可能影响你的实验环境。Barn 面向本地开发和测试，不用于承载生产服务。
 
-## 版本 {#documentation-baseline}
+## 适用版本 {#documentation-baseline}
 
-当前文档对应稳定版 **Barn 1.4.0**（安装方式与版本变更详见[安装指南](../../start/installation/)与 [1.4.0 发布说明](/zh/blog/release/1.4.0/)）。可通过 `barn version` 查看本地安装版本；Linux 镜像目录通过 `barn update` 独立更新。
+下表列出 **Barn 1.4.0** 支持的平台。运行 `barn version` 可查看本机安装的版本。Linux 镜像目录可通过 `barn update` 独立更新。另见 [1.4.0 发布说明](/zh/release/1.4.0/)和[命令选项的版本记录](../../reference/commands/#versions)。
 
-- **稳定版渠道**：[Barn 1.4.0](https://github.com/pgsty/barn/releases/tag/v1.4.0)（2026-11-27）是当前的 GitHub 正式版，`releases/latest`、不带 `BARN_VERSION` 的下载安装器与 Homebrew 配方都会选择此版本，DEB 与 RPM 软件包从发布页下载；需要固定版本时设置 `BARN_VERSION=1.4.0`。
-- **macOS 原生组件**：Darwin arm64 归档与 Apple Silicon Homebrew 安装均包含经过签名、公证的 `Barn.app` 及配套 CLI/helper，无需安装 Go 或 Xcode，详见 [macOS 客机指南](../../start/macos/#install)。
-- 更新已缓存的 Linux 镜像，在两种架构上使用 Debian 13.8，并升级镜像目录签名密钥。
-- **历史验证记录**：历次真机验收与测试记录归档在[验证历史](../history/)与 [Barn 1.1.0 本机完整验收](../local-acceptance-1.1.0/)中。
+## 宿主 {#hosts}
 
-选项可用范围见[版本基线](../../reference/commands/#versions)，发版前核验记录见[验证历史](../history/#release-1-4-0)。
+| 宿主 | Linux 客机 | macOS 客机 |
+|---|---|---|
+| Apple Silicon 上的 macOS | 支持，QEMU 8.2.1+ 与 HVF | 支持，宿主需 macOS 27 及以上和 `Barn.app` |
+| Intel 上的 macOS | 支持，QEMU 8.2.1+ 与 HVF | 不支持 |
+| `amd64` 或 `arm64` 上的 Linux | 支持，QEMU 6.2+ 与 KVM，以及 NetworkManager 或 systemd-networkd | 不支持 |
+| Windows | 没有原生版本，请在 Linux 宿主上运行 Barn（[可选方案](/zh/blog/design/windows-host-boundary/)） | 不支持 |
+{.platform-table .wide .expand}
+
+发布的二进制覆盖全部四个 macOS 与 Linux 目标平台；日常的真机虚拟化测试在 Apple Silicon Mac 和 `amd64` Linux 上进行。`barn doctor` 检查宿主是否就绪，`barn setup --dry-run` 显示 Barn 将要安装的内容。
 
 ## Linux 客机 {#linux-guests}
 
-| 宿主 | 架构 | 原生加速 | 最低 QEMU 版本 |
+内置镜像目录提供九个发行版家族，除特别注明外均提供两种 CPU 架构的镜像。默认镜像为 Ubuntu 24.04。
+
+| 发行版 | 名称 | 架构 | 说明 |
 |---|---|---|---|
-| macOS | `arm64`（Apple Silicon）、`amd64`（Intel） | HVF | `8.2.1` |
-| Linux | `amd64`、`arm64` | KVM | `6.2` |
-{.platform-table .wide .expand}
+| Ubuntu 26.04 LTS | `u26` | `amd64`、`arm64` | |
+| Ubuntu 24.04 LTS | `u24` | `amd64`、`arm64` | 默认镜像 |
+| Ubuntu 22.04 LTS | `u22` | `amd64`、`arm64` | 已弃用 |
+| Debian 13 | `d13` | `amd64`、`arm64` | |
+| Debian 12 | `d12` | `amd64`、`arm64` | |
+| Rocky Linux 10 | `el10` | `amd64`、`arm64` | |
+| Rocky Linux 9 | `el9` | `amd64`、`arm64` | |
+| Rocky Linux 8 | `el8` | `amd64`、`arm64` | 已弃用；其 `arm64` 镜像的 64 KiB 页内核无法在 HVF 上运行，因此在 Apple Silicon 上走软件模拟 |
+| CentOS 7 | `el7` | `amd64` | 已弃用，已停止维护；仅限原生 `amd64` Linux 宿主 |
+{.wide .expand}
 
-Barn 为上述四个平台构建发行二进制，真机虚拟化测试主要覆盖 `darwin/arm64` 与 `linux/amd64`。Linux 宿主需要可访问的 `/dev/kvm` 以及 NetworkManager 或 `systemd-networkd`。可运行 `barn doctor` 检查宿主环境，或用 `barn setup --dry-run` 预览依赖安装与网络配置计划。
+已弃用的镜像仍可运行，用于兼容性测试，但对它们的支持正在逐步退出。确切版本、别名以及镜像目录的更新方式见 [Linux 镜像](../../reference/images/)。
 
-Barn 1.4.0 内置镜像目录 revision `2026112601` 提供 **9 个发行版系列、17 个稳定镜像产物、共 31 个目录产物**（含保留的历史版本），默认镜像为 `u24:stable`：Ubuntu 22.04/24.04/26.04 LTS、Debian 12/13、Rocky Linux 8/9/10 与 CentOS 7（具体版本号见[镜像参考](../../reference/images/)）：
+限制：
 
-- 每位用户管理一套 Linux 部署，使用私有 RFC1918 `/24` 网段；节点数量只受网段可用地址与宿主资源限制。
-- 跨架构客机使用 QEMU TCG 软件模拟；Rocky Linux 8 `arm64` 因采用与 Apple HVF 不兼容的 64 KiB 页大小内核，在 Apple Silicon 上同样自动使用 TCG。
-- CentOS 7（`el7`）为已停服的 `deprecated` 兼容镜像，仅支持在 `linux/amd64` 宿主上原生运行；Rocky Linux 8（`el8`）与 Ubuntu 22.04 LTS（`u22`）也已标记为 `deprecated`（逐步淘汰），仍可用于兼容性测试。
-- `vm_shares`（QEMU Virtio-9p）支持 Linux 与 macOS 宿主，要求 QEMU 与客机内核支持 9p。若客机内核不支持 9p，仍可使用 SSH/SCP/rsync。
+- **每个用户一套实验环境。** 所有节点位于同一个私有 `/24`，节点数量只受该网段可用地址数和宿主内存限制。
+- **每套环境一种客机架构。** 另一种架构的客机通过 QEMU TCG 软件模拟运行，适合兼容性测试，但速度慢得多，不要用来测性能。
+- **宿主目录共享依赖 9p。** `vm_shares` 通过 Virtio-9p 挂载宿主目录，需要 QEMU 和客机内核都支持 9p。不支持时改用 SSH 复制文件（见[存储与访问](../../start/storage/)）。
+- **没有快照和挂起。** `barn stop` 关闭客机，`barn start` 重新启动，不保存客机内存状态。
 
 ## macOS 客机 {#macos-guests}
 
-`barn mac` 需要 **Apple Silicon 芯片、macOS 27 或更高版本、已登录的图形桌面会话以及 `Barn.app` 原生组件**。客机基于 Apple `Virtualization.framework` 运行 macOS 27（Barn 1.4.0 为新基础镜像默认选择 macOS `27.2.1` 构建号 `26B131`），不依赖 QEMU 或 Linux 宿主网络（详见[macOS 客机指南](../../start/macos/)）：
+`barn mac` 需要运行 macOS 27 及以上的 Apple Silicon Mac、一个已登录的桌面会话，以及与 CLI 同一版本的 `Barn.app`。它不使用 QEMU，也不使用 Linux 实验环境的宿主网络，不需要 `sudo`。客机运行 macOS 27。全新安装的 Barn 1.4.0 默认选择 macOS 27.2.1（`26B131`）。可以选用兼容的本地 IPSW，也可以用 `barn mac image update` 选择更新的基础镜像。
 
-- **磁盘空间**：准备首台 macOS 虚拟机约需 65 GiB 可用空间，用于存放 `.ipsw` 恢复镜像、未启动过的基础镜像及虚拟机的 APFS 写时复制克隆。下载支持断点续传，也可通过 `--ipsw` 指定本地恢复镜像。
-- **并发上限**：受 Apple 虚拟化框架限制，每台 Mac 最多同时运行两台 macOS 虚拟机（跨所有虚拟化工具及正在安装的基础镜像统一计数）；已停止的虚拟机数量不受此限制。
-- **隔离与共享**：每台虚拟机拥有独立的私有 `/24` NAT 子网、SSH 密钥、登录密码和 APFS 克隆磁盘，支持 VirtioFS 目录共享（`--share`）与纯文本剪贴板同步。
-- **能力边界**：不支持 USB 透传、虚拟机快照与挂起恢复；虚拟机内的 Apple 账户登录可能受系统限制。
-- **Mac 状态损坏**：恢复日志损坏时，`barn mac image ls`、`barn mac doctor` 的空间估算与镜像清理会失败，直到日志修复。单台机器的状态无法读取时，`barn mac ls` 会整体失败，其他机器仍可按名称操作。
+限制：
 
-请使用 `barn mac doctor` 与 `barn mac ls` 检查和管理 Mac 虚拟机；顶层 `barn status`、`destroy` 与 `purge` 仅作用于 Linux 实验环境。
+- **每台 Mac 最多同时运行两台。** Apple 的框架限制同一台 Mac 上所有应用合计最多同时运行两台 macOS 虚拟机，正在安装的基础镜像也算一台。停止状态的虚拟机数量不限。
+- **磁盘空间。** 第一台虚拟机需要约 65 GiB 空闲空间，用于存放 Apple 恢复镜像和基础安装。[详情](../../start/macos/#requirements)
+- **框架能力。** 不支持 USB 直通、虚拟机快照和挂起/恢复；macOS 可能限制在虚拟机内登录 Apple 账户。
 
-## 数据与生命周期 {#data-and-lifecycle}
+Mac 虚拟机与 Linux 实验环境相互独立：`barn status`、`barn destroy`、`barn purge` 都不会碰它们，请改用 `barn mac ls` 和 `barn mac doctor`。[macOS 虚拟机指南](../../start/macos/)
 
-请将重要代码与数据保存在宿主目录或版本库中：
+## 你的数据 {#data-and-lifecycle}
 
-- **Linux 实验环境**：`barn recreate` 会替换根盘与非持久数据盘并保留 `persistent: true` 的持久盘，清单缺少已有节点时整套部署 `recreate` 会拒绝执行；`barn destroy` 会删除根盘与非持久盘。恢复客机时，`barn up` 会格式化没有任何签名的数据盘；已有的 ext4 或 XFS 文件系统只有在检查工具报告可识别的损坏时才会重置。带分区表、签名缺少 UUID、使用不支持的文件系统特性或检查工具未知失败的磁盘会保留数据并给出警告（详见[存储与访问](../../start/storage/)）。
-- **macOS 虚拟机**：`barn mac recreate` 会用基础镜像的全新克隆替换客机磁盘；`barn mac destroy` 会删除该虚拟机的磁盘、密钥与状态，宿主上的共享源目录保持不变。
-
-日常排障请参考[故障排查](../../start/troubleshooting/)，宿主特权、SSH 凭据与镜像信任边界请参考[安全与信任](../security/)，源码构建与发布流程请参考[参与贡献](../engineering/)。
+Barn 的虚拟机就是用来重建的。`recreate` 会替换根盘，`destroy` 会删除根盘，只有标记为 `persistent: true` 的数据盘能在两者之后保留。无法重新生成的内容，请放在宿主上或纳入版本控制。[各操作保留哪些数据](../../start/storage/#what-survives-each-operation)

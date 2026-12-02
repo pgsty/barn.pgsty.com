@@ -31,7 +31,7 @@ hero:
     - { label: Run a macOS VM, url: docs/start/macos/, icon: fa-brands fa-apple, style: ghost }
   detail:
     label: What's new in 1.4.0
-    url: blog/release/1.4.0/
+    url: release/1.4.0/
 
 quickstart:
   eyebrow: Quick start
