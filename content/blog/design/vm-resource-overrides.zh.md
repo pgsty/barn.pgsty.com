@@ -3,7 +3,7 @@ title: "VM 规格参数统一设计：命令、短参数、环境变量与根盘
 linkTitle: "VM 规格参数设计"
 description: "统一镜像、架构、CPU、内存、缩放和根盘的 CLI、环境变量、清单优先级、命令范围与持久化契约。"
 date: 2026-11-11
-lastmod: 2026-11-11
+lastmod: 2026-12-03
 weight: 72
 categories: [设计]
 tags: [CLI, Pigsty, 配置]
@@ -16,9 +16,9 @@ icon: fa-solid fa-sliders
 
 ## 六个参数，一套命名 {#parameters}
 
-| 含义 | 清单字段 | 长参数 | 短参数 | 环境变量 | 候选版默认值 |
+| 含义 | 清单字段 | 长参数 | 短参数 | 环境变量 | 1.5.0 默认值 |
 |---|---|---|---|---|---|
-| 镜像 | `vm_image` | `--image` | `-I` | `BARN_IMAGE` | 内置目录默认 `u24` |
+| 镜像 | `vm_image` | `--image` | `-I` | `BARN_IMAGE` | 内置目录的默认镜像（1.5.0 为 `d13`） |
 | 架构 | `vm_arch` | `--arch` | `-A` | `BARN_ARCH` | `native` |
 | 基础 CPU | `vm_cpu` | `--cpu` | `-C` | `BARN_CPU` | `1` |
 | 基础内存 | `vm_mem` | `--mem` | `-M` | `BARN_MEM` | `2048` MiB |
@@ -154,7 +154,7 @@ barn up -f barn.yml
 
 Pigsty Make 入口只把用户明确提供的 `IMAGE/ARCH/CPU/MEM/SCALE/DISK` 转为对应 CLI 参数，未提供则省略；不要在 Make 中再次倍乘，也不要自动注入 `SCALE=1`。用户提供的 Make 参数转为 flags 后优先于 `BARN_*` 环境变量。
 
-普通同构 profile 的默认镜像可以由 Pigsty 生成器写为 `u26`，Barn 自身默认仍是 `u24`。构建 profile 保留逐节点 `vm_image`；不得为它们自动追加统一 `-I`。需要保存 profile 选择时，在生成阶段落入清单；普通生命周期命令沿用上述临时覆盖契约。
+Pigsty 生成器可以把同构 profile 的镜像写为 `u26`。清单省略镜像时，新环境采用 Barn 内置目录的默认值，1.5.0 为 `d13`。构建 profile 保留逐节点 `vm_image`；不得为它们自动追加统一 `-I`。需要保存 profile 选择时，在生成阶段落入清单；普通生命周期命令沿用上述临时覆盖契约。
 
 DNS 已拆成独立设计，不将 hosts 发布或服务域名混入这六个规格参数。
 

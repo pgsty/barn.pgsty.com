@@ -3,7 +3,7 @@ title: "Replacing Vagrant with Barn in Pigsty: resources, names, and migration w
 linkTitle: "Pigsty sandbox migration"
 description: "An audit of Pigsty's Vagrant workflow, the vm_scale and local hosts contracts, and an ordered migration plan based on 54 inventory templates."
 date: 2026-11-10
-lastmod: 2026-11-27
+lastmod: 2026-12-03
 weight: 71
 categories: [Design]
 tags: [Pigsty, Vagrant, DNS]
@@ -113,7 +113,7 @@ Barn names nodes using `nodename > pg_cluster-pg_seq > node-lastOctet`. Pigsty's
 | P2: demand-driven additions | Cold snapshots, VM export, dynamic DNS/domain forwarding | Define identity, disk, and network recovery contracts for each feature first |
 {.wide .expand}
 
-Barn still manages one Linux deployment per user. Profiles describe desired topologies for that deployment. Changing `BARN_HOME` does not isolate the user's shared runtime paths or host private network, so it is not a concurrent-environment mechanism. Image defaults belong to separate layers too: the new Pigsty entry point can select `u26` while Barn retains its embedded catalog's `u24` default.
+Barn still manages one Linux deployment per user. Profiles describe desired topologies for that deployment. Changing `BARN_HOME` does not isolate the user's shared runtime paths or host private network, so it is not a concurrent-environment mechanism. Pigsty can select `u26` explicitly. When the inventory omits the image, a new lab uses Barn's embedded catalog default. It was `u24` during this acceptance run and is `d13` in Barn 1.5.0.
 
 The Barn capabilities still missing after this plan — a strict readiness gate, forced power-off, the VIP address rule, persistent-disk retention, and fault injection — are prioritized in [Vagrant replacement gaps](/blog/design/vagrant-replacement-gaps/).
 

@@ -10,6 +10,12 @@ if {![info exists env(BARN_CAST_ROOT)]} {
   puts stderr "BARN_CAST_ROOT must name the prepared recording directory"
   exit 2
 }
+set preview [expr {$argv eq "--preview"}]
+if {$argc && !$preview} {
+  puts stderr "usage: demo.exp \[--preview\]"
+  exit 2
+}
+if {$preview} { set env(BARN_CAST_PREVIEW) 1 }
 set rc [file join [file dirname [file normalize [info script]]] demo.rc]
 set env(BASH_SILENCE_DEPRECATION_WARNING) 1
 
@@ -47,11 +53,19 @@ spawn -noecho /bin/bash --noprofile --rcfile $rc -i
 expect -re $host_prompt
 sleep 1.5
 
+if {$preview} {
+  run {barn plan -I d13} 60
+  send -- "\004"
+  expect eof
+  exit 0
+}
+
 run {brew install pgsty/infra/barn} 600
 run {cd pigsty} 20
 run {./configure -c full} 60
+run {barn plan -I d13} 60
 
-type_line {barn up}
+type_line {barn up -I d13}
 set timeout 1500
 expect {
   -ex {[Y/n]} {
@@ -66,7 +80,7 @@ expect {
   eof { puts stderr "\n!! shell exited during barn up"; exit 3 }
   timeout { send_user "\n!! barn up timeout\n"; exit 3 }
 }
-check_status {barn up}
+check_status {barn up -I d13}
 sleep 2
 
 run {barn status} 60

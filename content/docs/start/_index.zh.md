@@ -15,7 +15,7 @@ cascade:
 ## 快速上手 {#get-started}
 
 - [安装 Barn](installation/) — Homebrew、安装脚本或 DEB/RPM；宿主要求与升级。
-- [Linux 快速上手](tutorial/) — 启动一台 Debian 13 虚拟机并登录，再扩成四节点固定 IP 实验环境。
+- [Linux 快速上手](tutorial/) — 启动一台 Ubuntu 虚拟机并登录，再扩成四节点固定 IP 实验环境。
 - [macOS 虚拟机](macos/) — 在 Apple Silicon 上创建带桌面、SSH、共享目录和剪贴板的 macOS 机器。
 {.cards}
 

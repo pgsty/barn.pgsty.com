@@ -1,4 +1,5 @@
-baseURL: https://barn.pgsty.com/
+baseURL: https://barn.pgsty.com/v1.5/
+publishDir: public/v1.5
 title: Barn
 timeZone: Asia/Shanghai
 defaultContentLanguage: en
@@ -11,6 +12,11 @@ hasCJKLanguage: true
 capitalizeListTitles: false
 
 module:
+  mounts:
+    - source: versions/manuals/1.5
+      target: content
+    - source: content
+      target: content
   imports:
     - path: github.com/pgsty/oink
 
@@ -38,7 +44,7 @@ languages:
               icon: fa-brands fa-apple
               keywords: [mac, macos, apple silicon, virtualization, desktop, share]
             - id: install
-              title: Install Barn 1.4.0
+              title: Install Barn
               description: Install via Homebrew, the installer script, or DEB/RPM packages
               url: /docs/start/installation/
               icon: fa-solid fa-download
@@ -56,11 +62,11 @@ languages:
               icon: fa-solid fa-laptop-code
               keywords: [barn mac, runtime, clone, open, configure]
             - id: release_notes
-              title: Release Notes (1.4.0)
-              description: Update cached Linux images, rotate the catalog signing key, and run Debian 13.8
-              url: /release/1.4.0/
+              title: Release Notes (1.5.0)
+              description: Debian 13 defaults, lab repositories and official signatures
+              url: /release/1.5.0/
               icon: fa-solid fa-tag
-              keywords: [release, changelog, 1.4.0, stable, upgrade]
+              keywords: [release, changelog, 1.5.0, stable, upgrade]
     menus:
       main:
         - identifier: home
@@ -148,7 +154,7 @@ languages:
               icon: fa-brands fa-apple
               keywords: [mac, macos, apple silicon, 虚拟化, 桌面, 共享目录]
             - id: install
-              title: 安装 Barn 1.4.0
+              title: 安装 Barn
               description: 通过 Homebrew、安装脚本或 DEB/RPM 软件包安装
               url: /zh/docs/start/installation/
               icon: fa-solid fa-download
@@ -166,11 +172,11 @@ languages:
               icon: fa-solid fa-laptop-code
               keywords: [barn mac, 运行时, 克隆, open, configure]
             - id: release_notes
-              title: 发布说明 (1.4.0)
-              description: 更新已缓存的 Linux 镜像，升级目录签名密钥，使用 Debian 13.8
-              url: /zh/release/1.4.0/
+              title: 发布说明 (1.5.0)
+              description: 查看 Debian 13 默认镜像、实验仓库和官方签名的变化
+              url: /zh/release/1.5.0/
               icon: fa-solid fa-tag
-              keywords: [release, 发布说明, 1.4.0, 稳定版, 升级]
+              keywords: [release, 发布说明, 1.5.0, 稳定版, 升级]
     menus:
       main:
         - identifier: home
@@ -284,7 +290,7 @@ params:
   github_repo: https://github.com/pgsty/barn.pgsty.com
   github_project_repo: https://github.com/pgsty/barn
   github_branch: main
-  version: 1.4.0
+  version: 1.5.0
   copyright:
     authors: '[PGSTY](https://pgsty.com/) and Barn contributors'
     from_year: 2026

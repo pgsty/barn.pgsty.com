@@ -4,7 +4,7 @@ description: The inventory file that defines a Linux lab — its shape, the vari
 weight: 10
 icon: fa-solid fa-file-code
 aliases: [/docs/concepts/project-model/]
-lastmod: 2026-12-03
+lastmod: 2026-12-02
 ---
 
 A Linux lab is one YAML file that lists each node under its fixed IPv4 address. This page defines the file's shape, every variable Barn reads with its default, and how command-line flags and environment variables override them.
@@ -14,7 +14,7 @@ A Linux lab is one YAML file that lists each node under its fixed IPv4 address. 
 all:
   vars:                                  # applies to every host below
     admin_ip: 10.10.10.10                # the control node
-    vm_image: d13                        # Debian 13
+    vm_image: u24                        # Ubuntu 24.04
   children:                              # ordinary Ansible groups; they may nest
     lab:
       vars:
@@ -80,7 +80,7 @@ An inventory needs a top-level `all:` group. Barn walks its `hosts` and nested `
 | Variable | Default | Meaning |
 |---|---|---|
 | `vm_skip` | `false` | Skip virtualization for this physical or external host |
-| `vm_image` | `d13` (new lab on `main`) | Image family, `:channel` reference, or `image@version` selector; see [Image and architecture](#image-and-architecture) |
+| `vm_image` | `u24` | Image family, `:channel` reference, or `image@version` selector; see [Image and architecture](#image-and-architecture) |
 | `vm_version` | unset | Newest numeric version matching this prefix, such as `9` or `9.7` |
 | `vm_arch` | `native` | Deployment-wide guest architecture; follows the host unless set to `amd64` or `arm64` |
 | `vm_cpu` | `1` | Base vCPU count; the effective count after scaling must be `1`–`256` |
@@ -130,7 +130,7 @@ Six fields can also be set per command, so scripts and one-off experiments can c
 
 | Inventory field | CLI | Environment variable | Default |
 |---|---|---|---|
-| `vm_image` | `--image/-I` | `BARN_IMAGE` | `d13` (new lab on `main`) |
+| `vm_image` | `--image/-I` | `BARN_IMAGE` | `u24` |
 | `vm_arch` | `--arch/-A` | `BARN_ARCH` | `native` |
 | `vm_cpu` | `--cpu/-C` | `BARN_CPU` | 1 |
 | `vm_mem` | `--mem/-M` | `BARN_MEM` | 2048 MiB |
@@ -175,7 +175,7 @@ Image commands and `barn mac` also ignore the six variables; `image info` and `i
 
 ## Image and architecture {#image-and-architecture}
 
-`vm_image` chooses the guest OS per node; `vm_arch` chooses one CPU architecture for the whole deployment. New labs on `main` default to Debian 13 (`d13`) on the host architecture. Barn 1.4.0 defaults to Ubuntu 24.04 (`u24`).
+`vm_image` chooses the guest OS per node; `vm_arch` chooses one CPU architecture for the whole deployment. By default every node runs `u24` (Ubuntu 24.04) on the host's architecture: `arm64` on Apple Silicon, `amd64` on Intel/AMD hosts.
 
 ```bash
 barn plan -I u24                 # Ubuntu 24.04; keep the environment, inventory, or host architecture
@@ -191,7 +191,7 @@ barn init full -I u24 -A arm64   # save both choices in a new inventory
 | 1 | `--image/-I`, on the selected nodes | `--arch/-A` |
 | 2 | `BARN_IMAGE` | `BARN_ARCH` |
 | 3 | `vm_image` and `vm_version`: host, then groups, then `all.vars` | `vm_arch` |
-| 4 | Saved deployment default, or the embedded default for a new lab | `native`: the host architecture |
+| 4 | `u24` from the binary's embedded catalog | `native`: the host architecture |
 {.wide .expand}
 
 `-I` and `BARN_IMAGE` replace both `vm_image` and `vm_version`. A bare family name such as `u24` leaves the architecture alone; `-A native` overrides the environment and inventory and follows the host again.
@@ -215,7 +215,7 @@ An image alias ending in `a` (`arm64`) or `x`/`i` (`amd64`), such as `el10a`, `u
 
 - `vm_arch` belongs to the whole deployment: set it once in `all.vars`. Every managed node must resolve to the same architecture.
 - The catalog must offer the requested architecture. A missing variant is an error; Barn never substitutes another architecture.
-- When `vm_image` is omitted, existing labs use their saved default for existing and added nodes. A lone `vm_version` selects a version of that family. A new lab uses the binary's embedded default even when a custom repository declares another default.
+- An omitted `vm_image` means `u24` from the embedded catalog, even when a custom repository declares another default.
 - Built-in aliases are normalized while parsing the inventory: `ubuntu` → `u26`, `rocky` → `el10`, `debian` → `d13`. With a custom repository, write canonical family names in `vm_image` rather than reassigning built-in aliases.
 
 `vm_version` keeps the family and the version prefix in separate fields:

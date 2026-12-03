@@ -15,7 +15,7 @@ Barn 为开发和测试提供本地虚拟机。本文档对应 **Barn 1.4.0**，
 ## 从这里开始 {#start-here}
 
 - [安装 Barn 1.4.0](start/installation/) — macOS 用 Homebrew，Linux 可用安装脚本或 DEB、RPM 软件包。
-- [Linux 快速上手](start/tutorial/) — 启动一台 Debian 13 虚拟机，登录后扩成四节点实验环境。
+- [Linux 快速上手](start/tutorial/) — 启动一台 Ubuntu 虚拟机，登录后扩成四节点实验环境。
 - [原生 macOS 虚拟机](start/macos/) — 在 Apple Silicon 上创建 macOS 27 虚拟机，打开桌面或通过 SSH 登录。
 {.cards}
 

@@ -3,7 +3,7 @@ title: "Self-hosted image repositories: one command to build, usable unsigned"
 linkTitle: "Self-hosted repositories"
 description: "Let users host their own Barn images the way they host yum/apt repositories: infer the catalog from file names, declare the repository in the inventory, overlay it on the official catalog, and make signing optional."
 date: 2026-11-27
-lastmod: 2026-11-27
+lastmod: 2026-12-03
 weight: 52
 categories: [Design]
 tags: [Images, Image Repository, Supply Chain]
@@ -14,12 +14,14 @@ Self-hosted image repositories are one of Barn's core workflows: a user puts cus
 
 **Status (2026-11-27)**: implemented in commit `57a46ed` on branch `claude/user-repo-design-review-1ae7c1`, passing `make check` and the end-to-end acceptance below; not yet merged into `main` and not released. [Current state before the change](#current-state) is based on Barn `1.3.0` and the `main` of that time (`39befbe`); [future work](#future-work) lists what this change leaves out.
 
+**Barn 1.5.0, December 3, 2026.** Barn builds catalogs from filenames, reads local repositories immediately and refreshes the selected repository with `barn update --repo`. Custom HTTPS repositories may be unsigned. Plain HTTP requires an official ML-DSA-87 signature. Inventory `vm_repo`, catalog overlays and `repo init` belong to the experimental branch described below. [1.5 repository guide](/docs/reference/repository-signing/#user-repository)
+
 ## Goals {#goals}
 
 - **One command to build**: put `qcow2` files into `images/` and run `barn repo build`, without hand-writing `repo.yaml` or bumping `revision`.
 - **One setting to use**: write the repository address once in `barn.yml`; lifecycle commands run against that inventory, and `barn image` and `barn update` run in its directory, use it automatically and fetch its catalog on first use.
 - **Unsigned by default**: repositories the user explicitly selects are trusted by default, whether they are local directories, HTTPS, or plain HTTP; use HTTPS when tampering is a concern.
-- **Coexist with official images**: one deployment can use a self-built `lab-pg` and the official `u24`.
+- **Coexist with official images**: one deployment can use a self-built `lab-pg` and the official `d13`.
 - **Official chain unchanged**: both official repositories keep mandatory Minisign signatures, rollback protection, and the [release gate](/blog/design/image-update-evidence/).
 
 ## Current state before the change {#current-state}
@@ -91,7 +93,7 @@ A `qcow2` file records no image name, version, or architecture, so the file name
 | Aliases, `source_user`, upstream URL | Not inferred; left empty |
 {.wide .expand}
 
-Files that do not follow the naming rule are left out; `build` and `scan` list them as `untracked` with the expected file name format. When an image name belongs to the official catalog (for example `u24-1-arm64.qcow2`), `build` refuses it and suggests renaming it to `my-u24-1-arm64.qcow2`, because clients would not overlay such a catalog. `build` still runs `qemu-img check` on every included image, so the host that builds the repository needs `qemu-img`.
+Files that do not follow the naming rule are left out; `build` and `scan` list them as `untracked` with the expected file name format. When an image name belongs to the official catalog (for example `d13-1-arm64.qcow2`), `build` refuses it and suggests renaming it to `my-d13-1-arm64.qcow2`, because clients would not overlay such a catalog. `build` still runs `qemu-img check` on every included image, so the host that builds the repository needs `qemu-img`.
 
 Any static server can host the repository: a local directory, NFS, nginx, object storage, or a temporary `python3 -m http.server`.
 
@@ -107,7 +109,7 @@ When you need aliases, BIOS boot, extra channels, or `deprecated` status, run `b
 all:
   vars:
     vm_repo: http://10.0.0.5/barn
-    vm_image: u24
+    vm_image: d13
   children:
     nodes:
       hosts:
@@ -125,7 +127,7 @@ all:
 A self-hosted catalog is overlaid on the official catalog, and the command uses the merged result as one catalog:
 
 - **Source**: each overlaid image remembers the user repository that serves it, and `barn image pull` and `up` download from there; official images still download from the official source, keeping the automatic fallback between the global and China sources.
-- **No shared names**: user image names and aliases must not use official names; otherwise the whole overlay fails and lists the conflicts. Official names are the names and aliases the active or built-in official catalog resolves, the built-in shorthands that inventory parsing rewrites (such as `centos79` or `ubuntu`), and the reserved cache directory `manifests`. The cache path `images/<alias>/<alias>-<release>-<arch>.qcow2` carries no repository information, so allowing the same name would make two sources compete for one cache file; the rule also guarantees that an unsigned repository cannot change what `u24` means. A customized Ubuntu can be named `my-u24`.
+- **No shared names**: user image names and aliases must not use official names; otherwise the whole overlay fails and lists the conflicts. Official names are the names and aliases the active or built-in official catalog resolves, the built-in shorthands that inventory parsing rewrites (such as `centos79` or `ubuntu`), and the reserved cache directory `manifests`. The cache path `images/<alias>/<alias>-<release>-<arch>.qcow2` carries no repository information, so allowing the same name would make two sources compete for one cache file; the rule also guarantees that an unsigned repository cannot change what `d13` means. A customized Debian 13 image can be named `my-d13`.
 - **Default image**: the self-hosted catalog's `defaults` are ignored; when `vm_image` is omitted, the official default image still applies.
 - **Listing and pruning**: with a user repository, `barn image list` adds a `user:` line with the user catalog's revision and address, and a `REPO` column (`official`, `user`, `local`); in JSON output, overlaid entries carry a `repository` field. `barn image prune` protects every image in both catalogs.
 
@@ -209,4 +211,4 @@ This change leaves out:
 - **BIOS boot in inference mode**: whether a file-name suffix such as `-bios` should declare it, so BIOS images do not require explicit mode.
 - **Catalog expiry**: an automatic refresh like yum's `metadata_expire`. This design leans against it to keep offline behavior deterministic.
 
-The user-facing image guide, image reference, repository command reference, and security notes will be updated as the 1.4.0 development build once this implementation is merged into `main`. For the related design, see [repo.yaml and catalog.json](/blog/design/repo-yaml-catalog-json/); the released repository format and signature rules are in the [image reference](/docs/reference/images/#static-repository-format).
+For the repository format, see [repo.yaml and catalog.json](/blog/design/repo-yaml-catalog-json/) and the [1.5 image reference](/docs/reference/images/#static-repository-format).

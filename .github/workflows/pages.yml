@@ -41,6 +41,4 @@ jobs:
         env:
           HUGO_ENVIRONMENT: production
           HUGO_ENV: production
-        run: |
-          hugo --gc --minify --cleanDestinationDir --printPathWarnings --printI18nWarnings
-          python3 bin/check_internal_links.py public
+        run: make check

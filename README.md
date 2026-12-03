@@ -11,8 +11,8 @@
 
 <p align="center">
   <a href="https://barn.pgsty.com/">Website</a> ·
-  <a href="https://barn.pgsty.com/docs/">Documentation</a> ·
-  <a href="https://barn.pgsty.com/blog/">Blog</a> ·
+  <a href="https://barn.pgsty.com/v1.5/docs/">Documentation</a> ·
+  <a href="https://barn.pgsty.com/v1.5/blog/">Blog</a> ·
   <a href="https://github.com/pgsty/barn">Source Code</a> ·
   <a href="https://barn.pgsty.com/zh/">中文</a>
 </p>
@@ -21,7 +21,7 @@ This repository contains the bilingual documentation and blog site for Barn, pub
 
 Paper is the default visual preset. Readers can switch between Paper, Slate, GitHub, Ink, News, and Terminal independently of light or dark mode from the Appearance menu.
 
-Current guides and command references cover **Barn 1.4.0**, released on 2026-11-27. This version adds `barn image update`, ships Debian 13.8 on amd64 and arm64 in signed catalog `2026112601`, and powers off running Linux VMs immediately during purge. See the [release notes](content/release/1.4.0.md), [command reference](content/docs/reference/commands/_index.md), and [validation history](content/docs/about/history.md).
+The published **Barn 1.4.0** manual stays at `/docs/` and `/zh/docs/`. Its source, home data, layouts and static assets are pinned to site commit `9b230406a930a7d2e33f89021e92653a900ab8bb`. The **Barn 1.5.0** release has its own English and Chinese manuals at `/v1.5/docs/` and `/v1.5/zh/docs/`. The English and Chinese home pages open the current edition. The version menu opens the selected manual in the reader’s language. [1.5.0 release notes](content/release/1.5.0.md) · [Acceptance record](content/blog/design/release-1-5-0-readiness.md)
 
 Earlier release notes and validation records in [content/release/](content/release/) and [content/docs/about/history.md](content/docs/about/history.md) retain their original version numbers and test evidence.
 
@@ -56,15 +56,17 @@ make build
 make check
 ```
 
-Both targets build in production mode with the pinned theme. They clear `HUGO_MODULE_REPLACEMENTS` and set `GOWORK=off` and `HUGO_MODULE_WORKSPACE=off`. `make check` also verifies Go modules and runs `bin/check_internal_links.py public` to check links, anchors, and assets. To select a local Hugo binary, set `HUGO=/path/to/hugo`.
+Both targets build the two editions with the released OINK module. They clear `HUGO_MODULE_REPLACEMENTS` and set `GOWORK=off` and `HUGO_MODULE_WORKSPACE=off`. `make check` also verifies Go modules, internal links, anchors, assets and the four language-specific search indexes before replacing `public/`. `make preview` builds and serves both editions on loopback (`PORT=1313` by default). `make dev` serves the live 1.5 manual at the local root. Set `HUGO=/path/to/hugo` to select a binary.
 
 When auditing CLI behavior or configuration examples against the `v1.4.0` source tag or the source commit named by a release note, point `BARN_HOME` at a temporary directory for `validate` and `plan` so you do not touch an active local lab.
 
-GitHub Actions installs the standard Hugo binary from the `latest` channel. For Cloudflare Pages, `wrangler.toml` specifies `HUGO_VERSION=0.171.0` and `GO_VERSION=1.27.4` for both production and preview. OINK and the site stylesheet (`assets/css/project.css`) use plain CSS.
+GitHub Actions installs the standard Hugo binary from the `latest` channel. Cloudflare Pages needs the build command `make build` and the output directory `public`. If a shallow checkout lacks the stable commit, the builder fetches that exact commit into a temporary repository. `wrangler.toml` specifies `HUGO_VERSION=0.171.0` and `GO_VERSION=1.27.4` for both production and preview. OINK and the site stylesheet (`assets/css/project.css`) use plain CSS.
 
-The site overrides OINK’s `content/render.html` and `print/page-content.html` to preserve literal image selectors such as `u24@20261017.0.1` in article and print HTML. Both call `content/literal-code.html`, which wraps code elements in Cloudflare’s `email_off` comments. Keep `minify.tdewolff.html.keepComments` enabled, compare both partials with the pinned theme on upgrade, and check a public example after deployment. [Cloudflare email obfuscation](https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/#prevent-cloudflare-from-obfuscating-email)
+The site overrides OINK’s `content/render.html` and `print/page-content.html` to preserve literal image selectors such as `d13@20261130.2678.1` in article and print HTML. Both call `content/literal-code.html`, which wraps code elements in Cloudflare’s `email_off` comments. Keep `minify.tdewolff.html.keepComments` enabled, compare both partials with the pinned theme on upgrade, and check a public example after deployment. [Cloudflare email obfuscation](https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/#prevent-cloudflare-from-obfuscating-email)
 
 ## Content policy
+
+For the 1.5 manual, put only changed pages and their translations under `versions/manuals/1.5/docs/`, using the same path as the shared article in `content/docs/`. The 1.5 manual falls back to shared pages. Record reader-visible changes in the 1.5 release notes and the dated acceptance record.
 
 Store each English page beside its Simplified Chinese counterpart as `page.md` and `page.zh.md`. Follow [STYLE_GUIDE.md](STYLE_GUIDE.md) for writing style, terminology, and OINK component usage. Place blog articles under `content/blog/article/`, design notes under `content/blog/design/`, and release notes under `content/release/`.
 

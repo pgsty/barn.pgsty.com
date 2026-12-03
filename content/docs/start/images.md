@@ -6,21 +6,21 @@ icon: fa-solid fa-boxes-stacked
 lastmod: 2026-12-02
 ---
 
-On first use of an official Linux image, Barn downloads the selected base image and verifies it against the signed catalog. New labs on `main` use `d13:stable` (Debian 13) for your host architecture. On Barn 1.4.0, use `barn init -I d13` to start with Debian 13. Use this page to pick another distribution, download from the China mirror, bring your own `qcow2`, host a repository, or reclaim disk space.
+On first use of an official Linux image, Barn downloads the selected base image and verifies it against the signed catalog. With no image set, `barn up` uses `u24:stable` (Ubuntu 24.04 LTS) for your host architecture. Use this page to pick another distribution, download from the China mirror, bring your own `qcow2`, host a repository, or reclaim disk space.
 
 ## Choose an image {#choose-an-image}
 
 ```bash
 barn image list
-barn image info
+barn image info u24
 ```
 
 | Family | Distribution | Short aliases | Notes |
 |---|---|---|---|
-| `u24` | Ubuntu 24.04 LTS | `noble` | Default in 1.4.0 |
+| `u24` | Ubuntu 24.04 LTS | `noble` | Default when `vm_image` is unset |
 | `u26` | Ubuntu 26.04 LTS | `u`, `ubuntu`, `resolute` | |
 | `u22` | Ubuntu 22.04 LTS | `jammy` | `deprecated` |
-| `d13` | Debian 13 | `d`, `debian`, `trixie` | Default for new labs on `main` |
+| `d13` | Debian 13 | `d`, `debian`, `trixie` | |
 | `d12` | Debian 12 | `bookworm` | |
 | `el10` | Rocky Linux 10 | `e`, `el`, `rocky` | |
 | `el9` | Rocky Linux 9 | `rocky9` | |

@@ -1,4 +1,7 @@
-/blog/release /release/ 301
-/zh/blog/release /zh/release/ 301
-/blog/release/* /release/:splat 301
-/zh/blog/release/* /zh/release/:splat 301
+/ /v1.5/ 302
+/zh /v1.5/zh/ 302
+/zh/ /v1.5/zh/ 302
+/v1.5/blog/release /v1.5/release/ 301
+/v1.5/zh/blog/release /v1.5/zh/release/ 301
+/v1.5/blog/release/* /v1.5/release/:splat 301
+/v1.5/zh/blog/release/* /v1.5/zh/release/:splat 301

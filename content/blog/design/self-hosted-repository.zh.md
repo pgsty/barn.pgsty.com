@@ -3,7 +3,7 @@ title: "自建镜像仓库：一条命令建库，免签即用"
 linkTitle: "自建镜像仓库"
 description: "让用户像使用 yum/apt 仓库一样托管自己的 Barn 镜像：按文件名推断目录、在清单中声明仓库、叠加在官方目录之上，签名可选。"
 date: 2026-11-27
-lastmod: 2026-11-27
+lastmod: 2026-12-03
 weight: 52
 categories: [设计]
 tags: [镜像, 镜像仓库, 供应链]
@@ -14,12 +14,14 @@ icon: fa-solid fa-warehouse
 
 **状态（2026-11-27）**：已在分支 `claude/user-repo-design-review-1ae7c1` 的提交 `57a46ed` 中实现，通过 `make check` 与下文的端到端验收；尚未合入 `main`，也未发布。[实现前的现状](#current-state)依据 Barn `1.3.0` 与当时的 `main`（`39befbe`）整理，[后续工作](#future-work)列出暂不实现的部分。
 
+**Barn 1.5.0，2026 年 12 月 3 日。** 本版支持按文件名建库、直接读取本地目录，并用 `barn update --repo` 单独刷新所选仓库。自建 HTTPS 仓库可以免签，明文 HTTP 需要官方 ML-DSA-87 签名。清单字段 `vm_repo`、目录叠加和 `repo init` 属于下文记录的实验分支。[1.5 自建仓库指南](/zh/docs/reference/repository-signing/#user-repository)
+
 ## 目标 {#goals}
 
 - **建库一条命令**：把 `qcow2` 放进 `images/`，执行 `barn repo build`；不必手写 `repo.yaml`，也不必手动递增 `revision`。
 - **用库一处配置**：在 `barn.yml` 中写一次仓库地址，在该目录运行的生命周期命令与 `barn image`、`barn update` 都自动使用它，第一次使用时自动拉取目录。
 - **默认免签**：用户显式指定的仓库默认信任，本地目录、HTTPS 与纯 HTTP 都能直接使用；需要防篡改时用 HTTPS。
-- **与官方镜像共存**：同一部署里既能用自建的 `lab-pg`，也能用官方的 `u24`。
+- **与官方镜像共存**：同一部署里既能用自建的 `lab-pg`，也能用官方的 `d13`。
 - **官方链路不变**：两个官方仓库继续强制 Minisign 签名、防回滚与[发布门禁](/zh/blog/design/image-update-evidence/)。
 
 ## 实现前的现状 {#current-state}
@@ -91,7 +93,7 @@ barn repo build /srv/barn
 | 别名、`source_user`、上游 URL | 不推断，保持为空 |
 {.wide .expand}
 
-不符合命名规则的文件不会收录，`build` 与 `scan` 把它们列为 `untracked`，并说明期望的文件名格式。镜像名属于官方目录（例如 `u24-1-arm64.qcow2`）时，`build` 直接拒绝，并建议改名为 `my-u24-1-arm64.qcow2`，因为客户端不会叠加这样的目录。`build` 仍对每个收录的镜像运行 `qemu-img check`，因此建库的宿主需要安装 `qemu-img`。
+不符合命名规则的文件不会收录，`build` 与 `scan` 把它们列为 `untracked`，并说明期望的文件名格式。镜像名属于官方目录（例如 `d13-1-arm64.qcow2`）时，`build` 直接拒绝，并建议改名为 `my-d13-1-arm64.qcow2`，因为客户端不会叠加这样的目录。`build` 仍对每个收录的镜像运行 `qemu-img check`，因此建库的宿主需要安装 `qemu-img`。
 
 仓库可以用任意静态服务托管：本机目录、NFS、nginx、对象存储，或者临时执行 `python3 -m http.server`。
 
@@ -107,7 +109,7 @@ barn repo build /srv/barn
 all:
   vars:
     vm_repo: http://10.0.0.5/barn
-    vm_image: u24
+    vm_image: d13
   children:
     nodes:
       hosts:
@@ -125,7 +127,7 @@ all:
 自建目录叠加在官方目录之上，合并成一份目录供整条命令使用：
 
 - **来源**：每个叠加的镜像记住提供它的用户仓库，`barn image pull` 与 `up` 从该仓库下载；官方镜像仍从官方源下载，并保留全球源与中国源之间的自动回退。
-- **禁止重名**：用户仓库的镜像名与别名不得使用官方名称，否则整个叠加失败并列出冲突项。官方名称包括当前或内置官方目录能解析的名称与别名、清单解析时会改写的内置简称（例如 `centos79`、`ubuntu`），以及缓存保留目录 `manifests`。缓存路径 `images/<alias>/<alias>-<release>-<arch>.qcow2` 不含仓库信息，允许同名就会让两个来源争用同一个缓存文件；禁止重名也保证免签仓库无法改写 `u24` 的含义。想要定制版 Ubuntu，可以命名为 `my-u24`。
+- **禁止重名**：用户仓库的镜像名与别名不得使用官方名称，否则整个叠加失败并列出冲突项。官方名称包括当前或内置官方目录能解析的名称与别名、清单解析时会改写的内置简称（例如 `centos79`、`ubuntu`），以及缓存保留目录 `manifests`。缓存路径 `images/<alias>/<alias>-<release>-<arch>.qcow2` 不含仓库信息，允许同名就会让两个来源争用同一个缓存文件；禁止重名也保证免签仓库无法改写 `d13` 的含义。想要定制版 Debian 13，可以命名为 `my-d13`。
 - **默认镜像**：自建目录的 `defaults` 不生效，`vm_image` 省略时仍使用官方默认镜像。
 - **列表与清理**：有用户仓库时，`barn image list` 多出一行 `user:`，显示用户目录的修订号与地址，并增加 `REPO` 列（`official`、`user`、`local`）；JSON 输出中，叠加的条目带 `repository` 字段。`barn image prune` 保护两个目录中的全部镜像。
 
@@ -209,4 +211,4 @@ user     active  updated image catalog from revision 20261127041419 to 202611270
 - **推断模式的 BIOS 引导**：是否允许用文件名后缀（例如 `-bios`）声明，以免为此切换到显式模式。
 - **目录过期刷新**：类似 yum 的 `metadata_expire`。本设计倾向不做，保持离线确定性。
 
-面向用户的镜像指南、镜像参考、仓库命令参考与安全说明，将在该实现合入 `main` 后按“1.4.0 开发版”更新。相关设计见 [repo.yaml 与 catalog.json](/zh/blog/design/repo-yaml-catalog-json/)；当前已发布的仓库格式与验签规则见[镜像参考](/zh/docs/reference/images/#static-repository-format)。
+仓库格式见 [repo.yaml 与 catalog.json](/zh/blog/design/repo-yaml-catalog-json/) 和 [1.5 镜像参考](/zh/docs/reference/images/#static-repository-format)。

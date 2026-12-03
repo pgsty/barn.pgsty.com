@@ -15,7 +15,7 @@ Barn provisions local virtual machines for development and testing. This documen
 ## Start here {#start-here}
 
 - [Install Barn 1.4.0](start/installation/) — Use Homebrew on macOS, or the installer script or a DEB/RPM package on Linux.
-- [Linux Quick Start](start/tutorial/) — Boot one Debian 13 VM, log in, and expand to a four-node lab.
+- [Linux Quick Start](start/tutorial/) — Boot one Ubuntu VM, log in, and expand to a four-node lab.
 - [Native macOS VMs](start/macos/) — Create a macOS 27 guest on Apple Silicon, open its desktop, or connect over SSH.
 {.cards}
 

@@ -111,7 +111,7 @@ barn init dual -c 10.20.30.0/24 -o -
 barn validate [flags]
 ```
 
-在执行 `up` 之前检查清单。`validate` 校验 Barn 读取的每个字段并输出解析后的节点，加 `--json` 则输出完整的解析后规格。用 `-f` 指定清单，或按顺序读取当前目录中的 `barn.yml`、`barn.yaml`、`pigsty.yml`、`pigsty.yaml`，缺少清单即报错。在 `main` 上，若已有可读取的部署，校验与 `plan` 使用同一个已保存的镜像默认值。它不接受节点名，覆盖参数只对本次校验生效。要比较清单与正在运行的部署，请用 [`barn plan`](../lifecycle/#barn-plan)。
+在执行 `up` 之前检查清单。`validate` 校验 Barn 读取的每个字段并输出解析后的节点，加 `--json` 则输出完整的解析后规格。它只读取清单文件：`-f` 指定的文件，或当前目录中 `barn.yml`、`barn.yaml`、`pigsty.yml`、`pigsty.yaml` 里找到的第一个；找不到就报错，即使已有部署也不回退。它不接受节点名，覆盖参数只对本次校验生效。要比较清单与正在运行的部署，请用 [`barn plan`](../lifecycle/#barn-plan)。
 
 别名：`v`。
 

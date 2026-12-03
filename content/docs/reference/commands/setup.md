@@ -111,7 +111,7 @@ barn init dual -c 10.20.30.0/24 -o -
 barn validate [flags]
 ```
 
-Check an inventory before `up`. `validate` checks every field Barn reads and prints the resolved nodes, or the full resolved specification with `--json`. It requires an inventory file, either `-f` or the first of `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml` in the current directory. On `main`, a readable deployment supplies the same image default as `plan`. It takes no node names, and overrides apply to this check only. To compare an inventory with the running deployment, use [`barn plan`](../lifecycle/#barn-plan).
+Check an inventory before `up`. `validate` checks every field Barn reads and prints the resolved nodes, or the full resolved specification with `--json`. It reads only an inventory file, either `-f` or the first of `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml` in the current directory, and fails without one even if a deployment exists. It takes no node names, and overrides apply to this check only. To compare an inventory with the running deployment, use [`barn plan`](../lifecycle/#barn-plan).
 
 Aliases: `v`.
 

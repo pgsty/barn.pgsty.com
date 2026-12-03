@@ -3,7 +3,7 @@ title: "VM specification parameters: commands, short flags, environment, and roo
 linkTitle: "VM parameter design"
 description: "A unified CLI, environment, inventory precedence, command scope, and persistence contract for image, architecture, CPU, memory, scale, and root disk size."
 date: 2026-11-11
-lastmod: 2026-11-11
+lastmod: 2026-12-03
 weight: 72
 categories: [Design]
 tags: [CLI, Pigsty, Configuration]
@@ -16,9 +16,9 @@ Image, architecture, CPU, memory, scale, and root disk size form one set of **VM
 
 ## Six parameters with consistent names {#parameters}
 
-| Meaning | Inventory field | Long flag | Short flag | Environment variable | Candidate default |
+| Meaning | Inventory field | Long flag | Short flag | Environment variable | 1.5.0 default |
 |---|---|---|---|---|---|
-| Image | `vm_image` | `--image` | `-I` | `BARN_IMAGE` | Embedded catalog default `u24` |
+| Image | `vm_image` | `--image` | `-I` | `BARN_IMAGE` | Embedded catalog default (`d13` in 1.5.0) |
 | Architecture | `vm_arch` | `--arch` | `-A` | `BARN_ARCH` | `native` |
 | Base CPU | `vm_cpu` | `--cpu` | `-C` | `BARN_CPU` | `1` |
 | Base memory | `vm_mem` | `--mem` | `-M` | `BARN_MEM` | `2048` MiB |
@@ -154,7 +154,7 @@ Applied state currently retains neither the original bases nor scale. Without a 
 
 Pigsty's Make entry point forwards only explicitly supplied `IMAGE/ARCH/CPU/MEM/SCALE/DISK` variables as corresponding CLI flags. Omit absent values, do not multiply resources in Make, and never inject `SCALE=1`. Explicit Make inputs become flags and therefore outrank `BARN_*` environment variables.
 
-Pigsty's generator may write `u26` as the default image for homogeneous profiles, while Barn's own default remains `u24`. Build profiles retain per-node `vm_image`; do not append a uniform `-I` automatically. Save profile selections during generation when persistence is intended. Ordinary lifecycle commands retain the temporary override contract described above.
+Pigsty's generator may write `u26` into homogeneous profiles. When the inventory omits the image, a new lab uses the default from Barn's embedded catalog, `d13` in 1.5.0. Build profiles retain per-node `vm_image`; do not append a uniform `-I` automatically. Save profile selections during generation when persistence is intended. Ordinary lifecycle commands retain the temporary override contract described above.
 
 DNS has its own design. Host entry publication and service names do not belong among these six specification inputs.
 

@@ -3,7 +3,7 @@ title: "Pigsty 用 Barn 替换 Vagrant：资源、域名与迁移清单"
 linkTitle: "Pigsty 沙盒迁移"
 description: "梳理 Pigsty Vagrant 脚本的设计，定义 vm_scale 与本机域名发布，并记录 54 份配置的离线审计和迁移顺序。"
 date: 2026-11-10
-lastmod: 2026-11-27
+lastmod: 2026-12-03
 weight: 71
 categories: [设计]
 tags: [Pigsty, Vagrant, DNS]
@@ -113,7 +113,7 @@ Barn 名称优先级为 `nodename > pg_cluster-pg_seq > node-末段`，Pigsty �
 | P2：按需求增加 | 冷快照、VM 导出、动态 DNS/按域转发 | 各自定义身份、磁盘和网络恢复契约后实施 |
 {.wide .expand}
 
-Barn 仍是一名用户的一套 Linux 部署。不同 profile 是同一部署的期望拓扑；更换 `BARN_HOME` 不会隔离该用户共享的运行路径和宿主私网，不能把它当作多环境并行方案。镜像默认值也分层处理：Pigsty 新入口可以选择 `u26`，Barn 自身继续遵循内置目录的 `u24` 默认值。
+Barn 仍是一名用户的一套 Linux 部署。不同 profile 是同一部署的期望拓扑；更换 `BARN_HOME` 不会隔离该用户共享的运行路径和宿主私网，不能把它当作多环境并行方案。Pigsty 入口可以显式选择 `u26`。清单省略镜像时，Barn 新建环境使用内置目录的默认值。本文验收时为 `u24`，Barn 1.5.0 为 `d13`。
 
 完成本清单之后 Barn 仍缺的能力，包括严格就绪门禁、强制断电、VIP 地址规则、持久盘保留和故障注入，其优先级见[替换 Vagrant 的能力缺口](/zh/blog/design/vagrant-replacement-gaps/)。
 

@@ -17,7 +17,7 @@ Barn 发布了一个 agent 技能 **Barn 虚拟机**（`barn`）：一个 Markdo
 
 ```text
 请用 Barn 在本机拉起虚拟机，遵循 Barn 技能：https://barn.pgsty.com/skill.zh.md
-命令与配置以 Barn 文档（https://barn.pgsty.com/zh/docs/）为准。没有特别说明时使用 Debian 13（d13）。
+命令与配置以 Barn 文档（https://barn.pgsty.com/zh/docs/）为准；没有特别说明时使用默认的 Ubuntu 24.04。
 环境需求：【用途、节点数与规格、操作系统与架构、工作目录、是否部署 Pigsty、是否需要 macOS 虚拟机……】
 ```
 

@@ -13,6 +13,8 @@ TYPED = [
     "brew install pgsty/infra/barn",
     "cd pigsty",
     "./configure -c full",
+    "barn plan -I d13",
+    "barn up -I d13",
     "barn up",
     "barn status",
     "y",

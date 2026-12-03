@@ -8,7 +8,7 @@ sections:
   - { type: command-box, key: agent }
 
 hero:
-  eyebrow: Barn 1.4.0 · Stable · Apache-2.0
+  eyebrow: Barn 1.5.0 · Stable release · Apache-2.0
   title_lines:
     - words:
         - { text: Multi-Node Linux Labs }
@@ -30,42 +30,43 @@ hero:
     - { label: Start a Linux lab, url: docs/start/tutorial/, icon: fa-solid fa-terminal, style: primary }
     - { label: Run a macOS VM, url: docs/start/macos/, icon: fa-brands fa-apple, style: ghost }
   detail:
-    label: What's new in 1.4.0
-    url: release/1.4.0/
+    label: Changes in 1.5.0
+    url: release/1.5.0/
 
 quickstart:
   eyebrow: Quick start
   title: Four Linux VMs, one command
   desc: >-
-    Install Barn on your Mac, select Pigsty’s `full` template, and run `barn up`.
+    Install Barn on your Mac, select Pigsty’s `full` template, and run `barn up -I d13`.
     The same `pigsty.yml` defines all four VMs.
   facts:
     - { label: Nodes, value: '4 VMs · `10.10.10.10–13`' }
-    - { label: Image, value: 'Debian 13 on `main` · Ubuntu 24.04 in 1.4.0' }
+    - { label: Image, value: 'Debian 13 (`d13`)' }
     - { label: Per node, value: 1 vCPU · 2 GiB memory }
     - { label: Disks, value: '64 GiB root · 128 GiB `/data`' }
   links:
     - { label: Downloads and installation, url: docs/start/installation/#release-downloads }
     - { label: Use with Pigsty, url: 'docs/start/automation/#pair-the-lab-with-pigsty' }
+    - { label: Full boot recording (1.1.0), url: 'release/1.1.0/#boot-recording' }
   demo: |-
-    {{< asciinema file="images/barn-first-run.cast" title="Barn 1.1.0 · macOS → Pigsty full" rows="18" fit="both" speed="1.25" idleTimeLimit="0.7" poster="npt:0:23.63" preload="true" >}}
+    {{< asciinema file="images/barn-debian13-plan.cast" title="Barn 1.4.0 · Debian 13 four-node plan" rows="18" fit="both" speed="1" poster="npt:0:01.77" preload="true" >}}
 
-    Recorded with Barn 1.1.0 on November 9. Barn 1.4.0 uses the same commands, with 1 vCPU / 2 GiB defaults and `SPEC` / `ROOT` status columns.
   body: |-
     ```bash {title="macOS · Homebrew"}
-    # Installs the CLI, Barn.app, and QEMU
+    # Install Barn 1.5.0, Barn.app, and QEMU
     brew install pgsty/infra/barn
     cd pigsty  # Your Pigsty checkout
     ./configure -c full
-    barn up
+    barn plan -I d13
+    barn up -I d13
     barn status
     ```
 
     ```bash {title="Linux · single-node quick start"}
-    # Installs into ~/.local/bin without sudo
+    # Install Barn 1.5.0 into ~/.local/bin
     curl -fLO https://github.com/pgsty/barn/releases/latest/download/install.sh
     bash install.sh && export PATH="$HOME/.local/bin:$PATH"
-    barn up
+    barn up -I d13
     barn ssh
     ```
 
@@ -90,7 +91,7 @@ capabilities:
         lines:
           - { class: c, prefix: '# Minimal four-node inventory', text: '' }
           - { class: k, prefix: 'all:', text: '' }
-          - { class: k, prefix: '  vars: ', text: '{ admin_ip: 10.10.10.10 }' }
+          - { class: k, prefix: '  vars: ', text: '{ admin_ip: 10.10.10.10, vm_image: d13 }' }
           - { class: k, prefix: '  children:', text: '' }
           - { class: k, prefix: '    nodes:', text: '' }
           - { class: k, prefix: '      hosts:', text: '' }
@@ -121,9 +122,9 @@ capabilities:
     - ref: Guest images
       title: Verified Guest Images
       url: docs/start/images/
-      motto: 'Signed catalog `2026112601` · 9 families · 17 stable artifacts'
+      motto: 'Signed catalog · 9 families · 17 stable artifacts'
       bullets:
-        - 'Ubuntu, Debian, and Rocky Linux on `amd64` and `arm64` (`el10a`, `d13x`, `u24`)'
+        - 'Debian, Ubuntu, and Rocky Linux on `amd64` and `arm64`'
         - 'Signed metadata, SHA-256, and qcow2 checks before boot'
         - 'Cached once in `~/.barn`; each node gets its own overlay'
       value: Import your own qcow2 with `barn image import`.
@@ -132,8 +133,8 @@ capabilities:
         aria_label: Guest operating systems and their image aliases
         columns: 2
         items:
-          - { icon: fa-brands fa-ubuntu, title: Ubuntu, detail: 'u22 · u24 · u26', url: docs/reference/images/ }
           - { icon: fa-brands fa-debian, title: Debian, detail: 'd12 · d13', url: docs/reference/images/ }
+          - { icon: fa-brands fa-ubuntu, title: Ubuntu, detail: 'u22 · u24 · u26', url: docs/reference/images/ }
           - { icon: fa-brands fa-redhat, title: Rocky Linux, detail: 'el8 · el9 · el10', url: docs/reference/images/ }
           - { icon: fa-solid fa-server, title: CentOS 7, detail: 'el7 · amd64 Linux hosts', url: docs/reference/images/ }
           - { icon: fa-brands fa-apple, title: macOS 27, detail: 'Apple restore image', url: docs/start/macos/ }
@@ -222,7 +223,7 @@ agent:
   text: Replace the brackets with what you need, then paste it into Claude Code, Codex, or any coding agent.
   class: barn-agent-prompt
   code: |-
-    Use Barn to run virtual machines on this computer, following the Barn skill: https://barn.pgsty.com/skill.md
-    Check commands and configuration against the Barn docs (https://barn.pgsty.com/docs/). Use Debian 13 (d13) unless I say otherwise.
+    Use Barn to run virtual machines on this computer, following the Barn skill: https://barn.pgsty.com/v1.5/skill.md
+    Check commands and configuration against the Barn docs (https://barn.pgsty.com/v1.5/docs/). Use Debian 13 (d13) unless I say otherwise.
     What I need: [purpose, nodes and sizes, OS and architecture, working directory, Pigsty or not, macOS VMs…]
   note: 'To load the skill in every session, see [Use Barn with an AI agent](docs/start/agent/).'
