@@ -93,6 +93,8 @@ BARN_REPO=/absolute/local/repository barn up
 
 ## 信任与校验 {#trust-and-verification}
 
+稳定版 1.4.0 的行为见下文。尚未发布的 `main` 的用法见[自建仓库与官方签名](../repository-signing/#user-repository)。
+
 正式发布构建内置了两把生产环境 Ed25519 校验公钥（签名私钥保存在源码仓库之外）。激活镜像目录时，Barn 会拒绝未知签名密钥、格式错误的 JSON、同一修订号下字节不同的内容，以及低于该仓库历史最高已接受修订号的目录（除非在 `barn image sync` 时显式传入 `--allow-downgrade`）。缺少必需的签名、签名校验失败或同一修订号的目录字节冲突时退出 `7`（`integrity`，见[退出码](../cli/#exit-codes)）。对相同目录字节的新可信签名会被接受，这也可以修复已损坏的缓存签名。
 
 所有缓存或导入的镜像都必须是文件大小与 SHA-256 严格匹配的独立 `qcow2` 文件，不得包含后端依赖链（backing file）、外部数据文件、加密或未知的不兼容特性位。通过校验后，Barn 将基础镜像设为只读，并为每个虚拟机节点创建独立的写时复制（CoW）overlay 根盘。

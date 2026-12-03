@@ -124,6 +124,8 @@ To try unreleased changes or build `Barn.app` yourself, see [Build from Source](
 
 ## Upgrade Barn {#upgrade-barn}
 
+The instructions below apply to stable 1.4.0. For the unreleased `main` branch, see [Self-hosted repositories and official signatures](../../reference/repository-signing/#bootstrap).
+
 When upgrading from 1.3.0 or earlier, update the CLI and check `barn version` before running `barn update`. Catalog `2026112601` uses a new Minisign key. Version 1.3.0 rejects that signature and keeps its previously active catalog.
 
 Upgrade through the channel you installed with. With Homebrew:

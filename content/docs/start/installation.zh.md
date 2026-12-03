@@ -124,6 +124,8 @@ shasum -a 256 -c checksums.txt --ignore-missing
 
 ## 升级 Barn {#upgrade-barn}
 
+稳定版 1.4.0 的行为见下文。尚未发布的 `main` 如何核验发布清单，见[自建仓库与官方签名](../../reference/repository-signing/#bootstrap)。
+
 从 1.3.0 或更早版本升级时，先更新 CLI，并用 `barn version` 确认版本，再运行 `barn update`。目录 `2026112601` 改用新的 Minisign 密钥，1.3.0 会拒绝新签名并保留原先激活的目录。
 
 通过原来的安装渠道升级。使用 Homebrew 时：

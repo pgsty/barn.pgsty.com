@@ -93,6 +93,8 @@ BARN_REPO=/absolute/local/repository barn up
 
 ## Trust and verification {#trust-and-verification}
 
+The instructions below apply to stable 1.4.0. For the unreleased `main` branch, see [Self-hosted repositories and official signatures](../repository-signing/#user-repository).
+
 Release binaries embed both production Ed25519 public verification keys (private signing keys live outside the source repository). Catalog activation rejects unknown signing keys, malformed JSON, conflicting content at the same revision number (equivocation), and revisions lower than the repository's highest accepted revision unless `--allow-downgrade` is passed to `barn image sync`. A missing required signature, an invalid signature, or a revision with conflicting bytes produces [exit code `7` (`integrity`)](../cli/#exit-codes). A new trusted signature over identical catalog bytes is accepted, which also repairs a damaged cached signature.
 
 Every cached or imported image must be a standalone `qcow2` file matching its declared byte size and SHA-256 digest, with no backing file, external data file, encryption, or unknown incompatible `qcow2` feature bits. Barn marks verified base images read-only and creates copy-on-write overlay disks for each VM node.
