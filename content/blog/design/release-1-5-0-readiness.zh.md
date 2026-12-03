@@ -57,6 +57,8 @@ icon: fa-solid fa-clipboard-check
 
 GitHub 草稿中的 21 个附件大小和 SHA-256 全部匹配本地制品。公开后匿名重新下载这 21 个文件，逐字节一致。ML-DSA-87 签名与 `checksums.txt` 中 19 项摘要全部通过校验。清单自身的 SHA-256 为 `33ca8b40df8259da8e6ce435e0a93d31d51008d308c693a1b943b9552b34beff`。发行附件包括四个平台归档、四个 DEB/RPM 软件包和各自的 SPDX 软件物料清单。[GitHub Release 467941880](https://github.com/pgsty/barn/releases/tag/v1.5.0) · [签名校验和清单](https://github.com/pgsty/barn/releases/download/v1.5.0/checksums.txt)
 
-在 Apple Silicon 上，公开的 latest 安装脚本通过了全新安装、从已发布的 1.4.0 升级和重复安装。三次运行均报告标签对应的提交，重复安装沿用同一个活动版本目录。安装后的 CLI 在两个独立的空数据目录中分别从官方双源激活了目录 `2026120302`。Homebrew 发布配方中的四组下载地址和摘要均匹配公开归档。[Homebrew 配方提交](https://github.com/pgsty/homebrew-infra/commit/4842723046c6a1dfb7977d1612398a33562573ad)
+在 Apple Silicon 上，公开的 latest 安装脚本通过了全新安装、从已发布的 1.4.0 升级和重复安装。三次运行均报告标签对应的提交，重复安装沿用同一个活动版本目录。安装后的 CLI 在两个独立的空数据目录中分别从官方双源激活了目录 `2026120302`。Homebrew 发布配方中的四组下载地址和摘要均匹配公开归档。在预装 QEMU 11.1.3 的独立 Homebrew 环境中，`brew upgrade pgsty/infra/barn` 将 1.4.0 升至标签对应的 1.5.0。`brew test` 验证了 CLI、配套 helper 和 Developer ID 签名的应用。安装后的应用也通过了 `stapler validate`。[Homebrew 配方提交](https://github.com/pgsty/homebrew-infra/commit/4842723046c6a1dfb7977d1612398a33562573ad)
 
 在 Linux arm64 上，Debian 13 容器通过 APT 安装公开 DEB 及其依赖，Rocky Linux 9 容器通过 DNF 安装公开 RPM 及其依赖。两套 CLI 都报告标签对应的提交。Debian 普通用户也通过公开安装脚本成功安装并运行了同一版本。
+
+从生产域名下载的 74 份历史手册 Markdown 和两份 1.4.0 发布说明，与部署前保存的内容逐字节一致。公开的 76 份 1.5 手册和中英文共六份发布说明与验收文章均匹配本地构建。中英文站点首页跳转至 1.5。用桌面和移动宽度的 Chromium 在两种语言中实测了版本切换、语言切换和离线搜索，均打开预期页面。根目录的 `robots.txt` 列出两版站点地图。[双版本站点源码](https://github.com/pgsty/barn.pgsty.com/commit/d4cf681781fcb6095a9900dd99d1a37ab175b25a) · [文档 CI](https://github.com/pgsty/barn.pgsty.com/actions/runs/47138918634)

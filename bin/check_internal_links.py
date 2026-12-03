@@ -129,8 +129,12 @@ def main() -> int:
                 if fragment not in target_parser.ids:
                     errors.append(f"{source_url}: missing fragment {raw}")
 
+    robots = (root / "robots.txt").read_text().splitlines()
     for prefix in ("", "/v1.5"):
         edition = root / prefix.lstrip("/")
+        sitemap = f"https://barn.pgsty.com{prefix}/sitemap.xml"
+        if f"Sitemap: {sitemap}" not in robots or not (edition / "sitemap.xml").is_file():
+            errors.append(f"robots.txt: missing or unreachable sitemap {sitemap}")
         for language in ("en", "zh"):
             indexes = list(edition.glob(f"offline-search-index.{language}.*.json"))
             if len(indexes) != 1:

@@ -111,6 +111,9 @@ def main():
         # Markdown output preserves authored image syntax, bypassing OINK's HTML hook.
         scope_pages(edition, markdown=True)
         (edition / "_redirects").replace(output / "_redirects")
+        # Crawlers read robots.txt at the origin root for both editions.
+        with (output / "robots.txt").open("a") as robots, (edition / "robots.txt").open() as current_rules:
+            robots.writelines(line for line in current_rules if line.startswith("Sitemap:"))
         if args.check:
             subprocess.run(["python3", str(ROOT / "bin/check_internal_links.py"), str(output)], check=True)
 
