@@ -143,7 +143,8 @@ barn version
 
 | 从哪个版本升级 | 变化 | 保持旧行为 |
 |---|---|---|
-| 1.2.x | `vm_image: rocky` 改指 Rocky Linux 10（`el10`），`vm_image: ubuntu` 改指 Ubuntu 26.04（`u26`）；未设置镜像时仍为 `u24` | 设置 `vm_image: el9` 或 `vm_image: u24` |
+| 从 1.4.0 到 `main` | 新环境默认使用 Debian 13。已有环境继续使用保存的默认镜像，新增节点也继承此值。 | 新建 Ubuntu 24.04 环境时运行 `barn init -I u24`。 |
+| 1.2.x | `vm_image: rocky` 改指 Rocky Linux 10（`el10`），`vm_image: ubuntu` 改指 Ubuntu 26.04（`u26`） | 设置 `vm_image: el9` 或 `vm_image: u24` |
 | 1.1.x | 新节点默认规格从 2 vCPU / 4 GiB 改为 1 vCPU / 2 GiB；已有虚拟机保持原规格，直到你显式修改 | 设置 `vm_cpu: 2` 和 `vm_mem: 4GiB` |
 {.wide .expand}
 

@@ -6,21 +6,21 @@ icon: fa-solid fa-boxes-stacked
 lastmod: 2026-12-02
 ---
 
-首次使用官方 Linux 镜像时，Barn 按签名目录下载并校验所选基础镜像。未指定镜像时，`barn up` 按宿主架构使用 `u24:stable`（Ubuntu 24.04 LTS）。需要换发行版、从国内镜像站下载、使用自己的 `qcow2`、自建仓库或回收磁盘空间时，参考本页。
+首次使用官方 Linux 镜像时，Barn 按签名目录下载并校验所选基础镜像。`main` 新建的环境默认使用宿主架构的 `d13:stable`（Debian 13）。使用 Barn 1.4.0 时，可用 `barn init -I d13` 创建 Debian 13 环境。需要换发行版、从国内镜像站下载、使用自己的 `qcow2`、自建仓库或回收磁盘空间时，参考本页。
 
 ## 选择镜像 {#choose-an-image}
 
 ```bash
 barn image list
-barn image info u24
+barn image info
 ```
 
 | 家族 | 发行版 | 短别名 | 说明 |
 |---|---|---|---|
-| `u24` | Ubuntu 24.04 LTS | `noble` | 未设置 `vm_image` 时的默认镜像 |
+| `u24` | Ubuntu 24.04 LTS | `noble` | 1.4.0 的默认镜像 |
 | `u26` | Ubuntu 26.04 LTS | `u`、`ubuntu`、`resolute` | |
 | `u22` | Ubuntu 22.04 LTS | `jammy` | `deprecated` |
-| `d13` | Debian 13 | `d`、`debian`、`trixie` | |
+| `d13` | Debian 13 | `d`、`debian`、`trixie` | `main` 新建环境的默认镜像 |
 | `d12` | Debian 12 | `bookworm` | |
 | `el10` | Rocky Linux 10 | `e`、`el`、`rocky` | |
 | `el9` | Rocky Linux 9 | `rocky9` | |

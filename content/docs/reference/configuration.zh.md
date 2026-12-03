@@ -4,7 +4,7 @@ description: 定义 Linux 实验环境的主机清单：文件结构、Barn 读�
 weight: 10
 icon: fa-solid fa-file-code
 aliases: [/docs/concepts/project-model/]
-lastmod: 2026-12-02
+lastmod: 2026-12-03
 ---
 
 一套 Linux 实验环境就是一份 YAML 文件，每个节点以固定 IPv4 地址登记在其中。本页说明这份文件的结构、Barn 读取的每个变量及其默认值，以及命令行参数和环境变量如何覆盖它们。
@@ -14,7 +14,7 @@ lastmod: 2026-12-02
 all:
   vars:                                  # 作用于下面所有主机
     admin_ip: 10.10.10.10                # 控制节点
-    vm_image: u24                        # Ubuntu 24.04
+    vm_image: d13                        # Debian 13
   children:                              # 普通 Ansible 分组，可以嵌套
     lab:
       vars:
@@ -80,7 +80,7 @@ barn plan -f barn.yml
 | 变量 | 默认值 | 含义 |
 |---|---|---|
 | `vm_skip` | `false` | 跳过该物理机或外部主机，不为它创建虚拟机 |
-| `vm_image` | `u24` | 镜像系列、`:channel` 通道引用或 `image@version` 版本选择器，见[镜像与架构](#image-and-architecture) |
+| `vm_image` | `d13`（`main` 新建环境） | 镜像系列、`:channel` 通道引用或 `image@version` 版本选择器，见[镜像与架构](#image-and-architecture) |
 | `vm_version` | 未设置 | 匹配该数值前缀的最新版本，例如 `9` 或 `9.7` |
 | `vm_arch` | `native` | 部署级客机架构，默认跟随宿主，可设为 `amd64` 或 `arm64` |
 | `vm_cpu` | `1` | 基础 vCPU 数，缩放后的有效值必须在 `1`–`256` 内 |
@@ -130,7 +130,7 @@ CPU  = 解析后的 vm_cpu（默认 1）× 解析后的 vm_scale（默认 1）
 
 | 清单字段 | 命令行 | 环境变量 | 默认值 |
 |---|---|---|---|
-| `vm_image` | `--image/-I` | `BARN_IMAGE` | `u24` |
+| `vm_image` | `--image/-I` | `BARN_IMAGE` | `d13`（`main` 新建环境） |
 | `vm_arch` | `--arch/-A` | `BARN_ARCH` | `native` |
 | `vm_cpu` | `--cpu/-C` | `BARN_CPU` | 1 |
 | `vm_mem` | `--mem/-M` | `BARN_MEM` | 2048 MiB |
@@ -175,7 +175,7 @@ BARN_SCALE=2 barn validate -f barn.yml -S 1
 
 ## 镜像与架构 {#image-and-architecture}
 
-`vm_image` 按节点选择客机操作系统，`vm_arch` 为整套部署选择一种 CPU 架构。默认情况下每个节点都运行 `u24`（Ubuntu 24.04），架构与宿主一致：Apple Silicon 上是 `arm64`，Intel/AMD 宿主上是 `amd64`。
+`vm_image` 按节点选择客机操作系统，`vm_arch` 为整套部署选择一种 CPU 架构。`main` 新建的环境默认使用 Debian 13（`d13`），架构跟随宿主。Barn 1.4.0 的默认镜像是 Ubuntu 24.04（`u24`）。
 
 ```bash
 barn plan -I u24                 # Ubuntu 24.04，架构仍取自环境变量、清单或宿主
@@ -191,7 +191,7 @@ barn init full -I u24 -A arm64   # 把两项选择写入新清单
 | 1 | `--image/-I`，作用于所选节点 | `--arch/-A` |
 | 2 | `BARN_IMAGE` | `BARN_ARCH` |
 | 3 | `vm_image` 与 `vm_version`：主机，其次各级分组，最后 `all.vars` | `vm_arch` |
-| 4 | 二进制内置镜像目录中的 `u24` | `native`：宿主架构 |
+| 4 | 已有部署取保存的默认值，新环境取内置默认值 | `native`：宿主架构 |
 {.wide .expand}
 
 `-I` 与 `BARN_IMAGE` 同时替换 `vm_image` 和 `vm_version`。`u24` 这类不带后缀的系列名不改变架构；`-A native` 会覆盖环境变量与清单，重新跟随宿主。
@@ -215,7 +215,7 @@ barn init full -I u24 -A arm64   # 把两项选择写入新清单
 
 - `vm_arch` 属于整套部署，请在 `all.vars` 中统一设置一次；每个托管节点必须解析为同一架构。
 - 镜像目录必须提供所需架构。缺少该变体时直接报错，Barn 不会改用其他架构。
-- 省略 `vm_image` 时使用内置镜像目录中的 `u24`，即使自定义仓库声明了其他默认镜像。
+- 已有环境省略 `vm_image` 时，原有节点和新增节点都使用部署保存的默认镜像。单独指定的 `vm_version` 从这个系列中选择版本。新环境使用二进制内置的默认镜像，即使自定义仓库另有默认值。
 - 解析清单时，内置别名会先归一化：`ubuntu` → `u26`、`rocky` → `el10`、`debian` → `d13`。使用自定义仓库时，请在 `vm_image` 中填写规范系列名，不要把内置别名改指其他系列。
 
 `vm_version` 可以把系列与版本前缀分开书写：

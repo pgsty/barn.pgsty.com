@@ -1,14 +1,14 @@
 ---
 title: Linux Quick Start
 linkTitle: Linux Quick Start
-description: Boot an Ubuntu VM, log in, and grow it into a four-node fixed-IP lab by editing one YAML file.
+description: Boot a Debian 13 VM, log in, and grow it into a four-node fixed-IP lab by editing one YAML file.
 weight: 10
 lastmod: 2026-11-27
 icon: fa-brands fa-linux
 aliases: [/docs/start/lab/, /docs/start/pigsty/, /docs/features/]
 ---
 
-You will boot an Ubuntu 24.04 VM, log in to it, then grow it into a four-node lab by editing one YAML file. Every command runs on your host as your normal user. For macOS guests, see [macOS VMs](../macos/).
+You will boot a Debian 13 VM, log in to it, then grow it into a four-node lab by editing one YAML file. Every command runs on your host as your normal user. For macOS guests, see [macOS VMs](../macos/).
 
 ## Before you start {#install}
 
@@ -18,6 +18,8 @@ You will boot an Ubuntu 24.04 VM, log in to it, then grow it into a four-node la
 - In mainland China, add `--mirror` to the first `barn up` to download images from `repo.pigsty.cc`.
 
 ## Start a VM {#start}
+
+On `main`, `barn up` selects Debian 13 for a new lab. With Barn 1.4.0, use `barn up -I d13` on the first run to follow this tutorial.
 
 ```bash
 mkdir -p ~/barn-lab && cd ~/barn-lab
@@ -34,7 +36,7 @@ sudo: network (root-owned barn0 bridge)
 Continue with this setup? [Y/n]
 ```
 
-Barn then downloads and verifies the Ubuntu image, boots the VM, and waits until SSH answers:
+Barn then downloads and verifies the Debian image, boots the VM, and waits until SSH answers:
 
 ```text
 NAME  ADDRESS      STATE  MESSAGE
@@ -62,14 +64,14 @@ barn exec meta -- df -h / /data
 ```
 
 ```text
-NAME  ADDRESS      STATE    IMAGE             SPEC  ROOT
-meta  10.10.10.10  running  u24@20261017.0.1  1c2g  64 GiB
+NAME  ADDRESS      STATE    IMAGE                SPEC  ROOT
+meta  10.10.10.10  running  d13@20261123.2671.1  1c2g  64 GiB
 ```
 
 | What you just created | Value |
 |---|---|
 | Node and address | `meta` at `10.10.10.10` |
-| Image | Ubuntu 24.04 (`u24`), same CPU architecture as the host |
+| Image | Debian 13 (`d13`), same CPU architecture as the host |
 | CPU and memory | 1 vCPU, 2 GiB |
 | Disks | 64 GiB root disk, 128 GiB data disk mounted at `/data` |
 
@@ -131,7 +133,7 @@ The options combine, for example `barn init full -I el9`. `barn init` writes the
 all:
   vars:
     admin_ip: 10.10.10.10
-    vm_image: u24
+    vm_image: d13
     vm_cpu: 1
     vm_mem: 2GiB
   children:
@@ -163,6 +165,6 @@ barn destroy   # delete the lab; asks you to type "destroy"
 
 - [Daily Operations](../operations/) — Restart nodes, read logs, and apply inventory changes safely.
 - [Storage and Access](../storage/) — Add persistent disks, copy files, and reach services in the guest.
-- [Images](../images/) — Run Debian, Rocky Linux, other Ubuntu releases, or your own `qcow2`.
+- [Images](../images/) — Run Ubuntu, Rocky Linux, other Debian releases, or your own `qcow2`.
 - [Automation](../automation/) — Drive Barn from scripts, CI, or Pigsty.
 {.cards}

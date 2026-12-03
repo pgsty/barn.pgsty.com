@@ -39,7 +39,7 @@ quickstart:
     同一份 `pigsty.yml` 就能拉起四节点 Linux 实验环境。
   facts:
     - { label: 节点, value: '4 台虚拟机 · `10.10.10.10–13`' }
-    - { label: 镜像, value: 'Ubuntu 24.04 · `u24:stable`' }
+    - { label: 镜像, value: '`main` 用 Debian 13 · 1.4.0 用 Ubuntu 24.04' }
     - { label: 单机, value: 1 个 vCPU · 2 GiB 内存 }
     - { label: 磁盘, value: '64 GiB 根盘 · 128 GiB `/data`' }
   links:
@@ -213,6 +213,6 @@ agent:
   class: barn-agent-prompt
   code: |-
     请用 Barn 在本机拉起虚拟机，遵循 Barn 技能：https://barn.pgsty.com/skill.zh.md
-    命令与配置以 Barn 文档（https://barn.pgsty.com/zh/docs/）为准；没有特别说明时使用默认的 Ubuntu 24.04。
+    命令与配置以 Barn 文档（https://barn.pgsty.com/zh/docs/）为准。没有特别说明时使用 Debian 13（d13）。
     环境需求：【用途、节点数与规格、操作系统与架构、工作目录、是否部署 Pigsty、是否需要 macOS 虚拟机……】
   note: '想让每次会话都自动带上这份技能，见[用 AI Agent 使用 Barn](docs/start/agent/)。'

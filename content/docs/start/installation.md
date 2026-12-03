@@ -143,7 +143,8 @@ Some releases change defaults. Check these before running `barn up` on an existi
 
 | Upgrading from | What changed | To keep the old behavior |
 |---|---|---|
-| 1.2.x | `vm_image: rocky` now means Rocky Linux 10 (`el10`) and `vm_image: ubuntu` means Ubuntu 26.04 (`u26`); an omitted image is still `u24` | Set `vm_image: el9` or `vm_image: u24` |
+| 1.4.0 to `main` | New labs default to Debian 13. Existing labs keep their saved image default, including for new peers. | For a new Ubuntu 24.04 lab, run `barn init -I u24`. |
+| 1.2.x | `vm_image: rocky` now means Rocky Linux 10 (`el10`) and `vm_image: ubuntu` means Ubuntu 26.04 (`u26`) | Set `vm_image: el9` or `vm_image: u24` |
 | 1.1.x | New nodes default to 1 vCPU / 2 GiB instead of 2 vCPU / 4 GiB; existing VMs keep their size until you change it | Set `vm_cpu: 2` and `vm_mem: 4GiB` |
 {.wide .expand}
 

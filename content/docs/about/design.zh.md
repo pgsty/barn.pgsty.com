@@ -2,7 +2,7 @@
 title: 设计
 description: Barn 背后的设计决策：一份主机清单、显式删除、原生加速、双网卡、分层磁盘和进程身份核验。
 weight: 20
-lastmod: 2026-11-27
+lastmod: 2026-12-03
 icon: fa-solid fa-compass-drafting
 aliases: [/docs/concepts/, /docs/concepts/networking/, /docs/concepts/storage/, /docs/concepts/safety/, /docs/architecture/, /docs/architecture/overview/, /docs/architecture/networking/, /docs/architecture/security/]
 ---
@@ -37,6 +37,7 @@ Barn 有两套工作流，只共用一个 CLI：
 **决策。** 主机清单只授权创建，从不授权删除。Barn 为每个节点解析后的规格计算哈希，与已应用的状态比较：
 
 - `barn up` 创建新节点、启动已停止的节点，并补完被中断的客机初始化，不重启正常运行的虚拟机。
+- `main` 新建的环境默认使用内置目录中的 Debian 13。Barn 把默认镜像写入部署规格。升级后启动环境或添加节点，都会沿用该部署的默认镜像，也可以通过清单或命令显式选择其他发行版。[升级回归测试](https://github.com/pgsty/barn/blob/main/cmd/barn/lifecycle_overrides_test.go)
 - 规格有变化的节点会报告为漂移，但不做改动。CPU 和内存变更用 `barn resize` 应用，其他变更需要 `barn recreate`。
 - 从文件中删掉的节点会继续运行，直到你对它执行 `barn destroy`；整体 `recreate` 遇到缺少已有节点的清单会拒绝执行。
 

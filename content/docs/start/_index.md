@@ -15,7 +15,7 @@ Task-by-task guides, roughly in the order you will need them. Linux labs and mac
 ## Get started {#get-started}
 
 - [Install Barn](installation/) — Homebrew, installer script, or DEB/RPM; host requirements and upgrades.
-- [Linux Quick Start](tutorial/) — Boot an Ubuntu VM, log in, and grow it into a four-node fixed-IP lab.
+- [Linux Quick Start](tutorial/) — Boot a Debian 13 VM, log in, and grow it into a four-node fixed-IP lab.
 - [macOS VMs](macos/) — Create a macOS machine on Apple Silicon with a desktop, SSH, shared folders, and clipboard.
 {.cards}
 

@@ -17,7 +17,7 @@ Paste this prompt into the agent and replace the brackets with your requirements
 
 ```text
 Use Barn to run virtual machines on this computer, following the Barn skill: https://barn.pgsty.com/skill.md
-Check commands and configuration against the Barn docs (https://barn.pgsty.com/docs/); use the default Ubuntu 24.04 unless I say otherwise.
+Check commands and configuration against the Barn docs (https://barn.pgsty.com/docs/). Use Debian 13 (d13) unless I say otherwise.
 What I need: [purpose, nodes and sizes, OS and architecture, working directory, Pigsty or not, macOS VMs…]
 ```
 

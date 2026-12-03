@@ -2,7 +2,7 @@
 title: Design
 description: The decisions behind Barn — one inventory, explicit destruction, native acceleration, two NICs, layered disks, and verified process identity.
 weight: 20
-lastmod: 2026-11-27
+lastmod: 2026-12-03
 icon: fa-solid fa-compass-drafting
 aliases: [/docs/concepts/, /docs/concepts/networking/, /docs/concepts/storage/, /docs/concepts/safety/, /docs/architecture/, /docs/architecture/overview/, /docs/architecture/networking/, /docs/architecture/security/]
 ---
@@ -37,6 +37,7 @@ The rest of this page covers Linux labs. The macOS side is explained in [native 
 **Decision.** The inventory authorizes creation, never deletion. Barn hashes each node's resolved specification and compares it with what was applied:
 
 - `barn up` creates new nodes, starts stopped ones, and finishes interrupted guest setup without restarting healthy VMs.
+- On `main`, new labs inherit Debian 13 from the embedded catalog. Each lab records its default image in the applied specification. Upgrading Barn keeps that default, so starting the lab or adding a node preserves its distribution unless the inventory or a command selects another. [Upgrade regression test](https://github.com/pgsty/barn/blob/main/cmd/barn/lifecycle_overrides_test.go)
 - A changed node is reported as drift and left alone. CPU and memory changes apply with `barn resize`; other changes need `barn recreate`.
 - A node removed from the file keeps running until you run `barn destroy` on it, and a whole-lab `recreate` refuses an inventory that omits an existing node.
 

@@ -12,7 +12,7 @@ Barn 通过静态镜像目录与不可变 `qcow2` 产物解析 Linux 客机镜�
 
 ## 别名与拉取顺序 {#aliases-and-pull-order}
 
-Barn 1.4.0 内置签名镜像目录 `2026112601`，两个官方仓库均已发布同版本目录（先升级到 1.4.0，再运行 `barn update`）。目录涵盖九个发行版系列，`stable` 通道选择 17 个产物，连同保留的历史版本共有 31 个产物。`el7` 仅提供 `amd64`，其余系列均同时提供 `amd64` 与 `arm64`。缺省请求为宿主原生架构的 `u24:stable`（Ubuntu 24.04 LTS）。
+Barn 1.4.0 内置签名镜像目录 `2026112601`，两个官方仓库均已发布同版本目录（先升级到 1.4.0，再运行 `barn update`）。目录涵盖九个发行版系列，`stable` 通道选择 17 个产物，连同保留的历史版本共有 31 个产物。`el7` 仅提供 `amd64`，其余系列均同时提供 `amd64` 与 `arm64`。该修订默认使用 Ubuntu 24.04 LTS（`u24:stable`）。`main` 上待发布的目录修订 `2026120300` 默认使用宿主架构的 Debian 13（`d13:stable`），17 个 stable 制品与已发布目录相同。在公共目录更新前，`main` 构建可用内置目录拉取镜像。此时从旧版官方目录执行 `barn update` 会触发防回滚检查。
 
 下表列出目录 `2026112601` 中各系列的 `stable` 版本。上游版本与验收结果见 [Debian 13.8 验收记录](/zh/blog/design/image-refresh-20261126/)，宿主平台兼容性详见[平台与限制](../../about/status/)。
 
@@ -29,7 +29,7 @@ Barn 1.4.0 内置签名镜像目录 `2026112601`，两个官方仓库均已发�
 | `u26` | `20261108.0.1` | `u`、`ubuntu`、`ubuntu26`、`ubuntu2604`、`resolute` | `u26a`、`ua` / `u26x`、`u26i`、`ux`、`ui` |
 {.wide .expand}
 
-不带版本号的家族别名统一指向最新主流家族（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`；在 Barn 1.2.0 中 `rocky` 指向 `el9`、`ubuntu` 指向 `u24`）。后缀 `a` 固定选择 `arm64`，后缀 `x` 或 `i` 固定选择 `amd64`，在 `image info/pull`、`--image/-I`、`BARN_IMAGE` 与 `vm_image`（含 `:channel` 或 `@version`）中均生效；`image info/pull` 若显式指定 `-A`，必须与后缀的架构一致。读取主机清单的命令还支持 `BARN_ARCH`。清单默认的 `vm_arch: native` 则让位于架构后缀别名，省略镜像时默认仍保持 `u24`。
+不带版本号的家族别名统一指向最新主流家族（`e`/`el`/`rocky` → `el10`、`u`/`ubuntu` → `u26`、`d`/`debian` → `d13`；在 Barn 1.2.0 中 `rocky` 指向 `el9`、`ubuntu` 指向 `u24`）。后缀 `a` 固定选择 `arm64`，后缀 `x` 或 `i` 固定选择 `amd64`，在 `image info/pull`、`--image/-I`、`BARN_IMAGE` 与 `vm_image`（含 `:channel` 或 `@version`）中均生效；`image info/pull` 若显式指定 `-A`，必须与后缀的架构一致。读取主机清单的命令还支持 `BARN_ARCH`。清单默认的 `vm_arch: native` 则让位于架构后缀别名。
 
 发行版说明：
 
@@ -66,7 +66,7 @@ barn image pull d13 --arch arm64
 拉取镜像时，Barn 依次执行以下四步：
 
 1. **读取本地活动目录** — 为本次命令加载一次所选仓库的本地活动镜像目录（即二进制内置目录，或最近一次通过 `barn update` / `barn image sync` 为该仓库激活的目录）。
-2. **解析选择器与架构** — 解析 `image[:channel]` 或 `image@version-prefix`（官方目录缺省为 `u24:stable`）及目标架构。独立执行 `image pull` 时，普通别名默认取宿主架构，带架构后缀别名则直接锁定 `arm64` 或 `amd64`；生命周期命令遵循 `vm_arch`（或架构后缀别名），未设置时也取宿主架构。`--arch/-A` 可覆盖未锁定的选择，与架构后缀冲突时报错；优先级见[配置参考](../configuration/#image-and-architecture)。
+2. **解析选择器与架构** — 解析 `image[:channel]` 或 `image@version-prefix`（省略镜像时取当前目录的默认值）及目标架构。独立执行 `image pull` 时，普通别名默认取宿主架构，带架构后缀别名则直接锁定 `arm64` 或 `amd64`；生命周期命令遵循 `vm_arch`（或架构后缀别名），未设置时也取宿主架构。`--arch/-A` 可覆盖未锁定的选择，与架构后缀冲突时报错；优先级见[配置参考](../configuration/#image-and-architecture)。
 3. **校验本地缓存** — 若本地已存在对应缓存文件，且文件大小、SHA-256 摘要与 `qemu-img` 结构检查全部通过，则直接复用。
 4. **断点续传与落盘校验** — 若未命中缓存，则从所选仓库下载对应产物（支持自动重试与断点续传），待文件大小、SHA-256 与 `qcow2` 格式全部校验通过后移入缓存。两个官方源（`https://repo.pigsty.io/barn` 与 `https://repo.pigsty.cc/barn`）在下载镜像文件时支持自动互备回退，自定义 `--repo` 仓库则严格只从指定源下载；目录中记录的上游 URL 仅用于构建溯源。
 {.steps}
@@ -126,10 +126,10 @@ images/
 ```yaml {title="repo.yaml"}
 schema: 1
 revision: 1
-defaults: { image: u24, channel: stable, arch: native, boot: uefi }
+defaults: { image: d13, channel: stable, arch: native, boot: uefi }
 images:
-  u24:
-    aliases: [ubuntu24, noble]
+  d13:
+    aliases: [debian13, trixie]
     channels: { stable: "1" }
     versions:
       "1":
@@ -139,7 +139,7 @@ images:
           arm64: {}
 ```
 
-未在变体下显式指定 `file` 时，默认对应 `images/<image>-<version>-<arch>.qcow2`（例如 `images/u24-1-amd64.qcow2` 与 `images/u24-1-arm64.qcow2`）。
+未在变体下显式指定 `file` 时，默认对应 `images/<image>-<version>-<arch>.qcow2`（例如 `images/d13-1-amd64.qcow2` 与 `images/d13-1-arm64.qcow2`）。
 
 静态仓库构建与校验规则（`barn repo scan|build|verify /absolute/repo`）：
 

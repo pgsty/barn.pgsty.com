@@ -18,7 +18,7 @@ Barn prepares the machines. What runs on them, such as Pigsty, a database, or th
 
 The Barn documentation and the local `barn <command> --help` are authoritative for commands, options, and behavior. This file gives you a mental model, a documentation index, scenario references, and a few hard boundaries. For the details, read the page it points to and apply your own judgment to the user's project.
 
-Requests are often a sentence or two: "spin up an Ubuntu box to try this", "give Pigsty a four-node sandbox", "replace this project's Vagrant setup with Barn", "start a clean macOS VM for builds". Fill the gaps with sensible defaults and say what you chose: the default Ubuntu 24.04 image, the host's architecture, and Barn's default sizes. Ask only when the answer changes the outcome, for example whether you would touch the user's existing lab, delete anything, change the host, or download tens of GiB.
+Requests are often a sentence or two: "spin up an Ubuntu box to try this", "give Pigsty a four-node sandbox", "replace this project's Vagrant setup with Barn", "start a clean macOS VM for builds". Fill the gaps with sensible defaults and say what you chose: Debian 13 for a new Linux lab, the host's architecture, and Barn's default sizes. Ask only when the answer changes the outcome, for example whether you would touch the user's existing lab, delete anything, change the host, or download tens of GiB.
 
 ## Mental model
 
@@ -26,7 +26,7 @@ Requests are often a sentence or two: "spin up an Ubuntu box to try this", "give
 - **The inventory is desired state.** It is static Ansible YAML: IPs are host keys, `vm_*` variables describe hardware, and variables Barn does not read (such as Pigsty's `pg_*`) are left for the layer above. `-f` wins; otherwise Barn looks for `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml` in the working directory, in that order. `plan` shows the difference and `up` converges; `resize` changes CPU or memory and grows a supported root partition. Changing the base image, data-disk layout or shares requires `recreate`.
 - **Deletion is always explicit.** Removing a host from YAML does not delete its VM; `plan` marks it `missing`. Only `destroy` and `purge` delete.
 - **One /24 private network.** `.1` is the host, `.2`–`.8` are reserved, and nodes start at `.9`. Node names use lowercase letters, digits, and hyphens only.
-- **Defaults.** Image `u24` (Ubuntu 24.04); per node 1 vCPU, 2 GiB of memory, a 64 GiB root disk, and a 128 GiB test disk at `/data`; login user `dba`. All disks are thin-provisioned.
+- **Defaults.** New labs on `main` use Debian 13 (`d13`). On Barn 1.4.0, select it with `barn init -I d13`. Existing labs keep their saved image default. Each node gets 1 vCPU, 2 GiB of memory, a 64 GiB root disk, and a 128 GiB test disk at `/data`. The login user is `dba`. All disks are thin-provisioned.
 - **macOS is a separate world.** `barn mac` manages named macOS VMs with state under `~/.barn/mac` and never reads the inventory. Linux `status`, `destroy`, and `purge` do not touch Mac VMs, and Mac commands do not touch the Linux lab.
 
 ## Sources of truth
@@ -71,12 +71,12 @@ Design decisions and acceptance records live at <https://barn.pgsty.com/blog/des
 
 Find the closest scenario, read the pages it points to, then adapt to what the user actually needs. The commands below are starting points, not a script.
 
-### One Ubuntu 24.04 machine
+### One Debian 13 machine
 
 The most common request: a clean Linux machine for trying commands, running tests, or reproducing a problem.
 
 ```bash
-barn init                  # write a one-node Ubuntu 24.04 barn.yml here
+barn init -I d13           # write a one-node Debian 13 inventory
 barn setup --dry-run       # on first use, see what the host needs
 barn up                    # create the VM and wait for SSH
 barn exec meta -- uname -a
@@ -122,7 +122,7 @@ Barn has no counterpart for suspend and resume, snapshots, Windows hosts, forced
 
 Available families: Ubuntu 22.04/24.04/26.04 (`u22`/`u24`/`u26`), Debian 12/13 (`d12`/`d13`), Rocky Linux 8/9/10 (`el8`/`el9`/`el10`), and CentOS 7 (`el7`, amd64 Linux hosts only). `barn image list` shows the exact versions in the local catalog.
 
-Nodes in one deployment can each run a different distribution by setting their own `vm_image`. The guest architecture, however, is shared by the whole deployment, so an amd64 and arm64 matrix runs as successive rounds. Foreign-architecture guests run under QEMU TCG emulation: they work, slowly, and suit compatibility testing. `-I` and `-A` override the image and architecture for one invocation without editing the inventory. When results must be reproducible, pin an exact version (`u24@<version>`). Short aliases select each family's newest release: `ubuntu` and `u` mean `u26`, not the default `u24`. See `start/images/` and `reference/images/`.
+Nodes in one deployment can each run a different distribution by setting their own `vm_image`. The guest architecture, however, is shared by the whole deployment, so an amd64 and arm64 matrix runs as successive rounds. Foreign-architecture guests run under QEMU TCG emulation: they work, slowly, and suit compatibility testing. `-I` and `-A` override the image and architecture for one invocation without editing the inventory. When results must be reproducible, pin an exact version (`d13@<version>`). The aliases `d` and `debian` select `d13`. Use `u24` for Ubuntu 24.04 and `u26`, `u`, or `ubuntu` for Ubuntu 26.04. See `start/images/` and `reference/images/`.
 
 ### Scripts and CI
 

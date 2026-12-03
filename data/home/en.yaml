@@ -41,7 +41,7 @@ quickstart:
     The same `pigsty.yml` defines all four VMs.
   facts:
     - { label: Nodes, value: '4 VMs · `10.10.10.10–13`' }
-    - { label: Image, value: 'Ubuntu 24.04 · `u24:stable`' }
+    - { label: Image, value: 'Debian 13 on `main` · Ubuntu 24.04 in 1.4.0' }
     - { label: Per node, value: 1 vCPU · 2 GiB memory }
     - { label: Disks, value: '64 GiB root · 128 GiB `/data`' }
   links:
@@ -223,6 +223,6 @@ agent:
   class: barn-agent-prompt
   code: |-
     Use Barn to run virtual machines on this computer, following the Barn skill: https://barn.pgsty.com/skill.md
-    Check commands and configuration against the Barn docs (https://barn.pgsty.com/docs/); use the default Ubuntu 24.04 unless I say otherwise.
+    Check commands and configuration against the Barn docs (https://barn.pgsty.com/docs/). Use Debian 13 (d13) unless I say otherwise.
     What I need: [purpose, nodes and sizes, OS and architecture, working directory, Pigsty or not, macOS VMs…]
   note: 'To load the skill in every session, see [Use Barn with an AI agent](docs/start/agent/).'

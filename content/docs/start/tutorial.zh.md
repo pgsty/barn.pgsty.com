@@ -1,14 +1,14 @@
 ---
 title: Linux 快速上手
 linkTitle: Linux 快速上手
-description: 启动一台 Ubuntu 虚拟机并登录，再改一份 YAML 文件把它扩成四节点固定 IP 实验环境。
+description: 启动一台 Debian 13 虚拟机并登录，再改一份 YAML 文件把它扩成四节点固定 IP 实验环境。
 weight: 10
 lastmod: 2026-11-27
 icon: fa-brands fa-linux
 aliases: [/docs/start/lab/, /docs/start/pigsty/, /docs/features/]
 ---
 
-本文带你启动一台 Ubuntu 24.04 虚拟机并登录，然后只改一份 YAML 文件，把它扩成四节点实验环境。所有命令都在宿主机上以普通用户身份执行。需要 macOS 客机请看 [macOS 虚拟机](../macos/)。
+本文带你启动一台 Debian 13 虚拟机并登录，然后只改一份 YAML 文件，把它扩成四节点实验环境。所有命令都在宿主机上以普通用户身份执行。需要 macOS 客机请看 [macOS 虚拟机](../macos/)。
 
 ## 开始之前 {#install}
 
@@ -18,6 +18,8 @@ aliases: [/docs/start/lab/, /docs/start/pigsty/, /docs/features/]
 - 在中国大陆，首次 `barn up` 时加上 `--mirror`，从 `repo.pigsty.cc` 下载镜像。
 
 ## 启动虚拟机 {#start}
+
+`main` 上的 `barn up` 新建环境时默认选择 Debian 13。使用 Barn 1.4.0 时，首次运行请用 `barn up -I d13`，后续步骤相同。
 
 ```bash
 mkdir -p ~/barn-lab && cd ~/barn-lab
@@ -34,7 +36,7 @@ sudo: network (root-owned barn0 bridge)
 Continue with this setup? [Y/n]
 ```
 
-接着 Barn 下载并校验 Ubuntu 镜像，启动虚拟机，等到 SSH 可以连接：
+接着 Barn 下载并校验 Debian 镜像，启动虚拟机，等到 SSH 可以连接：
 
 ```text
 NAME  ADDRESS      STATE  MESSAGE
@@ -62,14 +64,14 @@ barn exec meta -- df -h / /data
 ```
 
 ```text
-NAME  ADDRESS      STATE    IMAGE             SPEC  ROOT
-meta  10.10.10.10  running  u24@20261017.0.1  1c2g  64 GiB
+NAME  ADDRESS      STATE    IMAGE                SPEC  ROOT
+meta  10.10.10.10  running  d13@20261123.2671.1  1c2g  64 GiB
 ```
 
 | 刚创建的虚拟机 | 值 |
 |---|---|
 | 节点与地址 | `meta`，`10.10.10.10` |
-| 镜像 | Ubuntu 24.04（`u24`），CPU 架构与宿主相同 |
+| 镜像 | Debian 13（`d13`），CPU 架构与宿主相同 |
 | CPU 与内存 | 1 vCPU，2 GiB |
 | 磁盘 | 64 GiB 根盘，128 GiB 数据盘挂载于 `/data` |
 
@@ -131,7 +133,7 @@ barn up
 all:
   vars:
     admin_ip: 10.10.10.10
-    vm_image: u24
+    vm_image: d13
     vm_cpu: 1
     vm_mem: 2GiB
   children:
@@ -163,6 +165,6 @@ barn destroy   # 删除实验环境，需要输入 "destroy" 确认
 
 - [日常运维](../operations/) — 重启节点、查看日志、安全地应用清单变更。
 - [存储与访问](../storage/) — 添加持久数据盘、复制文件、访问客机里的服务。
-- [镜像](../images/) — 运行 Debian、Rocky Linux、其他 Ubuntu 版本或自己的 `qcow2`。
+- [镜像](../images/) — 运行 Ubuntu、Rocky Linux、其他 Debian 版本或自己的 `qcow2`。
 - [自动化](../automation/) — 从脚本、CI 或 Pigsty 驱动 Barn。
 {.cards}

@@ -27,14 +27,14 @@ Release binaries cover all four macOS and Linux targets. Day-to-day testing on r
 
 ## Linux guests {#linux-guests}
 
-The built-in image catalog offers nine distribution families, each built for both CPU architectures unless noted. The default is Ubuntu 24.04.
+The built-in image catalog offers nine distribution families, each built for both CPU architectures unless noted. New labs on `main` default to Debian 13.
 
 | Family | Name | Architectures | Notes |
 |---|---|---|---|
 | Ubuntu 26.04 LTS | `u26` | `amd64`, `arm64` | |
-| Ubuntu 24.04 LTS | `u24` | `amd64`, `arm64` | Default image |
+| Ubuntu 24.04 LTS | `u24` | `amd64`, `arm64` | Default in 1.4.0 |
 | Ubuntu 22.04 LTS | `u22` | `amd64`, `arm64` | Deprecated |
-| Debian 13 | `d13` | `amd64`, `arm64` | |
+| Debian 13 | `d13` | `amd64`, `arm64` | Default on `main` |
 | Debian 12 | `d12` | `amd64`, `arm64` | |
 | Rocky Linux 10 | `el10` | `amd64`, `arm64` | |
 | Rocky Linux 9 | `el9` | `amd64`, `arm64` | |

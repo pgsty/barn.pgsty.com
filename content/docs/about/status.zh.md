@@ -27,14 +27,14 @@ icon: fa-solid fa-laptop-code
 
 ## Linux 客机 {#linux-guests}
 
-内置镜像目录提供九个发行版家族，除特别注明外均提供两种 CPU 架构的镜像。默认镜像为 Ubuntu 24.04。
+内置镜像目录提供九个发行版家族，除特别注明外均提供两种 CPU 架构的镜像。`main` 新建的环境默认使用 Debian 13。
 
 | 发行版 | 名称 | 架构 | 说明 |
 |---|---|---|---|
 | Ubuntu 26.04 LTS | `u26` | `amd64`、`arm64` | |
-| Ubuntu 24.04 LTS | `u24` | `amd64`、`arm64` | 默认镜像 |
+| Ubuntu 24.04 LTS | `u24` | `amd64`、`arm64` | 1.4.0 的默认镜像 |
 | Ubuntu 22.04 LTS | `u22` | `amd64`、`arm64` | 已弃用 |
-| Debian 13 | `d13` | `amd64`、`arm64` | |
+| Debian 13 | `d13` | `amd64`、`arm64` | `main` 的默认镜像 |
 | Debian 12 | `d12` | `amd64`、`arm64` | |
 | Rocky Linux 10 | `el10` | `amd64`、`arm64` | |
 | Rocky Linux 9 | `el9` | `amd64`、`arm64` | |

@@ -12,7 +12,7 @@ Barn resolves Linux guest images from a static catalog and immutable `qcow2` art
 
 ## Aliases and pull order {#aliases-and-pull-order}
 
-Barn 1.4.0 embeds signed image catalog `2026112601`, which is also published on both official repositories (upgrade the CLI to 1.4.0 before running `barn update`). Its nine distribution families select 17 `stable` artifacts, with 31 artifacts in total including retained versions. `el7` is `amd64`-only, and every other family provides both `amd64` and `arm64`. When no image is specified, Barn selects `u24:stable` (Ubuntu 24.04 LTS) on the host's native architecture.
+Barn 1.4.0 embeds signed image catalog `2026112601`, which is also published on both official repositories (upgrade the CLI to 1.4.0 before running `barn update`). Its nine distribution families select 17 `stable` artifacts, with 31 artifacts in total including retained versions. `el7` is `amd64`-only, and every other family provides both `amd64` and `arm64`. This revision defaults to Ubuntu 24.04 LTS (`u24:stable`). The unreleased catalog on `main` (revision `2026120300`) defaults to Debian 13 (`d13:stable`) on the host architecture and selects the same 17 stable artifacts. Until the public catalog reaches that revision, a `main` build can pull the images using its built-in catalog. Its rollback check rejects `barn update` from an older official revision.
 
 The table below lists the `stable` channel targets in catalog `2026112601`. See the [Debian 13.8 acceptance record](/blog/design/image-refresh-20261126/) for upstream versions and acceptance results, and [Platforms and Limits](../../about/status/) for host support details.
 
@@ -29,7 +29,7 @@ The table below lists the `stable` channel targets in catalog `2026112601`. See 
 | `u26` | `20261108.0.1` | `u`, `ubuntu`, `ubuntu26`, `ubuntu2604`, `resolute` | `u26a`, `ua` / `u26x`, `u26i`, `ux`, `ui` |
 {.wide .expand}
 
-Unversioned family shorthands point to the newest mainstream family (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`; in Barn 1.2.0, `rocky` mapped to `el9` and `ubuntu` mapped to `u24`). Appending `a` selects `arm64`, and appending `x` or `i` selects `amd64`—accepted everywhere an image reference is read (`image info/pull`, `--image/-I`, `BARN_IMAGE`, and `vm_image`, including `:channel` or `@version`). For `image info/pull`, an explicit `-A` must name the matching architecture. Inventory commands also honor `BARN_ARCH`. An inventory's default `vm_arch: native` defers to an architecture-suffixed `vm_image`; when `vm_image` is omitted, the catalog default remains `u24`.
+Unversioned family shorthands point to the newest mainstream family (`e`/`el`/`rocky` → `el10`, `u`/`ubuntu` → `u26`, `d`/`debian` → `d13`; in Barn 1.2.0, `rocky` mapped to `el9` and `ubuntu` mapped to `u24`). Appending `a` selects `arm64`, and appending `x` or `i` selects `amd64`—accepted everywhere an image reference is read (`image info/pull`, `--image/-I`, `BARN_IMAGE`, and `vm_image`, including `:channel` or `@version`). For `image info/pull`, an explicit `-A` must name the matching architecture. Inventory commands also honor `BARN_ARCH`. An inventory's default `vm_arch: native` defers to an architecture-suffixed `vm_image`.
 
 Distribution notes:
 
@@ -66,7 +66,7 @@ Catalog `status` values indicate support tier (`supported`, `testing`, `deprecat
 When pulling an image, Barn executes four steps:
 
 1. **Load the active catalog** — Reads the selected repository's active local catalog once for the command (either the binary's embedded catalog or the revision last activated for that repository by `barn update` or `barn image sync`).
-2. **Resolve the selector and architecture** — Resolves `image[:channel]` or `image@version-prefix` (defaulting to `u24:stable` on the official catalog) and the target architecture. Bare aliases in standalone `image pull` default to the host, while architecture-suffixed aliases select `arm64` or `amd64` directly; lifecycle commands use `vm_arch` (or an architecture-suffixed alias), also defaulting to the host when unset. `--arch/-A` overrides non-pinned choices and rejects conflicting pinned aliases; see [configuration precedence](../configuration/#image-and-architecture).
+2. **Resolve the selector and architecture** — Resolves `image[:channel]` or `image@version-prefix` (or the active catalog's default if omitted) and the target architecture. Bare aliases in standalone `image pull` default to the host, while architecture-suffixed aliases select `arm64` or `amd64` directly; lifecycle commands use `vm_arch` (or an architecture-suffixed alias), also defaulting to the host when unset. `--arch/-A` overrides non-pinned choices and rejects conflicting pinned aliases; see [configuration precedence](../configuration/#image-and-architecture).
 3. **Verify the local cache** — Reuses an existing cached file immediately if its byte size, SHA-256 digest, and `qemu-img` structural checks all pass.
 4. **Download with resume and digest checks** — Downloads the artifact from the selected repository with automatic retries and HTTP range resumption, verifying the final size, SHA-256, and `qcow2` header before moving it into the cache. The two official mirrors (`https://repo.pigsty.io/barn` and `https://repo.pigsty.cc/barn`) can fall back to each other during artifact downloads, while custom `--repo` sources download exclusively from the specified root. Upstream URLs recorded in the catalog serve as provenance metadata only.
 {.steps}
@@ -126,10 +126,10 @@ images/
 ```yaml {title="repo.yaml"}
 schema: 1
 revision: 1
-defaults: { image: u24, channel: stable, arch: native, boot: uefi }
+defaults: { image: d13, channel: stable, arch: native, boot: uefi }
 images:
-  u24:
-    aliases: [ubuntu24, noble]
+  d13:
+    aliases: [debian13, trixie]
     channels: { stable: "1" }
     versions:
       "1":
@@ -139,7 +139,7 @@ images:
           arm64: {}
 ```
 
-When a variant omits `file`, Barn expects `images/<image>-<version>-<arch>.qcow2` (for example, `images/u24-1-amd64.qcow2` and `images/u24-1-arm64.qcow2`).
+When a variant omits `file`, Barn expects `images/<image>-<version>-<arch>.qcow2` (for example, `images/d13-1-amd64.qcow2` and `images/d13-1-arm64.qcow2`).
 
 Repository management rules (`barn repo scan|build|verify /absolute/repo`):
 
