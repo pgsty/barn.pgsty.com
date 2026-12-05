@@ -5,25 +5,25 @@ brand:
 columns:
   - title: Guides
     links:
-      - { label: Installation, url: "docs/start/installation/" }
-      - { label: Linux Quick Start, url: "docs/start/tutorial/" }
-      - { label: macOS VMs, url: "docs/start/macos/" }
-      - { label: Daily Operations, url: "docs/start/operations/" }
-      - { label: Troubleshooting, url: "docs/start/troubleshooting/" }
+      - { label: Installation, url: "/v1.5/docs/start/installation/" }
+      - { label: Linux Quick Start, url: "/v1.5/docs/start/tutorial/" }
+      - { label: macOS VMs, url: "/v1.5/docs/start/macos/" }
+      - { label: Daily Operations, url: "/v1.5/docs/start/operations/" }
+      - { label: Troubleshooting, url: "/v1.5/docs/start/troubleshooting/" }
   - title: Reference
     links:
-      - { label: Linux Configuration, url: "docs/reference/configuration/" }
-      - { label: CLI Reference, url: "docs/reference/commands/" }
-      - { label: Mac Commands, url: "docs/reference/commands/mac/" }
-      - { label: Linux Images, url: "docs/reference/images/" }
-      - { label: Platforms and Limits, url: "docs/about/status/" }
+      - { label: Linux Configuration, url: "/v1.5/docs/reference/configuration/" }
+      - { label: CLI Reference, url: "/v1.5/docs/reference/commands/" }
+      - { label: Mac Commands, url: "/v1.5/docs/reference/commands/mac/" }
+      - { label: Linux Images, url: "/v1.5/docs/reference/images/" }
+      - { label: Platforms and Limits, url: "/v1.5/docs/about/status/" }
   - title: Project
     links:
       - { label: Release Notes, url: "release/" }
       - { label: Design Notes, url: "blog/design/" }
       - { label: GitHub, url: "https://github.com/pgsty/barn", external: true }
-      - { label: Contributing, url: "docs/about/engineering/" }
-      - { label: Security and Trust, url: "docs/about/security/" }
+      - { label: Contributing, url: "/v1.5/docs/about/engineering/" }
+      - { label: Security and Trust, url: "/v1.5/docs/about/security/" }
   - title: Ecosystem
     links:
       - { label: Pigsty, url: "https://pigsty.io/", external: true }

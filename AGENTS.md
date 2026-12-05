@@ -12,7 +12,7 @@
 
 ## 构建与检查
 
-- 主题版本由 `go.mod` 锁定（当前为 OINK `v1.8.0`），样式使用纯 CSS。CI 的 Hugo 版本跟随 `latest`，Cloudflare Pages 的生产和预览环境在 `wrangler.toml` 中指定 `0.171.0`。
+- 主题版本由 `go.mod` 锁定（当前为 OINK `v1.9.0`），样式使用纯 CSS。CI 的 Hugo 版本跟随 `latest`，Cloudflare Pages 的生产和预览环境在 `wrangler.toml` 中指定 `0.171.0`。
 - `make check` 校验模块，用锁定主题构建 1.4 历史版与 1.5 稳定版，并检查内链、锚点、资源、版本隔离和双语搜索索引。`make preview` 在本机提供完整双版本预览。`make dev` 挂载 1.5 稿件并使用相邻 `../oink` 热更新。Cloudflare Pages 的构建命令为 `make build`，输出目录为 `public`。浅克隆缺少稳定版提交时，构建器只在临时仓库获取指定提交。
 - 保留并审查构建警告，不启用 `--panicOnWarning` / `HUGO_PANICONWARNING`。
 - CLI/YAML 示例对照源码和帮助校验；需要执行 Barn 时使用临时 `BARN_HOME`。本地构建、提交、推送、部署与公开验收分别报告，修改文档不自动发布站点。
