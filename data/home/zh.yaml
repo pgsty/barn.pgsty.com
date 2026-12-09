@@ -8,7 +8,7 @@ sections:
   - { type: command-box, key: agent }
 
 hero:
-  eyebrow: Barn 1.5.0 · 稳定版 · Apache-2.0
+  eyebrow: Barn 1.6.0 · 稳定版 · Apache-2.0
   title_lines:
     - words:
         - { text: 多节点 Linux 实验环境 }
@@ -28,8 +28,8 @@ hero:
     - { label: 启动 Linux 实验环境, url: docs/start/tutorial/, icon: fa-solid fa-terminal, style: primary }
     - { label: 运行 macOS 虚拟机, url: docs/start/macos/, icon: fa-brands fa-apple, style: ghost }
   detail:
-    label: 查看 1.5.0 的变化
-    url: release/1.5.0/
+    label: 查看 1.6.0 的变化
+    url: release/1.6.0/
 
 quickstart:
   eyebrow: 快速上手
@@ -51,7 +51,7 @@ quickstart:
 
   body: |-
     ```bash {title="macOS · Homebrew"}
-    # 安装 Barn 1.5.0、Barn.app 与 QEMU
+    # 安装 Barn 1.6.0、Barn.app 与 QEMU
     brew install pgsty/infra/barn
     cd pigsty  # 已有的 Pigsty 源码目录
     ./configure -c full
@@ -61,7 +61,7 @@ quickstart:
     ```
 
     ```bash {title="Linux · 单节点快速上手"}
-    # 将 Barn 1.5.0 安装到 ~/.local/bin
+    # 将 Barn 1.6.0 安装到 ~/.local/bin
     curl -fLO https://github.com/pgsty/barn/releases/latest/download/install.sh
     bash install.sh && export PATH="$HOME/.local/bin:$PATH"
     barn up -I d13
@@ -213,7 +213,7 @@ agent:
   text: 把【】换成你的需求，再交给 Claude Code、Codex 或任意编程代理。
   class: barn-agent-prompt
   code: |-
-    请用 Barn 在本机拉起虚拟机，遵循 Barn 技能：https://barn.pgsty.com/v1.5/skill.zh.md
-    命令与配置以 Barn 文档（https://barn.pgsty.com/v1.5/zh/docs/）为准。没有特别说明时使用 Debian 13（d13）。
+    请用 Barn 在本机拉起虚拟机，遵循 Barn 技能：https://barn.pgsty.com/v1.6/skill.zh.md
+    命令与配置以 Barn 文档（https://barn.pgsty.com/v1.6/zh/docs/）为准。没有特别说明时使用 Debian 13（d13）。
     环境需求：【用途、节点数与规格、操作系统与架构、工作目录、是否部署 Pigsty、是否需要 macOS 虚拟机……】
   note: '想让每次会话都自动带上这份技能，见[用 AI Agent 使用 Barn](docs/start/agent/)。'

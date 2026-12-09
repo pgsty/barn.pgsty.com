@@ -79,6 +79,10 @@ def target_file(path: str, root: Path) -> Path | None:
     return None
 
 
+def edition_prefix(path: str) -> str:
+    return next((prefix for prefix in ("/v1.5", "/v1.6") if path.startswith(prefix + "/")), "")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
@@ -104,7 +108,7 @@ def main() -> int:
         base_url = "https://barn.pgsty.com" + source_url
         refs = list(parsed.references)
         markdown = source.with_suffix(".md")
-        if source_url.startswith("/v1.5/") and source.name == "index.html" and markdown.is_file():
+        if edition_prefix(source_url) and source.name == "index.html" and markdown.is_file():
             refs.extend((url, False) for url in markdown_links(markdown.read_text()))
         for raw, version_switch in refs:
             split = urlsplit(raw)
@@ -113,7 +117,7 @@ def main() -> int:
             if split.netloc and split.netloc != "barn.pgsty.com":
                 continue
             absolute = urlsplit(urljoin(base_url, raw))
-            if not version_switch and source_url.startswith("/v1.5/") != absolute.path.startswith("/v1.5/"):
+            if not version_switch and edition_prefix(source_url) != edition_prefix(absolute.path):
                 errors.append(f"{source_url}: link crosses editions: {raw}")
             target = target_file(absolute.path, root)
             if target is None:
@@ -130,7 +134,7 @@ def main() -> int:
                     errors.append(f"{source_url}: missing fragment {raw}")
 
     robots = (root / "robots.txt").read_text().splitlines()
-    for prefix in ("", "/v1.5"):
+    for prefix in ("", "/v1.5", "/v1.6"):
         edition = root / prefix.lstrip("/")
         sitemap = f"https://barn.pgsty.com{prefix}/sitemap.xml"
         if f"Sitemap: {sitemap}" not in robots or not (edition / "sitemap.xml").is_file():
@@ -143,7 +147,7 @@ def main() -> int:
             for entry in json.loads(indexes[0].read_text()):
                 path = entry["ref"]
                 expected = prefix + ("/zh/" if language == "zh" else "/")
-                if (not path.startswith(expected) or path.startswith("/v1.5/") != bool(prefix)
+                if (not path.startswith(expected) or edition_prefix(path) != prefix
                         or (language == "en" and path.startswith(prefix + "/zh/"))
                         or target_file(path, root) is None):
                     errors.append(f"{indexes[0].name}: wrong edition, language or missing page: {path}")
@@ -154,7 +158,7 @@ def main() -> int:
         print(f"internal link check failed: {len(errors)} error(s)")
         return 1
 
-    print(f"internal links, assets, edition isolation and four search indexes passed: {len(pages)} HTML page(s)")
+    print(f"internal links, assets, edition isolation and six search indexes passed: {len(pages)} HTML page(s)")
     return 0
 
 

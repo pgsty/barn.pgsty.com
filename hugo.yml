@@ -1,5 +1,5 @@
-baseURL: https://barn.pgsty.com/v1.5/
-publishDir: public/v1.5
+baseURL: https://barn.pgsty.com/v1.6/
+publishDir: public/v1.6
 title: Barn
 timeZone: Asia/Shanghai
 defaultContentLanguage: en
@@ -13,6 +13,8 @@ capitalizeListTitles: false
 
 module:
   mounts:
+    - source: versions/manuals/1.6
+      target: content
     - source: versions/manuals/1.5
       target: content
     - source: content
@@ -62,11 +64,11 @@ languages:
               icon: fa-solid fa-laptop-code
               keywords: [barn mac, runtime, clone, open, configure]
             - id: release_notes
-              title: Release Notes (1.5.0)
+              title: Release Notes (1.6.0)
               description: Debian 13 defaults, lab repositories and official signatures
-              url: /release/1.5.0/
+              url: /release/1.6.0/
               icon: fa-solid fa-tag
-              keywords: [release, changelog, 1.5.0, stable, upgrade]
+              keywords: [release, changelog, 1.6.0, stable, upgrade]
     menus:
       main:
         - identifier: home
@@ -172,11 +174,11 @@ languages:
               icon: fa-solid fa-laptop-code
               keywords: [barn mac, 运行时, 克隆, open, configure]
             - id: release_notes
-              title: 发布说明 (1.5.0)
+              title: 发布说明 (1.6.0)
               description: 查看 Debian 13 默认镜像、实验仓库和官方签名的变化
-              url: /zh/release/1.5.0/
+              url: /zh/release/1.6.0/
               icon: fa-solid fa-tag
-              keywords: [release, 发布说明, 1.5.0, 稳定版, 升级]
+              keywords: [release, 发布说明, 1.6.0, 稳定版, 升级]
     menus:
       main:
         - identifier: home
@@ -290,7 +292,7 @@ params:
   github_repo: https://github.com/pgsty/barn.pgsty.com
   github_project_repo: https://github.com/pgsty/barn
   github_branch: main
-  version: 1.5.0
+  version: 1.6.0
   copyright:
     authors: '[PGSTY](https://pgsty.com/) and Barn contributors'
     from_year: 2026

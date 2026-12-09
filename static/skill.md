@@ -5,7 +5,7 @@ description: "Barn VMs: use Barn (github.com/pgsty/barn, docs at barn.pgsty.com)
 
 # Barn VMs
 
-> Public edition of the Barn skill. URL: <https://barn.pgsty.com/v1.5/skill.md> · 中文：<https://barn.pgsty.com/v1.5/skill.zh.md>. Save it as `SKILL.md` in a skill directory named `barn/`, or hand the URL to any agent. Updated December 3, 2026 for the Barn 1.5.0 release (embedded catalog `2026120302`).
+> Public edition of the Barn skill. URL: <https://barn.pgsty.com/v1.6/skill.md> · 中文：<https://barn.pgsty.com/v1.6/skill.zh.md>. Save it as `SKILL.md` in a skill directory named `barn/`, or hand the URL to any agent. Updated December 9, 2026 for the Barn 1.6.0 release (embedded catalog `2026120302`).
 
 Barn (Bootstrap And Run Nodes) is a CLI that creates virtual machines on the local computer. It has two independent workflows:
 
@@ -26,18 +26,18 @@ Requests are often a sentence or two: "spin up an Ubuntu box to try this", "give
 - **The inventory is desired state.** It is static Ansible YAML: IPs are host keys, `vm_*` variables describe hardware, and variables Barn does not read (such as Pigsty's `pg_*`) are left for the layer above. `-f` wins; otherwise Barn looks for `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml` in the working directory, in that order. `plan` shows the difference and `up` converges; `resize` changes CPU or memory and grows a supported root partition. Changing the base image, data-disk layout or shares requires `recreate`.
 - **Deletion is always explicit.** Removing a host from YAML does not delete its VM; `plan` marks it `missing`. Only `destroy` and `purge` delete.
 - **One /24 private network.** `.1` is the host, `.2`–`.8` are reserved, and nodes start at `.9`. Node names use lowercase letters, digits, and hyphens only.
-- **Defaults.** New labs in 1.5.0 use Debian 13 (`d13`). On Barn 1.4.0, select it with `barn init -I d13`. Existing labs keep their saved image default. Each node gets 1 vCPU, 2 GiB of memory, a 64 GiB root disk, and a 128 GiB test disk at `/data`. The login user is `dba`. All disks are thin-provisioned.
+- **Defaults.** New labs in 1.6.0 use Debian 13 (`d13`). On Barn 1.4.0, select it with `barn init -I d13`. Existing labs keep their saved image default. Each node gets 1 vCPU, 2 GiB of memory, a 64 GiB root disk, and a 128 GiB test disk at `/data`. The login user is `dba`. All disks are thin-provisioned.
 - **macOS is a separate world.** `barn mac` manages named macOS VMs with state under `~/.barn/mac` and never reads the inventory. Linux `status`, `destroy`, and `purge` do not touch Mac VMs, and Mac commands do not touch the Linux lab.
 
 ## Sources of truth
 
-- Documentation: <https://barn.pgsty.com/v1.5/docs/> (Chinese under `/v1.5/zh/docs/`). Append `index.md` to any page URL to read its Markdown; <https://barn.pgsty.com/v1.5/llms.txt> (Chinese: `/v1.5/zh/llms.txt`) lists every page.
-- Installed version: `barn version` and `barn <command> --help`. The documentation describes Barn 1.5.0 and the local binary may be older; trust the local help for options, and suggest an upgrade when a feature is missing.
+- Documentation: <https://barn.pgsty.com/v1.6/docs/> (Chinese under `/v1.6/zh/docs/`). Append `index.md` to any page URL to read its Markdown; <https://barn.pgsty.com/v1.6/llms.txt> (Chinese: `/v1.6/zh/llms.txt`) lists every page.
+- Installed version: `barn version` and `barn <command> --help`. The documentation describes Barn 1.6.0 and the local binary may be older; trust the local help for options, and suggest an upgrade when a feature is missing.
 - Actual state: `barn status`, `barn plan`, `barn mac ls`. Add `--json` for structured results; the CLI contracts define the exit codes.
-- Source and releases: <https://github.com/pgsty/barn>; release notes at <https://barn.pgsty.com/v1.5/release/>.
+- Source and releases: <https://github.com/pgsty/barn>; release notes at <https://barn.pgsty.com/v1.6/release/>.
 - The target project's own `AGENTS.md`, `CLAUDE.md`, `README`, and `Makefile` are binding for that project.
 
-Documentation map (paths relative to `https://barn.pgsty.com/v1.5/docs/`):
+Documentation map (paths relative to `https://barn.pgsty.com/v1.6/docs/`):
 
 | Page | Covers |
 |---|---|
@@ -58,7 +58,7 @@ Documentation map (paths relative to `https://barn.pgsty.com/v1.5/docs/`):
 | `about/status/` | Platforms and limits |
 | `about/security/` | Privileges, credentials, and trust boundaries |
 
-Design decisions and acceptance records live at <https://barn.pgsty.com/v1.5/blog/design/>. Look there to learn why a behavior works the way it does or whether a capability exists, and keep released behavior, unreleased work, and proposals apart.
+Design decisions and acceptance records live at <https://barn.pgsty.com/v1.6/blog/design/>. Look there to learn why a behavior works the way it does or whether a capability exists, and keep released behavior, unreleased work, and proposals apart.
 
 ## Before you act
 
@@ -100,7 +100,7 @@ barn up -f pigsty.yml -I d13
 
 Once the machines are ready, log in to the control node and install Pigsty following its documentation: [installation](https://pigsty.io/docs/deploy/install/) and [sandbox](https://pigsty.io/docs/deploy/sandbox/). As of this snapshot, Pigsty `Makefile` targets such as `make full` still call Vagrant, so check whether the repository already has a Barn entry point.
 
-A few common traps: pass `-f` explicitly so a `barn.yml` in the same directory does not take precedence; Barn's default sizes are smaller than the old Vagrant templates, so raise `vm_cpu`, `vm_mem`, or `vm_scale` for heavy workloads; L2 VIPs in `.2`–`.8` collide with Barn's reserved range; and a `nodename` containing dots is invalid, so use a short name and put the domain in `vm_alias`. See `start/automation/#pair-the-lab-with-pigsty` and the design article [Replacing Vagrant with Barn in Pigsty](https://barn.pgsty.com/v1.5/blog/design/pigsty-barn-migration/).
+A few common traps: pass `-f` explicitly so a `barn.yml` in the same directory does not take precedence; Barn's default sizes are smaller than the old Vagrant templates, so raise `vm_cpu`, `vm_mem`, or `vm_scale` for heavy workloads; L2 VIPs in `.2`–`.8` collide with Barn's reserved range; and a `nodename` containing dots is invalid, so use a short name and put the domain in `vm_alias`. See `start/automation/#pair-the-lab-with-pigsty` and the design article [Replacing Vagrant with Barn in Pigsty](https://barn.pgsty.com/v1.6/blog/design/pigsty-barn-migration/).
 
 ### Replacing Vagrant
 
@@ -116,7 +116,7 @@ Read what the project's `Vagrantfile` and surrounding scripts actually rely on b
 | Synced folder | `vm_shares` (9p), or `scp` and `rsync` |
 | Forwarded port | The fixed IP directly, or `ssh -L` |
 
-Barn has no counterpart for suspend and resume, snapshots, Windows hosts, forced power-off, or several Linux environments running side by side. Tell the user plainly when the project depends on one of these, and offer an alternative or keep the old path instead of pretending the two are equivalent. The design article [What Barn Can Learn from Vagrant](https://barn.pgsty.com/v1.5/blog/design/vagrant-workflow-boundary/) lists existing capabilities and gaps.
+Barn has no counterpart for suspend and resume, snapshots, Windows hosts, forced power-off, or several Linux environments running side by side. Tell the user plainly when the project depends on one of these, and offer an alternative or keep the old path instead of pretending the two are equivalent. The design article [What Barn Can Learn from Vagrant](https://barn.pgsty.com/v1.6/blog/design/vagrant-workflow-boundary/) lists existing capabilities and gaps.
 
 ### Distribution and architecture matrices
 

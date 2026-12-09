@@ -22,6 +22,6 @@ aliases: [/blog/release/]
 ![](/images/barn-hero.png)
 {.float-md-end .ms-md-3 .mb-2 width="200" height="120"}
 
-**[Barn 1.5.0](1.5.0/)** (2026-12-03) is the current stable release. Its notes cover upgrades from [1.4.0](1.4.0/). GitHub lists 0.9.0 through 0.9.3 as pre-releases. Barn 1.0.0 was the first stable release. See [Install Barn](/docs/start/installation/) for downloads and verification.
+**[Barn 1.6.0](1.6.0/)** (2026-12-09) is the current stable release. Its notes cover upgrades from [1.5.0](1.5.0/). GitHub lists 0.9.0 through 0.9.3 as pre-releases. Barn 1.0.0 was the first stable release. See [Install Barn](/docs/start/installation/) for downloads and verification.
 
 Dates use UTC+8. Versions 0.1.0–0.8.0 were tagged under the name Farrow and use their tag dates. From 0.9.0 onward, dates follow publication on GitHub. The two August development records predate the first tag.

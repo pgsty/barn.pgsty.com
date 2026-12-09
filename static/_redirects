@@ -1,6 +1,10 @@
-/ /v1.5/ 302
-/zh /v1.5/zh/ 302
-/zh/ /v1.5/zh/ 302
+/ /v1.6/ 302
+/zh /v1.6/zh/ 302
+/zh/ /v1.6/zh/ 302
+/v1.6/blog/release /v1.6/release/ 301
+/v1.6/zh/blog/release /v1.6/zh/release/ 301
+/v1.6/blog/release/* /v1.6/release/:splat 301
+/v1.6/zh/blog/release/* /v1.6/zh/release/:splat 301
 /v1.5/blog/release /v1.5/release/ 301
 /v1.5/zh/blog/release /v1.5/zh/release/ 301
 /v1.5/blog/release/* /v1.5/release/:splat 301

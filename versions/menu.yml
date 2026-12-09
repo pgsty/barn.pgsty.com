@@ -3,9 +3,11 @@ languages:
     params:
       versions:
         - {version: '1.4.0', name: '1.4.0 (archive)', url: /docs/}
-        - {version: '1.5.0', name: '1.5.0 (stable)', url: /v1.5/docs/}
+        - {version: '1.5.0', name: '1.5.0 (archive)', url: /v1.5/docs/}
+        - {version: '1.6.0', name: '1.6.0 (stable)', url: /v1.6/docs/}
   zh:
     params:
       versions:
         - {version: '1.4.0', name: '1.4.0（历史版）', url: /zh/docs/}
-        - {version: '1.5.0', name: '1.5.0（稳定版）', url: /v1.5/zh/docs/}
+        - {version: '1.5.0', name: '1.5.0（历史版）', url: /v1.5/zh/docs/}
+        - {version: '1.6.0', name: '1.6.0（稳定版）', url: /v1.6/zh/docs/}

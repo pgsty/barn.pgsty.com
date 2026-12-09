@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the archived 1.4 site at / and the 1.5 release at /v1.5/."""
+"""Build the 1.4 archive at / and the later manuals under versioned paths."""
 
 import argparse
 import re
@@ -11,7 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE_COMMIT = "9b230406a930a7d2e33f89021e92653a900ab8bb"
-PREFIX = "/v1.5"
+ARCHIVE_15 = "85dd0c4d32107b903380d984d60e3d9b4cdb45a8"
+PREFIX = "/v1.6"
 FENCE = re.compile(r"^(?:\s*>)*\s*(`{3,}|~{3,})(.*)$")
 # Preserve inline code, and only match authored Markdown destinations.
 LINK = re.compile(
@@ -21,7 +22,7 @@ LINK = re.compile(
 )
 
 
-def scope_links(source, *, markdown=False):
+def scope_links(source, prefix, *, markdown=False):
     def replace(match):
         root = match["root"]
         if not root:
@@ -32,7 +33,7 @@ def scope_links(source, *, markdown=False):
             inline_image = re.search(r"!\[[^\]]*$", match.string[:match.start()])
             if inline_image or match["link"].lstrip().startswith("["):
                 return match[0]
-        return f"{match['link']}{PREFIX}/{root}"
+        return f"{match['link']}{prefix}/{root}"
 
     lines = source.splitlines(keepends=True)
     fence = ""
@@ -48,10 +49,10 @@ def scope_links(source, *, markdown=False):
     return "".join(lines)
 
 
-def scope_pages(directory, *, markdown=False):
+def scope_pages(directory, prefix, *, markdown=False):
     for page in directory.rglob("*.md"):
         original = page.read_text()
-        scoped = scope_links(original, markdown=markdown)
+        scoped = scope_links(original, prefix, markdown=markdown)
         if scoped != original:
             page.write_text(scoped)
 
@@ -62,6 +63,24 @@ def build(hugo, site, destination, config, flags):
          "--destination", str(destination), "--minify", *flags],
         cwd=site, check=True,
     )
+
+
+def export_site(work, destination, commit, *extra):
+    archive = work / f"{commit}.tar"
+    history = ROOT
+    if subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=history, capture_output=True).returncode:
+        # Pages may supply a shallow checkout. Fetch only the published
+        # commit in a temporary repository, leaving the checkout untouched.
+        history = work / f"{commit}.git"
+        subprocess.run(["git", "init", "--bare", "--quiet", str(history)], check=True)
+        subprocess.run(["git", "fetch", "--quiet", "--no-tags", "--depth=1",
+                        "https://github.com/pgsty/barn.pgsty.com.git", commit], cwd=history, check=True)
+    subprocess.run(
+        ["git", "archive", "-o", str(archive), commit, "content", "data", "static", "layouts", "hugo.yml", *extra],
+        cwd=history, check=True,
+    )
+    with tarfile.open(archive) as files:
+        files.extractall(destination, filter="data")
 
 
 def main():
@@ -75,22 +94,11 @@ def main():
         archived, current, output = work / "archived", work / "current", work / "public"
         archived.mkdir()
         current.mkdir()
-        archive = work / "archived.tar"
-        history = ROOT
-        if subprocess.run(["git", "cat-file", "-e", f"{ARCHIVE_COMMIT}^{{commit}}"], cwd=history, capture_output=True).returncode:
-            # Pages may supply a shallow checkout. Fetch only the published
-            # commit in a temporary repository, leaving the checkout untouched.
-            history = work / "published.git"
-            subprocess.run(["git", "init", "--bare", "--quiet", str(history)], check=True)
-            subprocess.run(["git", "fetch", "--quiet", "--no-tags", "--depth=1",
-                            "https://github.com/pgsty/barn.pgsty.com.git", ARCHIVE_COMMIT], cwd=history, check=True)
-        subprocess.run(
-            ["git", "archive", "-o", str(archive), ARCHIVE_COMMIT, "content", "data", "static", "layouts", "hugo.yml"],
-            cwd=history, check=True,
-        )
-        with tarfile.open(archive) as files:
-            files.extractall(archived, filter="data")
-        for site in (archived, current):
+        prior = work / "1.5"
+        prior.mkdir()
+        export_site(work, archived, ARCHIVE_COMMIT)
+        export_site(work, prior, ARCHIVE_15, "versions/manuals/1.5")
+        for site in (archived, prior, current):
             for filename in ("go.mod", "go.sum"):
                 shutil.copyfile(ROOT / filename, site / filename)
             shutil.copytree(ROOT / "assets", site / "assets")
@@ -102,18 +110,18 @@ def main():
 
         for directory in ("content", "layouts", "data", "static"):
             shutil.copytree(ROOT / directory, current / directory)
-        overlay = Path("versions/manuals/1.5")
-        shutil.copytree(ROOT / overlay, current / overlay)
-        scope_pages(current / "content")
-        scope_pages(current / overlay)
-        edition = output / PREFIX.strip("/")
-        build(args.hugo, current, edition, ROOT / "hugo.yml", flags)
-        # Markdown output preserves authored image syntax, bypassing OINK's HTML hook.
-        scope_pages(edition, markdown=True)
-        (edition / "_redirects").replace(output / "_redirects")
-        # Crawlers read robots.txt at the origin root for both editions.
-        with (output / "robots.txt").open("a") as robots, (edition / "robots.txt").open() as current_rules:
-            robots.writelines(line for line in current_rules if line.startswith("Sitemap:"))
+        shutil.copytree(ROOT / "versions/manuals", current / "versions/manuals")
+        for site, prefix in ((prior, "/v1.5"), (current, PREFIX)):
+            scope_pages(site / "content", prefix)
+            scope_pages(site / "versions/manuals", prefix)
+            edition = output / prefix.lstrip("/")
+            config = site / "hugo.yml" if site == prior else ROOT / "hugo.yml"
+            build(args.hugo, site, edition, config, flags)
+            scope_pages(edition, prefix, markdown=True)
+            # The origin root advertises the sitemaps of all published editions.
+            with (output / "robots.txt").open("a") as robots, (edition / "robots.txt").open() as rules:
+                robots.writelines(line for line in rules if line.startswith("Sitemap:"))
+        (output / PREFIX.lstrip("/") / "_redirects").replace(output / "_redirects")
         if args.check:
             subprocess.run(["python3", str(ROOT / "bin/check_internal_links.py"), str(output)], check=True)
 
