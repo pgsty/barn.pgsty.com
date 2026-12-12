@@ -17,7 +17,7 @@
   <a href="https://barn.pgsty.com/zh/">中文</a>
 </p>
 
-This repository contains the bilingual documentation and blog site for Barn, published in English at `/` and Simplified Chinese at `/zh/`. Hugo builds the site with the [OINK `v1.9.0` theme](https://oink.pgsty.com/).
+This repository contains the bilingual documentation and blog site for Barn, published in English at `/` and Simplified Chinese at `/zh/`. Hugo builds the site with the [OINK `v1.9.1` theme](https://oink.pgsty.com/).
 
 Paper is the default visual preset. Readers can switch between Paper, Slate, GitHub, Ink, News, and Terminal independently of light or dark mode from the Appearance menu.
 
