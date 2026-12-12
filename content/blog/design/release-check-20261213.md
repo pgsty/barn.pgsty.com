@@ -50,6 +50,10 @@ The wake test simulated eight hours of suspended host time in the isolated test 
 
 ## Build and evidence {#evidence}
 
-The local checks covered the source, native Mac runner, signed public catalogs and 19 checksummed snapshot-build assets. The trial packages used GoReleaser's `1.6.1-next` version derived from the last release. The macOS bundle used ad hoc signing. These results cover local acceptance only. Release signing, notarization and publication remain separate steps.
+The candidate passed `make check`, `make mac-native-test` and `make catalog-check`. In an isolated Ubuntu 24.04 arm64 container, all 45 packages with tests passed `go test -race ./...`. We also ran `go vet ./...` there.
+
+We verified the checksums of all 19 trial assets. GoReleaser derived the trial version `1.6.1-next` from the last release. On macOS and Linux arm64, we ran the packaged `install.sh` twice with local copies of the archives and checksum list. Each run left one installed copy, with the CLI and hosts helper byte-identical to the archive. On Apple Silicon the native runner started and the app passed ad hoc signature verification. We checked the Intel Mac archive and binary architecture without running it on Intel hardware.
+
+These results cover local acceptance. Hosted CI, release signing, notarization and publication remain separate steps.
 
 [Snapshot transaction tests](https://github.com/pgsty/barn/blob/382e86e/internal/snapshot/transaction_test.go) · [QMP regression](https://github.com/pgsty/barn/blob/447e29a/internal/qmp/qmp_test.go) · [Clock retry tests](https://github.com/pgsty/barn/blob/382e86e/internal/linuxvm/time_channel_test.go) · [Disk usage tests](https://github.com/pgsty/barn/blob/382e86e/internal/linuxvm/usage_test.go)

@@ -50,6 +50,10 @@ QEMU 10.2.1 偶尔会在 QMP 握手前发送备份事件。客户端现在能先
 
 ## 构建与依据 {#evidence}
 
-本地检查覆盖源码、原生 Mac 运行器、已签名公网目录和 19 份带校验值的试打包制品。试包使用 GoReleaser 根据上一个正式版本生成的 `1.6.1-next` 版本号，macOS 应用使用临时签名。此次只做了本地验收。正式签名、公证与发布需另行执行。
+候选代码通过了 `make check`、`make mac-native-test` 和 `make catalog-check`。在隔离的 Ubuntu 24.04 arm64 容器里，所有 45 个含测试的包都通过了 `go test -race ./...`，`go vet ./...` 也通过了。
+
+19 份试打包制品的校验值全部匹配。试包版本号 `1.6.1-next` 由 GoReleaser 根据上一个正式版本生成。在 macOS 和 Linux 的 arm64 环境中，我们用本地归档包和校验清单各运行了两次随包提供的 `install.sh`。每次安装后都只保留一份当前版本，CLI 和 hosts helper 与归档中的文件逐字节相同。Apple Silicon 上的原生运行器能正常启动，应用通过了临时签名验证。Intel Mac 包已检查归档内容和二进制架构，未在 Intel 硬件上运行。
+
+这些结果仅涵盖本地验收。远程 CI、正式签名、公证与发布需另行执行。
 
 [快照事务测试](https://github.com/pgsty/barn/blob/382e86e/internal/snapshot/transaction_test.go) · [QMP 回归测试](https://github.com/pgsty/barn/blob/447e29a/internal/qmp/qmp_test.go) · [校时重试测试](https://github.com/pgsty/barn/blob/382e86e/internal/linuxvm/time_channel_test.go) · [存储统计测试](https://github.com/pgsty/barn/blob/382e86e/internal/linuxvm/usage_test.go)

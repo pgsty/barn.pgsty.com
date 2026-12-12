@@ -34,6 +34,8 @@ icon: fa-solid fa-compact-disc
 
 内网仓库保留了所有旧制品。26 份镜像和两个网络组件通过 SHA-256 校验。通过 HTTP 回读全部 17 份稳定制品的大小，并完整下载四份新镜像核对摘要。全新 Barn 目录成功激活已签名的目录。随后，使用 QEMU 8.2 和嵌套 KVM 的 Linux arm64 宿主机从该仓库拉取了 Debian 13.8，并完成停机快照回滚。
 
+我们按已签名目录 `2026120902` 复核了两个公网源。每个源各有 17 份稳定版镜像，共 14,793,768,960 字节。一次传输中断后，我们分段读取剩余文件，按原始字节顺序计算每个完整文件的 SHA-256。所有路径、大小和摘要均与内置目录一致。候选目录 `2026121302` 保留了原有 39 份镜像，只新增了上面四份 Debian 镜像。
+
 ## 实现依据 {#implementation}
 
 [official-v1.json](https://github.com/pgsty/barn/blob/5a10047/packaging/image-pipeline/official-v1.json) · [build-official.py](https://github.com/pgsty/barn/blob/5a10047/packaging/image-pipeline/build-official.py) · [pipeline.py](https://github.com/pgsty/barn/blob/5a10047/packaging/image-pipeline/pipeline.py) · [tests/image-pipeline-native-test.sh](https://github.com/pgsty/barn/blob/main/tests/image-pipeline-native-test.sh)

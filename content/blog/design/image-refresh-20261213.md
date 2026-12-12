@@ -34,6 +34,8 @@ All four targets booted twice with UEFI and Barn NoCloud, using KVM for amd64 an
 
 The private repository retained all prior artifacts. Its 26 images and two network components passed SHA-256 checks. The HTTP read-back checked all 17 stable sizes and hashed the four new downloads. A fresh Barn home activated the signed catalog. A Linux arm64 host using QEMU 8.2 and nested KVM then pulled Debian 13.8 and completed an offline disk rollback.
 
+We compared both public mirrors against signed revision `2026120902`. Each served the expected 17 stable images, totaling 14,793,768,960 bytes per mirror. After a transfer stopped early, we fetched the remaining files in byte ranges and hashed the ordered bytes of each complete file. All paths, sizes and SHA-256 digests matched the embedded catalog. Candidate `2026121302` retains all 39 previous images and adds only the four Debian disks above.
+
 ## Implementation {#implementation}
 
 [official-v1.json](https://github.com/pgsty/barn/blob/5a10047/packaging/image-pipeline/official-v1.json) · [build-official.py](https://github.com/pgsty/barn/blob/5a10047/packaging/image-pipeline/build-official.py) · [pipeline.py](https://github.com/pgsty/barn/blob/5a10047/packaging/image-pipeline/pipeline.py) · [tests/image-pipeline-native-test.sh](https://github.com/pgsty/barn/blob/main/tests/image-pipeline-native-test.sh)
