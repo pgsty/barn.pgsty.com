@@ -13,7 +13,7 @@ no_list: true
 
 ## 版本基线 {#versions}
 
-本页对应 **Barn 1.7 预览版**。已发布的 [1.6.0](/zh/release/1.6.0/) 不包含快照与 `df`。
+本页对应 **Barn 1.7.0**。从 1.6.0 升级时请查看[更新说明](/zh/release/1.7.0/)。
 
 | 标记 | 可用范围 | 行为 |
 |---|---|---|
@@ -23,7 +23,7 @@ no_list: true
 | **1.4.0** | 1.4.0 新增 | `barn image update`、目录签名密钥轮换、Debian 13.8 双架构镜像、立即关闭运行中 Linux VM 的 purge |
 | **1.5.0** | 1.5.0 行为变化 | 新环境默认使用 `d13`，`repo build` 支持按文件名建库，官方目录使用 `catalog.json.sig` 验签。 |
 | **1.6.0** | 跨目录生命周期 | `ps` 和 `status -a` 盘点多个目录，`nuke --ask` 预览全局清理范围。 |
-| **1.7.0** | 预览 | Linux 磁盘快照、`df`、默认后台校时和按节点关闭同步。 |
+| **1.7.0** | 快照与校时 | Linux 磁盘快照、`df`、默认后台校时和按节点关闭同步。 |
 {.wide .expand}
 
 从 1.1.0 升级时如需保留旧资源默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`，并检查 `barn plan`。已应用 VM 的资源会保留到显式执行资源变更操作为止。用 `barn version` 和 `barn COMMAND --help` 核对已安装构建；另见[发布说明](/zh/release/1.6.0/)与[发布验收记录](/zh/blog/design/global-ps-and-nuke/)。

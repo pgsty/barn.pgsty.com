@@ -79,8 +79,11 @@ def target_file(path: str, root: Path) -> Path | None:
     return None
 
 
+EDITIONS = ("/v1.5", "/v1.6", "/v1.7")
+
+
 def edition_prefix(path: str) -> str:
-    return next((prefix for prefix in ("/v1.5", "/v1.6") if path.startswith(prefix + "/")), "")
+    return next((prefix for prefix in EDITIONS if path.startswith(prefix + "/")), "")
 
 
 def main() -> int:
@@ -134,7 +137,7 @@ def main() -> int:
                     errors.append(f"{source_url}: missing fragment {raw}")
 
     robots = (root / "robots.txt").read_text().splitlines()
-    for prefix in ("", "/v1.5", "/v1.6"):
+    for prefix in ("", *EDITIONS):
         edition = root / prefix.lstrip("/")
         sitemap = f"https://barn.pgsty.com{prefix}/sitemap.xml"
         if f"Sitemap: {sitemap}" not in robots or not (edition / "sitemap.xml").is_file():
@@ -158,7 +161,7 @@ def main() -> int:
         print(f"internal link check failed: {len(errors)} error(s)")
         return 1
 
-    print(f"internal links, assets, edition isolation and six search indexes passed: {len(pages)} HTML page(s)")
+    print(f"internal links, assets, edition isolation and {2 * (1 + len(EDITIONS))} search indexes passed: {len(pages)} HTML page(s)")
     return 0
 
 

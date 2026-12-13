@@ -11,7 +11,7 @@ Barn 用于本地开发和测试。建实验环境前，请先核对宿主机和
 
 ## 适用版本 {#documentation-baseline}
 
-下表列出 **Barn 1.7 预览版**支持的平台。运行 `barn version` 查看本机安装的版本。Linux 镜像目录可通过 `barn update` 独立更新。另见[命令选项的版本记录](../../reference/commands/#versions)。
+下表列出 **Barn 1.7.0**支持的平台。运行 `barn version` 查看本机安装的版本。Linux 镜像目录可通过 `barn update` 独立更新。另见[命令选项的版本记录](../../reference/commands/#versions)。
 
 ## 宿主 {#hosts}
 
@@ -53,7 +53,7 @@ Barn 用于本地开发和测试。建实验环境前，请先核对宿主机和
 
 ## macOS 客机 {#macos-guests}
 
-`barn mac` 需要运行 macOS 27 及以上的 Apple Silicon Mac、一个已登录的桌面会话，以及与 CLI 同一版本的 `Barn.app`。它不使用 QEMU，也不使用 Linux 实验环境的宿主网络，不需要 `sudo`。客机运行 macOS 27。全新安装的 Barn 1.6.0 默认选择 macOS 27.2.1（`26B131`）。可以选用兼容的本地 IPSW，也可以用 `barn mac image update` 选择更新的基础镜像。
+`barn mac` 需要运行 macOS 27 及以上的 Apple Silicon Mac、一个已登录的桌面会话，以及与 CLI 同一版本的 `Barn.app`。它不使用 QEMU，也不使用 Linux 实验环境的宿主网络，不需要 `sudo`。客机运行 macOS 27。全新安装的 Barn 1.7.0 默认选择 macOS 27.2.1（`26B131`）。可以选用兼容的本地 IPSW，也可以用 `barn mac image update` 选择更新的基础镜像。
 
 限制：
 

@@ -6,7 +6,11 @@ icon: fa-solid fa-clock-rotate-left
 ---
 
 > [!NOTE]
-> This page collects documentation, source, packaging, VM, and public-installation checks through 2026-12-02. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/release/).
+> This page collects documentation, source, packaging, VM, and public-installation checks through 2026-12-13. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/release/).
+
+## Barn 1.7.0 {#release-1-7-0 .update date="2026-12-13"}
+
+[Release 1.7.0](https://github.com/pgsty/barn/releases/tag/v1.7.0) passed the source and packaging checks. We verified the ML-DSA-87 checksum signature, Developer ID signatures and Apple notarization, then tested the native app with two macOS guests. All 21 public files matched the signed release set. The default installer selected 1.7.0, and the Homebrew upgrade from 1.6.0 passed. [Linux VM tests and final packages](/blog/design/release-check-20261213/) · [Debian rebuilds and mirror checks](/blog/design/image-refresh-20261213/)
 
 ## Documentation and release archive {#docs-audit-2026-12-02 .update date="2026-12-02"}
 

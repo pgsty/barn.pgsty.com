@@ -27,7 +27,7 @@ icon: fa-solid fa-trash-can
 
 ## 完整清理步骤 {#full-teardown-steps}
 
-移除前先用 `barn snapshot list` 和 `barn df --details` 核对数据。1.7 预览版的 `purge` 会同时删除当前 Barn 目录里受管理的 Linux 快照。[隔离文件](../../reference/commands/snapshot/#damage) 会保留在 `BARN_HOME/snapshot-quarantine`。请先另行备份需要的数据。
+移除前先用 `barn snapshot list` 和 `barn df --details` 核对数据。Barn 1.7.0的 `purge` 会同时删除当前 Barn 目录里受管理的 Linux 快照。[隔离文件](../../reference/commands/snapshot/#damage) 会保留在 `BARN_HOME/snapshot-quarantine`。请先另行备份需要的数据。
 
 1. **销毁 Linux 与 Mac 虚拟机**
 
@@ -46,7 +46,7 @@ icon: fa-solid fa-trash-can
 
 2. **移除 SSH、`/etc/hosts` 与定时校时集成**
 
-   如果默认 SSH 配置片段属于刚删除的部署，Barn 会将它移除。请另行清理自己安装的自定义 SSH 片段、hosts 条目和 Mac 别名。1.7 预览版默认开启后台校时。`barn time auto disable` 会对当前用户的所有 Linux 部署关闭自动校时。如果其他 Barn 目录仍需定时器，请跳过这条命令。
+   如果默认 SSH 配置片段属于刚删除的部署，Barn 会将它移除。请另行清理自己安装的自定义 SSH 片段、hosts 条目和 Mac 别名。Barn 1.7.0默认开启后台校时。`barn time auto disable` 会对当前用户的所有 Linux 部署关闭自动校时。如果其他 Barn 目录仍需定时器，请跳过这条命令。
 
    ```bash
    barn ssh-config --remove --name lab

@@ -27,7 +27,7 @@ Before destroying anything, check names with `barn status` (Linux) and `barn mac
 
 ## Full teardown steps {#full-teardown-steps}
 
-Before removal, check `barn snapshot list` and `barn df --details`. In the 1.7 preview, `purge` also deletes managed Linux snapshots in this Barn home. [Quarantined files](../../reference/commands/snapshot/#damage) remain in `BARN_HOME/snapshot-quarantine`. Copy anything you need to separate storage first.
+Before removal, check `barn snapshot list` and `barn df --details`. In Barn 1.7.0, `purge` also deletes managed Linux snapshots in this Barn home. [Quarantined files](../../reference/commands/snapshot/#damage) remain in `BARN_HOME/snapshot-quarantine`. Copy anything you need to separate storage first.
 
 1. **Destroy Linux and Mac virtual machines**
 
@@ -46,7 +46,7 @@ Before removal, check `barn snapshot list` and `barn df --details`. In the 1.7 p
 
 2. **Remove SSH, `/etc/hosts`, and timer integrations**
 
-   Barn removes the default SSH fragment when it belongs to the deleted deployment. Remove any custom SSH fragment, hosts entries and Mac aliases you installed. The 1.7 preview enables background clock checks by default. `barn time auto disable` turns them off for the current user across all Linux deployments. Skip that command if you still use the timer in another Barn home.
+   Barn removes the default SSH fragment when it belongs to the deleted deployment. Remove any custom SSH fragment, hosts entries and Mac aliases you installed. Barn 1.7.0 enables background clock checks by default. `barn time auto disable` turns them off for the current user across all Linux deployments. Skip that command if you still use the timer in another Barn home.
 
    ```bash
    barn ssh-config --remove --name lab

@@ -7,7 +7,7 @@ date: 2026-12-13
 lastmod: 2026-12-13
 ---
 
-在 Linux 客机里试验前，先保存一份快照。保存时可以保持开机。回滚时先停止快照里的节点，在原虚拟机上恢复磁盘，再启动这些节点。**下列命令适用于 `main` 上的 1.7 预览版。**
+在 Linux 客机里试验前，先保存一份快照。保存时可以保持开机。回滚时先停止快照里的节点，在原虚拟机上恢复磁盘，再启动这些节点。
 
 ## 回滚一个节点 {#roll-back}
 
@@ -72,4 +72,4 @@ barn time sync meta
 
 ## 实现依据 {#implementation}
 
-[command_snapshot.go](https://github.com/pgsty/barn/blob/main/cmd/barn/command_snapshot.go) · [snapshot_plan.go](https://github.com/pgsty/barn/blob/main/internal/linuxvm/snapshot_plan.go) · [snapshot_verify_test.go](https://github.com/pgsty/barn/blob/main/internal/linuxvm/snapshot_verify_test.go) · [transaction_test.go](https://github.com/pgsty/barn/blob/main/internal/snapshot/transaction_test.go) · [usage_test.go](https://github.com/pgsty/barn/blob/main/internal/linuxvm/usage_test.go)
+[command_snapshot.go](https://github.com/pgsty/barn/blob/v1.7.0/cmd/barn/command_snapshot.go) · [snapshot_plan.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/snapshot_plan.go) · [snapshot_verify_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/snapshot_verify_test.go) · [transaction_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/snapshot/transaction_test.go) · [usage_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/usage_test.go)

@@ -13,7 +13,7 @@ Choose a command to see its arguments, options, examples and effects. See [CLI c
 
 ## Version baseline {#versions}
 
-This page covers the **Barn 1.7 preview** on `main`. The published [1.6.0 release](/release/1.6.0/) predates snapshots and `df`.
+This page covers **Barn 1.7.0**. See the [upgrade notes](/release/1.7.0/) for changes since 1.6.0.
 
 | Label | Availability | Behavior |
 |---|---|---|
@@ -23,7 +23,7 @@ This page covers the **Barn 1.7 preview** on `main`. The published [1.6.0 releas
 | **1.4.0** | Added in 1.4.0 | `barn image update`, catalog signing key rotation, Debian 13.8 on both architectures, and immediate power-off during Linux purge |
 | **1.5.0** | Changed in 1.5.0 | New labs use `d13`. `repo build` can infer image metadata from filenames, and official catalogs use `catalog.json.sig`. |
 | **1.6.0** | Global Linux lifecycle | `ps` and `status -a` inspect multiple homes. `nuke --ask` previews a global cleanup. |
-| **1.7.0** | Preview | Linux disk snapshots, `df`, background clock checks by default and per-node opt-out. |
+| **1.7.0** | Snapshots and clocks | Linux disk snapshots, `df`, background clock checks by default and per-node opt-out. |
 {.wide .expand}
 
 To preserve the 1.1.0 resource defaults when upgrading from 1.1.0, set `vm_cpu: 2` and `vm_mem: 4GiB` explicitly and inspect `barn plan`. Existing applied VMs keep their resources until a resource-changing operation is requested. Use `barn version` and `barn COMMAND --help` to check an installed build. See the [release notes](/release/1.6.0/) and [release acceptance](/blog/design/global-ps-and-nuke/).

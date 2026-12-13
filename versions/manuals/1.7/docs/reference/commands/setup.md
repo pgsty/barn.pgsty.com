@@ -84,7 +84,7 @@ barn init [meta|dual|trio|full] [flags]
 
 Write an editable, Pigsty-compatible inventory without touching the host. The default is the one-node `meta` template in `./barn.yml`, with the control node at `.10`; `dual`, `trio`, and `full` add `.11`, `.12`, and `.13`. Existing files are kept unless you pass `--force`, and `-o -` prints to stdout.
 
-In 1.5.0, all four templates write `vm_image: d13` and `vm_arch: native` by default. On Barn 1.4.0, pass `-I d13` when generating a template to select Debian 13.
+In 1.7.0, all four templates write `vm_image: d13` and `vm_arch: native` by default. On Barn 1.4.0, pass `-I d13` when generating a template to select Debian 13.
 
 Generated nodes get 1 vCPU, 2 GiB of memory, a 64 GiB root disk, and a 128 GiB `/data` disk, written out as all six specification fields including `vm_scale` ([specification overrides](../../configuration/#specification-overrides)). Barn 1.1.0 templates used 2 vCPUs and 4 GiB ([upgrade notes](../../../start/installation/#upgrade-barn)).
 
@@ -113,7 +113,7 @@ barn init dual -I d13 -c 10.20.30.0/24 -o -
 barn validate [flags]
 ```
 
-Check an inventory before `up`. `validate` checks every field Barn reads and prints the resolved nodes, or the full resolved specification with `--json`. It requires an inventory file, either `-f` or the first of `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml` in the current directory. In 1.5.0, a readable deployment supplies the same image default as `plan`. It takes no node names, and overrides apply to this check only. To compare an inventory with the running deployment, use [`barn plan`](../lifecycle/#barn-plan).
+Check an inventory before `up`. `validate` checks every field Barn reads and prints the resolved nodes, or the full resolved specification with `--json`. It requires an inventory file, either `-f` or the first of `barn.yml`, `barn.yaml`, `pigsty.yml`, and `pigsty.yaml` in the current directory. In 1.7.0, a readable deployment supplies the same image default as `plan`. It takes no node names, and overrides apply to this check only. To compare an inventory with the running deployment, use [`barn plan`](../lifecycle/#barn-plan).
 
 Aliases: `v`.
 

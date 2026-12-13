@@ -7,7 +7,7 @@ date: 2026-12-13
 lastmod: 2026-12-13
 ---
 
-Take a snapshot before trying a change in a Linux guest. You can save while the guest runs. To roll back, stop the saved nodes, restore their disks in place and start the same VMs again. **These commands are available in the 1.7 preview on `main`.**
+Take a snapshot before trying a change in a Linux guest. You can save while the guest runs. To roll back, stop the saved nodes, restore their disks in place and start the same VMs again.
 
 ## Roll back one guest {#roll-back}
 
@@ -72,4 +72,4 @@ Run `barn --json snapshot verify --all` and inspect each entry in `checks` even 
 
 ## Implementation {#implementation}
 
-[command_snapshot.go](https://github.com/pgsty/barn/blob/main/cmd/barn/command_snapshot.go) · [snapshot_plan.go](https://github.com/pgsty/barn/blob/main/internal/linuxvm/snapshot_plan.go) · [snapshot_verify_test.go](https://github.com/pgsty/barn/blob/main/internal/linuxvm/snapshot_verify_test.go) · [transaction_test.go](https://github.com/pgsty/barn/blob/main/internal/snapshot/transaction_test.go) · [usage_test.go](https://github.com/pgsty/barn/blob/main/internal/linuxvm/usage_test.go)
+[command_snapshot.go](https://github.com/pgsty/barn/blob/v1.7.0/cmd/barn/command_snapshot.go) · [snapshot_plan.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/snapshot_plan.go) · [snapshot_verify_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/snapshot_verify_test.go) · [transaction_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/snapshot/transaction_test.go) · [usage_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/usage_test.go)

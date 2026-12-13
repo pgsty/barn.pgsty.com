@@ -152,7 +152,7 @@ Destroying the control node makes the first remaining node the control node. Poi
 
 Barn reads `/var/lib/barn/ready.json` over management SSH. A guest is ready when its node name, generation and spec hash match the applied state. Non-fatal setup problems appear in `nodes[].warnings` and completed repairs in `nodes[].repairs`. Run `barn up` again to update the helper and retry incomplete setup on running guests without a restart.
 
-`--no-wait` returns once QEMU is running. Run `barn up` later to wait for SSH, check [data disks](../../start/storage/#when-barn-resets-a-data-disk) and refresh the guest’s `/etc/hosts`. In the 1.7 preview, [automatic clock checks](../commands/time/#auto) run in the background even with `--no-wait`. A successful startup does not guarantee that a clock check has finished. If the next step depends on the time, wait for SSH and run `barn time sync`.
+`--no-wait` returns once QEMU is running. Run `barn up` later to wait for SSH, check [data disks](../../start/storage/#when-barn-resets-a-data-disk) and refresh the guest’s `/etc/hosts`. In Barn 1.7.0, [automatic clock checks](../commands/time/#auto) run in the background even with `--no-wait`. A successful startup does not guarantee that a clock check has finished. If the next step depends on the time, wait for SSH and run `barn time sync`.
 
 ### Node failures {#node-failures}
 

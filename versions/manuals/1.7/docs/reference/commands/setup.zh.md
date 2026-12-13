@@ -84,7 +84,7 @@ barn init [meta|dual|trio|full] [flags]
 
 生成一份可编辑、兼容 Pigsty 的清单，不触碰宿主。默认在 `./barn.yml` 写入单节点 `meta` 模板，控制节点地址为 `.10`；`dual`、`trio`、`full` 依次增加 `.11`、`.12`、`.13`。目标文件已存在时默认保留，加 `--force` 才覆盖；`-o -` 输出到 stdout。
 
-四套模板在1.5.0 中都默认写入 `vm_image: d13` 和 `vm_arch: native`。在 Barn 1.4.0 上，生成模板时加 `-I d13` 即可选择 Debian 13。
+四套模板在1.7.0 中都默认写入 `vm_image: d13` 和 `vm_arch: native`。在 Barn 1.4.0 上，生成模板时加 `-I d13` 即可选择 Debian 13。
 
 生成的节点为 1 vCPU、2 GiB 内存、64 GiB 根盘和 128 GiB `/data` 盘，六项规格字段（含 `vm_scale`）全部写入文件，详见[规格覆盖](../../configuration/#specification-overrides)。Barn 1.1.0 的模板为 2 vCPU、4 GiB（见[升级说明](../../../start/installation/#upgrade-barn)）。
 
@@ -113,7 +113,7 @@ barn init dual -I d13 -c 10.20.30.0/24 -o -
 barn validate [flags]
 ```
 
-在执行 `up` 之前检查清单。`validate` 校验 Barn 读取的每个字段并输出解析后的节点，加 `--json` 则输出完整的解析后规格。用 `-f` 指定清单，或按顺序读取当前目录中的 `barn.yml`、`barn.yaml`、`pigsty.yml`、`pigsty.yaml`，缺少清单即报错。在 1.5.0 中，若已有可读取的部署，校验与 `plan` 使用同一个已保存的镜像默认值。它不接受节点名，覆盖参数只对本次校验生效。要比较清单与正在运行的部署，请用 [`barn plan`](../lifecycle/#barn-plan)。
+在执行 `up` 之前检查清单。`validate` 校验 Barn 读取的每个字段并输出解析后的节点，加 `--json` 则输出完整的解析后规格。用 `-f` 指定清单，或按顺序读取当前目录中的 `barn.yml`、`barn.yaml`、`pigsty.yml`、`pigsty.yaml`，缺少清单即报错。在 1.7.0 中，若已有可读取的部署，校验与 `plan` 使用同一个已保存的镜像默认值。它不接受节点名，覆盖参数只对本次校验生效。要比较清单与正在运行的部署，请用 [`barn plan`](../lifecycle/#barn-plan)。
 
 别名：`v`。
 

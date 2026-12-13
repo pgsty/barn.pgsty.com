@@ -6,7 +6,11 @@ icon: fa-solid fa-clock-rotate-left
 ---
 
 > [!NOTE]
-> 本页汇集截至 2026-12-02 的文档、源码、打包、虚拟机与公开安装验证记录，每条注明实测的源码或发行版本。当前宿主支持与版本行为请查阅[平台与限制](../status/)及[发布说明](/zh/release/)。
+> 本页汇集截至 2026-12-13 的文档、源码、打包、虚拟机与公开安装验证记录，每条注明实测的源码或发行版本。当前宿主支持与版本行为请查阅[平台与限制](../status/)及[发布说明](/zh/release/)。
+
+## Barn 1.7.0 {#release-1-7-0 .update date="2026-12-13"}
+
+[1.7.0 正式版](https://github.com/pgsty/barn/releases/tag/v1.7.0)通过源码与打包检查。我们核验了 ML-DSA-87 校验清单签名、Developer ID 签名和 Apple 公证，在实体机上用两台 macOS 客机验收原生 App。公开的 21 个文件与签名发行包一致。默认安装脚本选中了 1.7.0，Homebrew 从 1.6.0 升级成功。[Linux 虚拟机与正式发行包验收](/zh/blog/design/release-check-20261213/) · [Debian 镜像重制与镜像源核验](/zh/blog/design/image-refresh-20261213/)
 
 ## 中英文文档与发布归档核对 {#docs-audit-2026-12-02 .update date="2026-12-02"}
 

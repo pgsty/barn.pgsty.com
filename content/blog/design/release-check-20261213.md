@@ -1,16 +1,15 @@
 ---
-title: Recovering a Linux lab with the Barn 1.7 candidate
+title: Barn 1.7.0 acceptance and Linux lab recovery
 linkTitle: Barn 1.7 acceptance
 description: Real upgrade, interrupted snapshot, delayed boot and host clock checks on three QEMU hosts.
 date: 2026-12-13
-draft: true
 weight: 59
 categories: [Design]
 tags: [Linux, QEMU, snapshots, time]
 icon: fa-solid fa-clipboard-check
 ---
 
-Can you restore one VM after an experiment and leave its peer running? We tested that workflow on **13 December 2026** with the unpublished Barn 1.7 candidate. The tests also covered a failed save, a CLI killed during disk replacement and a guest that started too slowly for the first clock check.
+Can you restore one VM after an experiment and leave its peer running? We tested that workflow on **13 December 2026** with the Barn 1.7 release candidate. The tests also covered a failed save, a CLI killed during disk replacement and a guest that started too slowly for the first clock check.
 
 ## Test systems {#systems}
 
@@ -54,6 +53,18 @@ The candidate passed `make check`, `make mac-native-test` and `make catalog-chec
 
 We verified the checksums of all 19 trial assets. GoReleaser derived the trial version `1.6.1-next` from the last release. On macOS and Linux arm64, we ran the packaged `install.sh` twice with local copies of the archives and checksum list. Each run left one installed copy, with the CLI and hosts helper byte-identical to the archive. On Apple Silicon the native runner started and the app passed ad hoc signature verification. We checked the Intel Mac archive and binary architecture without running it on Intel hardware.
 
-These results cover local acceptance. Hosted CI, release signing, notarization and publication remain separate steps.
+The trial builds above preceded release signing. The checks below cover the final release.
 
 [Snapshot transaction tests](https://github.com/pgsty/barn/blob/382e86e/internal/snapshot/transaction_test.go) · [QMP regression](https://github.com/pgsty/barn/blob/447e29a/internal/qmp/qmp_test.go) · [Clock retry tests](https://github.com/pgsty/barn/blob/382e86e/internal/linuxvm/time_channel_test.go) · [Disk usage tests](https://github.com/pgsty/barn/blob/382e86e/internal/linuxvm/usage_test.go)
+
+## Final release {#final-release}
+
+[Version 1.7.0](https://github.com/pgsty/barn/releases/tag/v1.7.0) points to [`4b2773b`](https://github.com/pgsty/barn/commit/4b2773bc87bbea5b0f7be5ef3505db29e2e14a6e). [Source CI](https://github.com/pgsty/barn/actions/runs/49044468250) passed on Linux, Apple Silicon and Intel Mac. The [packaging check](https://github.com/pgsty/barn/actions/runs/49044468343) passed on the same commit. We built the release locally, signed the Apple Silicon components with Developer ID and verified Apple's notarization ticket. The CLI and hosts helper in the Linux tar, DEB and RPM packages matched byte for byte within each architecture.
+
+On an Apple Silicon Mac, the packaged app passed all 15 automated checks with macOS 27.2.1 guests. They covered two concurrent guests, isolated disks and networks, a writable host share, shutdown, resource changes, recreation and deletion. A separate upgrade from 1.6.0 preserved the instance ID, machine ID, client public key, pinned SSH host key and a file written inside the guest. We saw the Finder desktop and closed the window. The VM kept the same process ID and answered over SSH. Clipboard sharing was disabled for the desktop check.
+
+The two public mirrors serve the [same signed image catalog](../image-refresh-20261213/#acceptance). The release checksum manifest has its own ML-DSA-87 signature. We verified it against the files downloaded from the GitHub draft before publishing.
+
+After publication we downloaded all 21 files anonymously. Their names, sizes and SHA-256 digests matched the local release. We also verified the manifest signature again. On Apple Silicon, the public `install.sh` selected 1.7.0 without a version override. The installed CLI activated the signed catalog from each official mirror with a fresh data directory. In a separate Homebrew prefix, we upgraded from 1.6.0 and ran `brew test pgsty/infra/barn`. The [tap formula](https://github.com/pgsty/homebrew-infra/commit/cc693348eac3513f58ee54c86dd4060b9a786961) matched the published `barn.rb`. The installed binaries and app matched the notarized payload.
+
+In isolated Linux containers, we extracted the public amd64 and arm64 DEB, RPM and tar packages. We checked the CLI version, commit, command help and `barn time auto status`, and ran the hosts helper with `--help`. These checks exercised the packaged executables. We did not install the system dependencies in those containers.

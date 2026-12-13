@@ -12,7 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE_COMMIT = "9b230406a930a7d2e33f89021e92653a900ab8bb"
 ARCHIVE_15 = "85dd0c4d32107b903380d984d60e3d9b4cdb45a8"
-PREFIX = "/v1.6"
+ARCHIVE_16 = "41a516dfbc063270c73b9510115e59efd72a3927"
+PREFIX = "/v1.7"
 FENCE = re.compile(r"^(?:\s*>)*\s*(`{3,}|~{3,})(.*)$")
 # Preserve inline code, and only match authored Markdown destinations.
 LINK = re.compile(
@@ -94,11 +95,15 @@ def main():
         archived, current, output = work / "archived", work / "current", work / "public"
         archived.mkdir()
         current.mkdir()
-        prior = work / "1.5"
-        prior.mkdir()
         export_site(work, archived, ARCHIVE_COMMIT)
-        export_site(work, prior, ARCHIVE_15, "versions/manuals/1.5")
-        for site in (archived, prior, current):
+        editions = []
+        for version, commit in (("1.5", ARCHIVE_15), ("1.6", ARCHIVE_16)):
+            site = work / version
+            site.mkdir()
+            export_site(work, site, commit, "versions/manuals")
+            editions.append((site, "/v" + version))
+        editions.append((current, PREFIX))
+        for site in [archived] + [directory for directory, _ in editions]:
             for filename in ("go.mod", "go.sum"):
                 shutil.copyfile(ROOT / filename, site / filename)
             shutil.copytree(ROOT / "assets", site / "assets")
@@ -111,11 +116,11 @@ def main():
         for directory in ("content", "layouts", "data", "static"):
             shutil.copytree(ROOT / directory, current / directory)
         shutil.copytree(ROOT / "versions/manuals", current / "versions/manuals")
-        for site, prefix in ((prior, "/v1.5"), (current, PREFIX)):
+        for site, prefix in editions:
             scope_pages(site / "content", prefix)
             scope_pages(site / "versions/manuals", prefix)
             edition = output / prefix.lstrip("/")
-            config = site / "hugo.yml" if site == prior else ROOT / "hugo.yml"
+            config = ROOT / "hugo.yml" if site == current else site / "hugo.yml"
             build(args.hugo, site, edition, config, flags)
             scope_pages(edition, prefix, markdown=True)
             # The origin root advertises the sitemaps of all published editions.

@@ -3,14 +3,13 @@ title: Debian 12 and 13 image acceptance
 linkTitle: 2026-12-13 image acceptance
 description: Rebuilding four Debian cloud disks and checking both boots on KVM and HVF for the Barn 1.7 candidate.
 date: 2026-12-13
-draft: true
 weight: 58
 categories: [Design]
 tags: [images, Debian, Ubuntu]
 icon: fa-solid fa-compact-disc
 ---
 
-Use these checksums to identify the four refreshed Debian disks tested on 13 December 2026. The private repository activated revision `2026121303`. The public candidate `2026121302` has an ML-DSA-87 signature and awaits the legacy Barn 1.4 signature. Both public mirrors and the CLI's embedded catalog still use `2026120902`. The Barn CLI release is separate.
+On December 13, 2026, we activated revision `2026121303` on the private repository and revision `2026121302` on both public mirrors. Barn 1.7.0 embeds the exact bytes fetched from those mirrors. Both public mirrors now publish the ML-DSA-87 signature in `catalog.json.sig`. The Barn 1.4 Minisign keys are retired.
 
 ## Upstream check {#upstream}
 
@@ -34,7 +33,9 @@ All four targets booted twice with UEFI and Barn NoCloud, using KVM for amd64 an
 
 The private repository retained all prior artifacts. Its 26 images and two network components passed SHA-256 checks. The HTTP read-back checked all 17 stable sizes and hashed the four new downloads. A fresh Barn home activated the signed catalog. A Linux arm64 host using QEMU 8.2 and nested KVM then pulled Debian 13.8 and completed an offline disk rollback.
 
-We compared both public mirrors against signed revision `2026120902`. Each served the expected 17 stable images, totaling 14,793,768,960 bytes per mirror. After a transfer stopped early, we fetched the remaining files in byte ranges and hashed the ordered bytes of each complete file. All paths, sizes and SHA-256 digests matched the embedded catalog. Candidate `2026121302` retains all 39 previous images and adds only the four Debian disks above.
+We compared both public mirrors against signed revision `2026120902`. Each served the expected 17 stable images, totaling 14,793,768,960 bytes per mirror. After a transfer stopped early, we fetched the remaining files in byte ranges and hashed the ordered bytes of each complete file. All paths, sizes and SHA-256 digests matched the embedded catalog. Revision `2026121302` retains all 39 previous images and adds only the four Debian disks above.
+
+After publishing `2026121302`, we downloaded all 17 stable images again from each mirror. Each served 14,772,142,080 bytes. Every size and SHA-256 digest matched the signed catalog. Both mirrors returned HTTP 404 for `catalog.json.minisig`. Barn 1.5.0, 1.6.0 and 1.7.0 each verified `catalog.json.sig` and activated the catalog from both mirrors using fresh data directories.
 
 ## Implementation {#implementation}
 

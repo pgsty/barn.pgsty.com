@@ -1,7 +1,7 @@
 ---
 title: Barn documentation
 linkTitle: Docs
-description: Preview Barn 1.7 on main, save Linux disk snapshots and manage guest clocks.
+description: Use Barn 1.7.0 to save Linux disk snapshots and manage guest clocks.
 weight: 10
 lastmod: 2026-12-13
 icon: fa-solid fa-book
@@ -10,7 +10,7 @@ cascade:
   sidebar_expanded: true
 ---
 
-Create a Linux lab from an inventory, test changes and restore your original VMs. New labs default to Debian 13. **This manual previews Barn 1.7 on `main`.** Snapshots, `barn df` and the new clock policy are unavailable in the [published 1.6.0 release](../release/1.6.0/).
+Create a Linux lab from an inventory, test changes and restore your original VMs. New labs default to Debian 13. This manual covers **Barn 1.7.0**. [Upgrade from 1.6.0](../release/1.7.0/)
 
 ## Start here {#start-here}
 
@@ -29,7 +29,7 @@ Find every command, option, and example in the [Command Reference](reference/com
 - [Image selection](start/images/) — Choose from 9 Linux distribution families, update the catalog, or import custom `qcow2` images.
 - [Scripting and automation](start/automation/) — Drive Barn from CI or shell scripts with `--yes`, `--json`, and structured exit codes.
 - [Troubleshooting](start/troubleshooting/) — Diagnose host readiness, networking, SSH, and interrupted lifecycle runs with `barn doctor`.
-- [What's new in 1.6.0](../release/1.6.0/) — Find Linux guests and review a cleanup across Barn homes.
+- [What's new in 1.7.0](../release/1.7.0/) — Save and restore snapshots, manage clock checks and inspect disk usage.
 {.cards}
 
 ## Why Barn {#why}

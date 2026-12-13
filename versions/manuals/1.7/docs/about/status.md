@@ -11,7 +11,7 @@ Use Barn to run local development and test environments. Check host and guest su
 
 ## Version covered {#documentation-baseline}
 
-The tables describe the **Barn 1.7 preview** on `main`. Run `barn version` to check your installation. The Linux image catalog can change independently through `barn update`. See the [CLI option history](../../reference/commands/#versions).
+The tables describe **Barn 1.7.0**. Run `barn version` to check your installation. The Linux image catalog can change independently through `barn update`. See the [CLI option history](../../reference/commands/#versions).
 
 ## Hosts {#hosts}
 
@@ -53,7 +53,7 @@ Limits:
 
 ## macOS guests {#macos-guests}
 
-`barn mac` needs an Apple Silicon Mac running macOS 27 or later, a logged-in desktop session, and `Barn.app` from the same release as the CLI. It does not use QEMU or the Linux lab's host network, and it does not need `sudo`. Guests run macOS 27. On a fresh installation, Barn 1.6.0 selects macOS 27.2.1 (`26B131`) by default. You can choose a compatible local IPSW or select a newer base with `barn mac image update`.
+`barn mac` needs an Apple Silicon Mac running macOS 27 or later, a logged-in desktop session, and `Barn.app` from the same release as the CLI. It does not use QEMU or the Linux lab's host network, and it does not need `sudo`. Guests run macOS 27. On a fresh installation, Barn 1.7.0 selects macOS 27.2.1 (`26B131`) by default. You can choose a compatible local IPSW or select a newer base with `barn mac image update`.
 
 Limits:
 

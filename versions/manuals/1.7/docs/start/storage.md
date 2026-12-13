@@ -50,7 +50,7 @@ If `meta` already exists with a different disk layout, `barn up` reports drift i
 
 ## What survives each operation {#what-survives-each-operation}
 
-In the 1.7 preview, `barn df` reports host storage by category. Check `barn snapshot list` before changing disk size, rebuilding or removing a node. Barn blocks root disk growth, `recreate` and ordinary `destroy` while a managed snapshot references the node. To [roll back the saved group](../../reference/commands/snapshot/#roll-back), stop only its members. To keep the current disks and drop the rollback point, use `barn snapshot delete NAME`. A purge also removes managed snapshots.
+In Barn 1.7.0, `barn df` reports host storage by category. Check `barn snapshot list` before changing disk size, rebuilding or removing a node. Barn blocks root disk growth, `recreate` and ordinary `destroy` while a managed snapshot references the node. To [roll back the saved group](../../reference/commands/snapshot/#roll-back), stop only its members. To keep the current disks and drop the rollback point, use `barn snapshot delete NAME`. A purge also removes managed snapshots.
 
 | Operation | Root and non-persistent data disks | Persistent data disks (`persistent: true`) |
 |---|---|---|

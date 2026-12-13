@@ -7,7 +7,7 @@ date: 2026-11-19
 lastmod: 2026-12-13
 ---
 
-如果测试时要把日期调到过去或将来，请先关闭目标节点的自动校时，并单独检查[客机里的 NTP](#ntp)。在 `main` 上的 1.7 预览版中，macOS 和 Linux 宿主机默认都为 Linux 客机自动校时。
+如果测试时要把日期调到过去或将来，请先关闭目标节点的自动校时，并单独检查[客机里的 NTP](#ntp)。在 Barn 1.7.0 中，macOS 和 Linux 宿主机默认都为 Linux 客机自动校时。
 
 ## 测量与校准时钟 {#commands}
 
@@ -60,4 +60,4 @@ Barn 不修改客机里的 NTP 配置。故意偏移时钟前，请另行停用�
 
 ## 实现依据 {#implementation}
 
-[command_time.go](https://github.com/pgsty/barn/blob/main/cmd/barn/command_time.go) · [time.go](https://github.com/pgsty/barn/blob/main/internal/linuxvm/time.go) · [VirtIO](https://github.com/pgsty/barn/blob/main/internal/timesync/virtio.go) · [timejob](https://github.com/pgsty/barn/tree/main/internal/timejob) · [time_test.go](https://github.com/pgsty/barn/blob/main/internal/linuxvm/time_test.go)
+[command_time.go](https://github.com/pgsty/barn/blob/v1.7.0/cmd/barn/command_time.go) · [time.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time.go) · [VirtIO](https://github.com/pgsty/barn/blob/v1.7.0/internal/timesync/virtio.go) · [timejob](https://github.com/pgsty/barn/tree/main/internal/timejob) · [time_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time_test.go)

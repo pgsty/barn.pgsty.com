@@ -50,7 +50,7 @@ barn exec meta -- df -h / /data /scratch
 
 ## 各操作的保留规则 {#what-survives-each-operation}
 
-1.7 预览版可用 `barn df` 按类别查看宿主存储占用。扩盘、重建或移除节点前，先用 `barn snapshot list` 检查快照。只要仍有受管理的快照引用节点，Barn 就会阻止根盘扩容、`recreate` 和普通的 `destroy`。要[回滚到快照](../../reference/commands/snapshot/#roll-back)，只需停止快照内的节点。要保留当前磁盘、放弃回滚点，请使用 `barn snapshot delete NAME`。彻底清理部署会连同受管理的快照一起删除。
+Barn 1.7.0可用 `barn df` 按类别查看宿主存储占用。扩盘、重建或移除节点前，先用 `barn snapshot list` 检查快照。只要仍有受管理的快照引用节点，Barn 就会阻止根盘扩容、`recreate` 和普通的 `destroy`。要[回滚到快照](../../reference/commands/snapshot/#roll-back)，只需停止快照内的节点。要保留当前磁盘、放弃回滚点，请使用 `barn snapshot delete NAME`。彻底清理部署会连同受管理的快照一起删除。
 
 | 操作 | 根盘与非持久数据盘 | 持久数据盘（`persistent: true`） |
 |---|---|---|

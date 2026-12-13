@@ -1,7 +1,7 @@
 ---
 title: Barn 文档
 linkTitle: 文档
-description: 预览 main 上的 Barn 1.7，保存 Linux 磁盘快照，管理客机时钟。
+description: 使用 Barn 1.7.0 保存 Linux 磁盘快照，管理客机时钟。
 weight: 10
 lastmod: 2026-12-13
 icon: fa-solid fa-book
@@ -10,7 +10,7 @@ cascade:
   sidebar_expanded: true
 ---
 
-用一份主机清单创建 Linux 实验环境，试验变更，再把原虚拟机恢复到快照里的状态。新环境默认使用 Debian 13。**本手册预览 `main` 上的 Barn 1.7。** [已发布的 1.6.0](../release/1.6.0/) 还没有快照、`barn df` 和新的自动校时策略。
+用一份主机清单创建 Linux 实验环境，试验变更，再把原虚拟机恢复到快照里的状态。新环境默认使用 Debian 13。本手册适用于 **Barn 1.7.0**。[从 1.6.0 升级](../release/1.7.0/)
 
 ## 从这里开始 {#start-here}
 
@@ -29,7 +29,7 @@ cascade:
 - [镜像与仓库](start/images/) — 从 9 个 Linux 发行版系列中选择镜像、更新镜像目录或导入自定义 `qcow2` 镜像。
 - [脚本与自动化](start/automation/) — 使用 `--yes`、`--json` 与结构化退出码在脚本或 CI 中驱动 Barn。
 - [故障排查](start/troubleshooting/) — 使用 `barn doctor` 诊断宿主就绪状态、网络、SSH 与中断的生命周期操作。
-- [1.6.0 版本更新](../release/1.6.0/) — 查看如何跨目录盘点 Linux 虚拟机、预览并执行清理。
+- [1.7.0 更新说明](../release/1.7.0/) — 保存与恢复快照，管理校时策略并检查磁盘占用。
 {.cards}
 
 ## 为什么需要 Barn {#why}

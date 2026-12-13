@@ -7,7 +7,7 @@ date: 2026-11-19
 lastmod: 2026-12-13
 ---
 
-Before a test that deliberately changes the date, disable automatic clock checks for that node and check [guest NTP](#ntp) separately. The 1.7 preview on `main` checks Linux guest clocks by default on both macOS and Linux hosts.
+Before a test that deliberately changes the date, disable automatic clock checks for that node and check [guest NTP](#ntp) separately. Barn 1.7.0 checks Linux guest clocks by default on both macOS and Linux hosts.
 
 ## Measure and correct clocks {#commands}
 
@@ -60,4 +60,4 @@ Barn leaves guest NTP configuration unchanged. Stop other time services separate
 
 ## Implementation {#implementation}
 
-[command_time.go](https://github.com/pgsty/barn/blob/main/cmd/barn/command_time.go) · [time.go](https://github.com/pgsty/barn/blob/main/internal/linuxvm/time.go) · [VirtIO](https://github.com/pgsty/barn/blob/main/internal/timesync/virtio.go) · [timejob](https://github.com/pgsty/barn/tree/main/internal/timejob) · [time_test.go](https://github.com/pgsty/barn/blob/main/internal/linuxvm/time_test.go)
+[command_time.go](https://github.com/pgsty/barn/blob/v1.7.0/cmd/barn/command_time.go) · [time.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time.go) · [VirtIO](https://github.com/pgsty/barn/blob/v1.7.0/internal/timesync/virtio.go) · [timejob](https://github.com/pgsty/barn/tree/main/internal/timejob) · [time_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time_test.go)

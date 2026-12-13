@@ -152,7 +152,7 @@ Linux 命令常见的 `reason`：
 
 Barn 通过管理 SSH 读取 `/var/lib/barn/ready.json`。节点名、代次和规格哈希与已应用的状态相符后，客机就绪。非致命的配置问题记入 `nodes[].warnings`，已完成的修复记入 `nodes[].repairs`。再次运行 `barn up` 即可更新客机助手并重试未完成的配置，虚拟机保持运行。
 
-`--no-wait` 会在 QEMU 启动后返回。稍后执行 `barn up` 可等待 SSH 就绪、检查[数据盘](../../start/storage/#when-barn-resets-a-data-disk)并刷新客机的 `/etc/hosts`。在 1.7 预览版里，开启[自动校时](../commands/time/#auto)后，即使指定 `--no-wait`，Barn 也会在后台检查时钟。启动成功时，校时可能仍未完成。如果下一步依赖准确时间，请等 SSH 就绪后执行 `barn time sync`。
+`--no-wait` 会在 QEMU 启动后返回。稍后执行 `barn up` 可等待 SSH 就绪、检查[数据盘](../../start/storage/#when-barn-resets-a-data-disk)并刷新客机的 `/etc/hosts`。在 Barn 1.7.0 中，开启[自动校时](../commands/time/#auto)后，即使指定 `--no-wait`，Barn 也会在后台检查时钟。启动成功时，校时可能仍未完成。如果下一步依赖准确时间，请等 SSH 就绪后执行 `barn time sync`。
 
 ### 节点失败 {#node-failures}
 
