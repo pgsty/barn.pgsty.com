@@ -37,7 +37,7 @@ Barn 通过静态镜像目录与不可变 `qcow2` 产物解析 Linux 客机镜�
 - `u22`、`u24`、`u26` 分别对应 Ubuntu 22.04、24.04、26.04 LTS，`d12` 与 `d13` 对应 Debian 12 与 13。它们由 Barn 镜像配方基于发行版官方云镜像构建：镜像内置 `dba` 用户（UID/GID 88），已带 XFS 用户态工具，并提供 `en_US.UTF-8` 区域设置，默认区域设置保持为 `C.UTF-8`。
 - `el7` 为 CentOS Linux 7.9（`amd64` BIOS），`el8`、`el9`、`el10` 为 Rocky Linux（`amd64` 与 `arm64` UEFI）。三个 Rocky 系列均经过 Barn 配方处理（`dba`，UID/GID 88）；当前 `el10` 镜像还包含 Docker 默认网桥、iptables 防火墙与 overlay 文件系统所需的签名内核模块。`el7` 继续使用发行版未经修改的云镜像。
 - 所有镜像都在首次启动时由 `cloud-init` 完成账号与网络配置。
-- 镜像目录更新后，配置未变的已有节点继续使用创建时记录的镜像，即使原版本已经移出目录。新建节点或显式执行 `barn recreate` 时才会按当前目录解析所选镜像。[目录轮换测试](https://github.com/pgsty/barn/blob/v1.4.0/internal/linuxvm/catalog_rotation_test.go)
+- 镜像目录更新后，配置未变的已有节点继续使用创建时记录的镜像，即使原版本已经移出目录。新建节点或显式执行 `barn recreate` 时才会按当前目录解析所选镜像。[目录轮换测试](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/catalog_rotation_test.go)
 
 | 别名 | 发行版 | 架构 | 引导方式 | 状态 |
 |---|---|---|---:|---|

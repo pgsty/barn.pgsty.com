@@ -17,7 +17,7 @@ Start here to change Barn: find the code, run the checks a pull request must pas
 | Official Linux image definitions or offline normalization rules | `packaging/image-repository/` and `packaging/image-pipeline/` in [`pgsty/barn`](https://github.com/pgsty/barn) |
 {.wide .expand}
 
-A useful bug report has `barn version`, the host OS and architecture, the exact command, and the error output with private keys and passwords removed. Report security problems [privately](../security/#report-a-vulnerability). Coding style, error-message rules, and commit conventions are in [`CONTRIBUTING.md`](https://github.com/pgsty/barn/blob/main/CONTRIBUTING.md).
+A useful bug report has `barn version`, the host OS and architecture, the exact command, and the error output with private keys and passwords removed. Report security problems [privately](../security/#report-a-vulnerability). Coding style, error-message rules, and commit conventions are in [`CONTRIBUTING.md`](https://github.com/pgsty/barn/blob/v1.7.0/CONTRIBUTING.md).
 
 ## Keep the product model {#product-model}
 
@@ -49,7 +49,7 @@ Read each package's tests alongside the code: they pin down which failures Barn 
 
 ## Build and test {#build-and-test}
 
-Install Go 1.27.4 and the linters pinned in `packaging/toolchain.env`; CI asserts these exact versions:
+Install Go 1.27.5 and the linters pinned in `packaging/toolchain.env`; CI asserts these exact versions:
 
 ```bash
 go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
@@ -88,9 +88,9 @@ The site is Hugo with the OINK theme, in [`pgsty/barn.pgsty.com`](https://github
 
 | Content | Location |
 |---|---|
-| Task guides | `versions/manuals/1.5/docs/start/` for 1.5-specific changes |
-| Command and configuration reference | `versions/manuals/1.5/docs/reference/` for 1.5-specific changes |
-| Project pages (this section) | `versions/manuals/1.5/docs/about/` for 1.5-specific changes |
+| Task guides | `versions/manuals/1.7/docs/start/` for 1.7-specific changes |
+| Command and configuration reference | `versions/manuals/1.7/docs/reference/` for 1.7-specific changes |
+| Project pages (this section) | `versions/manuals/1.7/docs/about/` for 1.7-specific changes |
 | Design decisions and research, with date and implementation status | `content/blog/design/` |
 | Release notes | `content/release/` |
 {.wide .expand}

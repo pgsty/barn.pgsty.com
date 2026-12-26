@@ -37,7 +37,7 @@ Homebrew 会一并安装经过签名和公证的 `Barn.app` 及配套 CLI 与 he
 barn mac up
 ```
 
-本机还没有基础镜像时，Barn 1.4.0 选择 **macOS 27.2.1（`26B131`）**，并在下载前征求确认：
+本机还没有基础镜像时，Barn 选择 **macOS 27.2.1（`26B131`）**，并在下载前征求确认：
 
 ```text
 info: macOS 27.2.1 (26B131) is not prepared on this Mac yet.

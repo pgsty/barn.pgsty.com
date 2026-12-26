@@ -19,7 +19,7 @@ This checks out the source for Barn 1.7.0. Omit `--branch v1.7.0` to follow deve
 
 ## Build the CLI {#build-the-cli}
 
-You need Go 1.27.4 (pinned in `go.mod`), Git, Make, and Bash. Compiling needs no QEMU and no host network setup.
+You need Go 1.27.5 (pinned in `go.mod`), Git, Make, and Bash. Compiling needs no QEMU and no host network setup.
 
 ```bash
 make build

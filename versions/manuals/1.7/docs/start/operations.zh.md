@@ -24,7 +24,7 @@ barn logs meta --source serial
 
 读取清单的命令（`plan`、`up`、`reload`、`resize`、`recreate`）优先使用 `-f`，否则取当前目录中 `barn.yml`、`barn.yaml`、`pigsty.yml`、`pigsty.yaml` 里第一个存在的文件，再否则使用已应用规格（见[清单发现](../../reference/configuration/#discovery)）。同一目录下同时存在 `barn.yml` 和 `pigsty.yml` 时，用 `-f pigsty.yml` 指定后者。
 
-在健康的实验环境上重复执行 `barn up` 是安全的：它会重试未完成的客机初始化，并原位更新客机辅助脚本，不会重启运行中的虚拟机。未能完成的项目列在 `nodes[].warnings` 中，已修复的项目（例如[被重置的数据盘](../storage/#when-barn-resets-a-data-disk)）列在 `nodes[].repairs` 中。
+在健康的实验环境上重复执行 `barn up` 是安全的：它会重试未完成的客机初始化，并原位更新客机辅助脚本，不会重启运行中的虚拟机。在 1.7.0 中，修改 `vm_alias` 属于虚拟机定义变更，需要执行 `barn recreate`，`barn up` 不会原地应用这项修改。未能完成的项目列在 `nodes[].warnings` 中，已修复的项目（例如[被重置的数据盘](../storage/#when-barn-resets-a-data-disk)）列在 `nodes[].repairs` 中。
 
 ## 停止与启动 {#stop-and-start}
 
@@ -43,7 +43,7 @@ barn reload -f barn.yml
 | `reload` | 是 | 校验清单，停止选中节点，然后执行 `up`；可以新增节点 |
 {.wide .expand}
 
-已有节点的定义（CPU、内存、镜像、磁盘、共享目录、地址）发生变化时，`reload` 会在停止任何节点之前拒绝执行；这类变更请用 `resize` 或 `recreate` 应用。
+已有节点的定义（CPU、内存、镜像、磁盘、共享目录、地址或 `vm_alias`）发生变化时，`reload` 会在停止任何节点之前拒绝执行；这类变更请用 `resize` 或 `recreate` 应用。
 
 `--no-wait` 在 QEMU 启动后返回，跳过就绪检查、客机恢复、`/etc/hosts` 和控制节点 SSH 更新。自动校时开启时，后台检查仍会触发。
 
@@ -64,7 +64,7 @@ barn recreate node-1            # 重建定义发生变化的节点
 |---|---|---|
 | `create` | 清单中有该节点，但尚未创建 | `barn up` |
 | `resize` | 节点 CPU 或内存发生变化 | `barn resize <node>` |
-| `recreate` | 节点镜像、磁盘、共享目录或其他虚拟机定义发生变化 | `barn recreate <node>` |
+| `recreate` | 节点镜像、`vm_alias`、磁盘、共享目录或其他虚拟机定义发生变化 | `barn recreate <node>` |
 | `missing` | 已创建的节点不在清单中了 | 恢复 YAML 条目，或执行 `barn destroy <node>` |
 {.wide .expand}
 
@@ -96,7 +96,7 @@ barn plan node-2 -f barn.yml
 
 显式指定节点名时，`plan`、`up`、`reload`、`recreate` 和 `resize` 会保留所有未选中节点的已应用定义，即使它们的 YAML 条目已被修改或删除；尚未创建且未选中的节点也不会解析镜像。整份清单仍须能够解析，所选变更也不能与已应用的地址、别名、控制节点角色或部署级设置冲突。
 
-不指定节点名时，Barn 评估整份清单：CPU 与内存变更需要 `resize`，已有虚拟机的其他变更需要 `recreate`，缺失的节点需要恢复条目或显式 `destroy`。
+不指定节点名时，Barn 评估整份清单：CPU 与内存变更需要 `resize`，已有虚拟机的其他变更（包括 `vm_alias`）需要 `recreate`，缺失的节点需要恢复条目或显式 `destroy`。
 
 ## 并发命令 {#concurrent-commands}
 

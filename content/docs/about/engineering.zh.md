@@ -49,7 +49,7 @@ Barn 刻意保持精简的产品模型，改动应当维持以下约束：
 
 ## 构建与测试 {#build-and-test}
 
-安装 Go 1.27.4，以及 `packaging/toolchain.env` 中锁定版本的静态检查工具；CI 会核对这些确切版本：
+安装 Go 1.27.5，以及 `packaging/toolchain.env` 中锁定版本的静态检查工具；CI 会核对这些确切版本：
 
 ```bash
 go install honnef.co/go/tools/cmd/staticcheck@v0.8.2

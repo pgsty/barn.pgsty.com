@@ -22,11 +22,11 @@ Barn has two workflows that share a CLI and nothing else:
 
 The rest of this page covers Linux labs. The macOS side is explained in [native Mac lifecycle](/blog/design/native-mac-lifecycle/).
 
-## One inventory, one lab per user {#one-linux-lab-per-user}
+## One inventory, one lab per BARN_HOME {#one-linux-lab-per-user}
 
 **Problem.** A Pigsty or Ansible inventory already names every node and its IP address. A per-directory "project" layer on top of it raises questions with no good answers: which file owns a node's address, whether moving a checkout creates a second lab, and which project owns the single host bridge.
 
-**Decision.** The inventory *is* Barn's configuration, and each user has exactly one Linux lab, stored under `BARN_HOME`. Barn reads only the host addresses, a few identity fields (`nodename`, `admin_ip`, `pg_cluster`, `pg_seq`, …), and the `vm_*` variables. It validates `vm_*` strictly and ignores everything else, so a typo in `vm_mem` fails `barn validate` while PostgreSQL settings in the same file change freely.
+**Decision.** The inventory *is* Barn's configuration, and each `BARN_HOME` holds exactly one Linux lab. A user can register multiple homes. Barn reads only the host addresses, a few identity fields (`nodename`, `admin_ip`, `pg_cluster`, `pg_seq`, …), and the `vm_*` variables. It validates `vm_*` strictly and ignores everything else, so a typo in `vm_mem` fails `barn validate` while PostgreSQL settings in the same file change freely.
 
 **What you notice.** `barn status`, `barn ssh`, and `barn stop` work from any directory, and `barn up` in a directory without an inventory resumes the same lab instead of starting a second one. [Why Barn has no projects](/blog/design/one-deployment-no-projects/)
 

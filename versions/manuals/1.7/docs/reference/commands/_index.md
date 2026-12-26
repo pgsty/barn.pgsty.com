@@ -26,7 +26,7 @@ This page covers **Barn 1.7.0**. See the [upgrade notes](/release/1.7.0/) for ch
 | **1.7.0** | Snapshots and clocks | Linux disk snapshots, `df`, background clock checks by default and per-node opt-out. |
 {.wide .expand}
 
-To preserve the 1.1.0 resource defaults when upgrading from 1.1.0, set `vm_cpu: 2` and `vm_mem: 4GiB` explicitly and inspect `barn plan`. Existing applied VMs keep their resources until a resource-changing operation is requested. Use `barn version` and `barn COMMAND --help` to check an installed build. See the [release notes](/release/1.6.0/) and [release acceptance](/blog/design/global-ps-and-nuke/).
+To preserve the 1.1.0 resource defaults when upgrading from 1.1.0, set `vm_cpu: 2` and `vm_mem: 4GiB` explicitly and inspect `barn plan`. Existing applied VMs keep their resources until a resource-changing operation is requested. Use `barn version` and `barn COMMAND --help` to check an installed build. See the [release notes](/release/1.7.0/) and [release acceptance](/blog/design/release-check-20261213/).
 
 ## Command index {#command-index}
 

@@ -9,7 +9,7 @@ tags: [CLI, QEMU, 配置]
 icon: fa-solid fa-tags
 ---
 
-截至 2026 年 12 月 26 日，本地 `main` 工作树已实现 Linux 节点别名的原地更新，尚未发布。[Barn 1.7.0 的差异判断](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/diff.go)仍会把 `vm_alias` 变更归为需要重建的节点变更。
+Barn 1.8.0 支持 Linux 节点别名的原地更新。[1.8.0 的差异判断](https://github.com/pgsty/barn/blob/637bec036c89300590899e25416ccb90aaae791e/internal/linuxvm/diff.go)会把只修改别名的操作归为非破坏性收敛。
 
 ## 改名时会发生什么 {#apply}
 
@@ -22,7 +22,7 @@ barn up -f pigsty.yml meta
 
 单独修改别名时，计划的 `action` 为 `converge`，`destructive` 为 `false`，`aliases` 列出需要更新的节点名。可增删、替换或清空别名。只调整排列顺序不会产生变更。节点选择器仍用 `meta`。如果要把一个别名移交给另一台虚拟机，请同时选中双方，避免与未选中节点的现有别名冲突。
 
-`up` 保持运行中节点的 QEMU 进程，照常启动选中的停机节点。成功后，Barn 更新宿主的 SSH 配置，刷新所有运行中客机的受管 `/etc/hosts` 条目和控制节点的 SSH 配置。停机同伴下次启动时补齐。使用 `--no-wait` 或客机刷新失败后，普通 `barn up` 可以重试刷新，即使计划已无差异。`reload` 仍会按要求停启所选节点。
+`up` 保持运行中节点的 QEMU 进程，照常启动选中的停机节点。成功后，Barn 会尽力更新宿主的 SSH 配置，刷新所有运行中客机的受管 `/etc/hosts` 条目和控制节点的 SSH 配置。刷新出现警告或超时不会影响固定 IP、QEMU 进程、磁盘和虚拟机身份。停机同伴下次启动时补齐。使用 `--no-wait` 或客机刷新失败后，普通 `barn up` 可以重试刷新，即使计划已无差异。`reload` 仍会按要求停启所选节点。
 
 宿主的 `/etc/hosts` 需显式发布。运行 `barn hosts install` 使用已应用的节点名与别名。若还要发布 `vm_hosts`，使用 `barn hosts install -f pigsty.yml`，该命令读取整份清单，包括尚未应用的名称。
 

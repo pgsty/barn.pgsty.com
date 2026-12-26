@@ -113,7 +113,7 @@ Barn names nodes using `nodename > pg_cluster-pg_seq > node-lastOctet`. Pigsty's
 | P2: demand-driven additions | Cold snapshots, VM export, dynamic DNS/domain forwarding | Define identity, disk, and network recovery contracts for each feature first |
 {.wide .expand}
 
-Barn still manages one Linux deployment per user. Profiles describe desired topologies for that deployment. Changing `BARN_HOME` does not isolate the user's shared runtime paths or host private network, so it is not a concurrent-environment mechanism. Pigsty can select `u26` explicitly. When the inventory omits the image, a new lab uses Barn's embedded catalog default. It was `u24` during this acceptance run and is `d13` in Barn 1.5.0.
+Barn manages one Linux deployment per `BARN_HOME`. A user can register multiple homes, and profiles describe the desired topology for each one. Separate `BARN_HOME` roots isolate state, while the host private network and SSH alias namespace remain shared, so this is not a fully isolated concurrency mechanism. Pigsty can select `u26` explicitly. When the inventory omits the image, a new lab uses Barn's embedded catalog default. It was `u24` during this acceptance run and is `d13` in Barn 1.5.0.
 
 The Barn capabilities still missing after this plan — a strict readiness gate, forced power-off, the VIP address rule, persistent-disk retention, and fault injection — are prioritized in [Vagrant replacement gaps](/blog/design/vagrant-replacement-gaps/).
 

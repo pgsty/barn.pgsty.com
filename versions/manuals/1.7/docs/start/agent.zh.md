@@ -49,7 +49,7 @@ curl -fsSL https://barn.pgsty.com/v1.7/skill.zh.md -o ~/.codex/skills/barn/SKILL
 
 大多数 Barn 命令以你的用户身份运行，不需要确认。技能要求 agent 在以下操作前先征得你同意：
 
-- 改动已有的 Linux 实验环境，因为每个用户只有[一套部署](/zh/blog/design/one-deployment-no-projects/)；
+- 改动已有的 Linux 实验环境，因为这会改变选中的 `BARN_HOME` 部署。只有明确指定另一套 home，才会操作另一套环境（见[范围](/zh/blog/design/one-deployment-no-projects/)）；
 - 用 `barn setup --yes` 准备宿主，它会安装软件包、创建私网并调用 `sudo`；`sudo` 需要密码时，agent 会把命令交给你运行；
 - 下载约 24 GiB 的 macOS 恢复镜像；
 - 运行 `destroy`、`recreate` 或 `purge`，或以其它方式删除虚拟机磁盘。

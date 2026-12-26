@@ -29,7 +29,7 @@ icon: fa-solid fa-network-wired
 
 With no automation, Barn's SSH aliases and direct IP access remain usable. Multi-portal Host/TLS names, browser URLs and application settings still need existing DNS or manual overrides. Per-application overrides do not provide system-wide resolution, and manually copied mappings drift as the inventory changes.
 
-The boundary remains one Linux deployment per user, one inventory format and one host-wide Barn block. A different `BARN_HOME` does not create another hosts namespace. Pigsty owns portal, PostgreSQL, VIP and MinIO meaning; Barn neither discovers Patroni leaders nor learns Pigsty roles. This preserves the [Barn contribution contract](https://github.com/pgsty/barn/blob/b2cc8da8983e710255d504bf26bf5d7b3f182790/CONTRIBUTING.md).
+The boundary remains one Linux deployment per `BARN_HOME`, one inventory format and one host-wide Barn block. A different `BARN_HOME` does not create another hosts namespace. Pigsty owns portal, PostgreSQL, VIP and MinIO meaning; Barn neither discovers Patroni leaders nor learns Pigsty roles. This preserves the [Barn contribution contract](https://github.com/pgsty/barn/blob/b2cc8da8983e710255d504bf26bf5d7b3f182790/CONTRIBUTING.md).
 
 ```mermaid
 flowchart LR

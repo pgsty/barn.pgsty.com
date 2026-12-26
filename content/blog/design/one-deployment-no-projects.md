@@ -39,7 +39,7 @@ Node naming follows the same principle: Barn uses `nodename` when set, otherwise
 
 All applied deployment state lives in `BARN_HOME` (default `~/.barn`; relative and symlinked directory paths are accepted, and an absolute `BARN_HOME` reaches the same deployment across directories). There are no hidden markers in your working directory and no path-based project registries. Commands that inspect or operate on applied state (`barn status`, `barn ssh`, `barn stop`, `barn start`, `barn destroy`) work identically from any directory; commands that read desired state (`barn validate`, `barn plan`, `barn up`, `barn reload`, `barn resize`, `barn recreate`) take `-f` or discover `barn.yml` / `pigsty.yml` in the current directory.
 
-Because `BARN_HOME` belongs to your Unix user account, the single-deployment model is scoped per user on a development workstation:
+The single-deployment model is scoped to each `BARN_HOME`. The per-user home registry can retain multiple roots on a development workstation:
 
 - Moving or renaming your working directory never orphans running VMs or creates a duplicate lab.
 - Accidentally deleting `barn.yml` leaves the applied state in `~/.barn` intact (`barn plan` and `barn up` can still fall back to the committed specification).

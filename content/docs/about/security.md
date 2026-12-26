@@ -82,7 +82,7 @@ Each object Barn downloads has its own check:
 
 | Object | Verification |
 |---|---|
-| Release assets | In 1.4.0, `checksums.txt` lists the SHA-256 of 19 files, including the CLI archives, Linux packages, SPDX SBOMs, Homebrew formula, installer, and release metadata. The installer checks the selected archive against that list |
+| Release assets | Formal releases publish `checksums.txt` with SHA-256 entries for the archives, packages, SBOMs and release metadata. The installer checks the selected archive against that list |
 | Apple Silicon binaries | The release CLI, helper, and `Barn.app` carry Developer ID signatures and Apple notarization, and the app has a stapled ticket. Local native builds use ad-hoc signing by default |
 | Image catalog | Official and plain HTTP repositories require a signature from a key embedded in `barn`. The highest accepted revision is tracked per repository. An intentional rollback requires `barn image sync --allow-downgrade` |
 | Image files | Downloads must match the catalog’s byte size, SHA-256, and virtual size. Local imports compute the file’s digest and compare it with `--sha256` when supplied. Both paths validate the standalone `qcow2` format |
@@ -96,7 +96,7 @@ shasum -a 256 -c checksums.txt --ignore-missing
 
 Because the signed catalog pins every image by digest, a mirror cannot substitute an image, and the revision check stops it from replaying an older catalog. The official repositories, `https://repo.pigsty.io/barn` and `https://repo.pigsty.cc/barn`, always require a valid signature, even when named with `--repo`. A custom HTTPS or local repository may serve an unsigned catalog, but only when you select it with `--repo` or `BARN_REPO`, so add only sources you trust ([Linux Images](../../reference/images/)).
 
-In 1.4.0, `release.json` records `signed:false, attested:false` for the release metadata. The tag and checksum manifest have no separate signature or attestation. How release assets are built and checked before publication is described in [release gates](../engineering/#release-outputs-and-gates).
+The release workflow assembles an unsigned draft first, then signs the checksum manifest and release metadata before publication. How release assets are built and checked is described in [release gates](../engineering/#release-outputs-and-gates).
 
 ## Report a vulnerability {#report-a-vulnerability}
 

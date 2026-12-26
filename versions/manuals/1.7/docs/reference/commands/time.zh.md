@@ -60,4 +60,4 @@ Barn 不修改客机里的 NTP 配置。故意偏移时钟前，请另行停用�
 
 ## 实现依据 {#implementation}
 
-[command_time.go](https://github.com/pgsty/barn/blob/v1.7.0/cmd/barn/command_time.go) · [time.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time.go) · [VirtIO](https://github.com/pgsty/barn/blob/v1.7.0/internal/timesync/virtio.go) · [timejob](https://github.com/pgsty/barn/tree/main/internal/timejob) · [time_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time_test.go)
+[command_time.go](https://github.com/pgsty/barn/blob/v1.7.0/cmd/barn/command_time.go) · [time.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time.go) · [VirtIO](https://github.com/pgsty/barn/blob/v1.7.0/internal/timesync/virtio.go) · [timejob](https://github.com/pgsty/barn/tree/v1.7.0/internal/timejob) · [time_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time_test.go)

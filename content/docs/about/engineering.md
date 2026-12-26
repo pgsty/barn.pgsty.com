@@ -49,7 +49,7 @@ Read each package's tests alongside the code: they pin down which failures Barn 
 
 ## Build and test {#build-and-test}
 
-Install Go 1.27.4 and the linters pinned in `packaging/toolchain.env`; CI asserts these exact versions:
+Install Go 1.27.5 and the linters pinned in `packaging/toolchain.env`; CI asserts these exact versions:
 
 ```bash
 go install honnef.co/go/tools/cmd/staticcheck@v0.8.2

@@ -48,7 +48,7 @@ Agents without a skill directory read the URL directly. Use `skill.zh.md` for th
 
 Most Barn commands run as your user without prompts. The skill tells the agent to ask before it:
 
-- changes an existing Linux lab, because each user has [one deployment](/blog/design/one-deployment-no-projects/);
+- changes an existing Linux lab, because it changes the selected `BARN_HOME` deployment. Use another explicit home only when a separate deployment is intended [scope](/blog/design/one-deployment-no-projects/);
 - prepares the host with `barn setup --yes`, which installs packages, creates the private network, and uses `sudo`; when `sudo` needs a password, the agent gives you the command to run;
 - downloads a macOS restore image of about 24 GiB;
 - runs `destroy`, `recreate`, or `purge`, or deletes VM disks in any other way.

@@ -5,11 +5,13 @@ languages:
         - {version: '1.4.0', name: '1.4.0 (archive)', url: /docs/}
         - {version: '1.5.0', name: '1.5.0 (archive)', url: /v1.5/docs/}
         - {version: '1.6.0', name: '1.6.0 (archive)', url: /v1.6/docs/}
-        - {version: '1.7.0', name: '1.7.0 (stable)', url: /v1.7/docs/}
+        - {version: '1.7.0', name: '1.7.0 (archive)', url: /v1.7/docs/}
+        - {version: '1.8.0', name: '1.8.0 (stable)', url: /v1.8/docs/}
   zh:
     params:
       versions:
         - {version: '1.4.0', name: '1.4.0（历史版）', url: /zh/docs/}
         - {version: '1.5.0', name: '1.5.0（历史版）', url: /v1.5/zh/docs/}
         - {version: '1.6.0', name: '1.6.0（历史版）', url: /v1.6/zh/docs/}
-        - {version: '1.7.0', name: '1.7.0（稳定版）', url: /v1.7/zh/docs/}
+        - {version: '1.7.0', name: '1.7.0（历史版）', url: /v1.7/zh/docs/}
+        - {version: '1.8.0', name: '1.8.0（稳定版）', url: /v1.8/zh/docs/}

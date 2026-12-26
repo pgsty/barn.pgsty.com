@@ -60,4 +60,4 @@ Barn leaves guest NTP configuration unchanged. Stop other time services separate
 
 ## Implementation {#implementation}
 
-[command_time.go](https://github.com/pgsty/barn/blob/v1.7.0/cmd/barn/command_time.go) · [time.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time.go) · [VirtIO](https://github.com/pgsty/barn/blob/v1.7.0/internal/timesync/virtio.go) · [timejob](https://github.com/pgsty/barn/tree/main/internal/timejob) · [time_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time_test.go)
+[command_time.go](https://github.com/pgsty/barn/blob/v1.7.0/cmd/barn/command_time.go) · [time.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time.go) · [VirtIO](https://github.com/pgsty/barn/blob/v1.7.0/internal/timesync/virtio.go) · [timejob](https://github.com/pgsty/barn/tree/v1.7.0/internal/timejob) · [time_test.go](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/time_test.go)

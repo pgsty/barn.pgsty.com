@@ -37,7 +37,7 @@ To develop Barn itself, see [Build the Mac component](../source-build/#mac-compo
 barn mac up
 ```
 
-On a Mac with no prepared base, Barn 1.4.0 selects **macOS 27.2.1 (`26B131`)** and asks before downloading it:
+On a Mac with no prepared base, Barn selects **macOS 27.2.1 (`26B131`)** and asks before downloading it:
 
 ```text
 info: macOS 27.2.1 (26B131) is not prepared on this Mac yet.

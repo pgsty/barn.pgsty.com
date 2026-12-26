@@ -13,13 +13,20 @@ ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE_COMMIT = "9b230406a930a7d2e33f89021e92653a900ab8bb"
 ARCHIVE_15 = "85dd0c4d32107b903380d984d60e3d9b4cdb45a8"
 ARCHIVE_16 = "41a516dfbc063270c73b9510115e59efd72a3927"
-PREFIX = "/v1.7"
+ARCHIVE_17 = "9306274c9d83a067c6fb917d638d7e853efcec33"
+PREFIX = "/v1.8"
 FENCE = re.compile(r"^(?:\s*>)*\s*(`{3,}|~{3,})(.*)$")
 # Preserve inline code, and only match authored Markdown destinations.
 LINK = re.compile(
     r"(?P<ticks>`+).*?(?P=ticks)|"
     r"(?P<link>\]\(\s*<?|^ {0,3}\[[^\]^]+\]:\s*<?)/"
     r"(?P<root>(?:zh/)?(?:docs|blog|release|images|skill(?:\.zh)?\.md))(?=[/#)?>]|$)"
+)
+CONFIG_URL = re.compile(
+    r"^(?P<indent>\s+)url:\s+/(?:(?P<language>zh)/)?"
+    r"(?P<root>docs|blog|release|images|skill(?:\.zh)?\.md)"
+    r"(?P<rest>(?:/.*)?)$",
+    re.MULTILINE,
 )
 
 
@@ -56,6 +63,19 @@ def scope_pages(directory, prefix, *, markdown=False):
         scoped = scope_links(original, prefix, markdown=markdown)
         if scoped != original:
             page.write_text(scoped)
+
+
+def scope_config(path, prefix):
+    """Scope command-palette URLs in a versioned Hugo configuration."""
+    original = path.read_text()
+
+    def replace(match):
+        language = "/zh" if match["language"] else ""
+        return f"{match['indent']}url: {prefix}{language}/{match['root']}{match['rest']}"
+
+    scoped = CONFIG_URL.sub(replace, original)
+    if scoped != original:
+        path.write_text(scoped)
 
 
 def build(hugo, site, destination, config, flags):
@@ -97,10 +117,14 @@ def main():
         current.mkdir()
         export_site(work, archived, ARCHIVE_COMMIT)
         editions = []
-        for version, commit in (("1.5", ARCHIVE_15), ("1.6", ARCHIVE_16)):
+        for version, commit in (("1.5", ARCHIVE_15), ("1.6", ARCHIVE_16), ("1.7", ARCHIVE_17)):
             site = work / version
             site.mkdir()
             export_site(work, site, commit, "versions/manuals")
+            if version == "1.7":
+                # Keep the published 1.7 snapshot while allowing the tracked
+                # bilingual overlay to carry corrections found after release.
+                shutil.copytree(ROOT / "versions/manuals/1.7", site / "versions/manuals/1.7", dirs_exist_ok=True)
             editions.append((site, "/v" + version))
         editions.append((current, PREFIX))
         for site in [archived] + [directory for directory, _ in editions]:
@@ -119,8 +143,11 @@ def main():
         for site, prefix in editions:
             scope_pages(site / "content", prefix)
             scope_pages(site / "versions/manuals", prefix)
+            config = site / "hugo.yml"
+            if site == current:
+                shutil.copyfile(ROOT / "hugo.yml", config)
+            scope_config(config, prefix)
             edition = output / prefix.lstrip("/")
-            config = ROOT / "hugo.yml" if site == current else site / "hugo.yml"
             build(args.hugo, site, edition, config, flags)
             scope_pages(edition, prefix, markdown=True)
             # The origin root advertises the sitemaps of all published editions.

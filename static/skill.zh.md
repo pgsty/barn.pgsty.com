@@ -5,7 +5,7 @@ description: "Barn 虚拟机：用 Barn（github.com/pgsty/barn，文档 barn.pg
 
 # Barn 虚拟机
 
-> Barn 技能的公开版。地址：<https://barn.pgsty.com/v1.7/skill.zh.md> · English：<https://barn.pgsty.com/v1.7/skill.md>。保存为技能目录 `barn/` 下的 `SKILL.md`，或直接把地址交给任何 agent。2026 年 12 月 13 日更新，适用于 Barn 1.7.0（内置目录 `2026121302`）。本版示例显式选择 Debian 13。
+> Barn 技能的公开版。地址：<https://barn.pgsty.com/v1.8/skill.zh.md> · English：<https://barn.pgsty.com/v1.8/skill.md>。保存为技能目录 `barn/` 下的 `SKILL.md`，或直接把地址交给任何 agent。2026 年 12 月 26 日更新，适用于 Barn 1.8.0（内置目录 `2026122602`）。本版示例显式选择 Debian 13。
 
 Barn（Bootstrap And Run Nodes）是在本机创建虚拟机的 CLI，有两套互相独立的工作流：
 
@@ -22,22 +22,22 @@ Barn 只负责把机器准备好。机器上装什么，比如 Pigsty、数据�
 
 ## 心智模型
 
-- **每个用户只有一套 Linux 部署。** 状态保存在 `$BARN_HOME`（默认 `~/.barn`）。换目录不会多出一套实验环境，在任何目录里运行 `barn up`，面对的都是同一套部署。
+- **每个 `BARN_HOME` 只有一套 Linux 部署。** 状态保存在 `$BARN_HOME`（默认 `~/.barn`）。同一用户可以登记多个 home。换目录不会多出一套实验环境，在任何目录里运行 `barn up`，面对的都是选中的 home。
 - **清单就是期望状态。** 清单是静态的 Ansible YAML：IP 作为主机键，`vm_*` 描述硬件，Barn 不读的变量（例如 Pigsty 的 `pg_*`）原样留给上层。`-f` 优先，否则在当前目录依次查找 `barn.yml`、`barn.yaml`、`pigsty.yml`、`pigsty.yaml`。`plan` 看差异，`up` 收敛；用 `resize` 调整 CPU、内存或扩大受支持的根分区。更换基础镜像、调整数据盘布局或修改共享目录时，使用 `recreate`。
 - **删除永远是显式的。** 从 YAML 里删掉主机不会删除虚拟机，`plan` 只会把它标成 `missing`；只有 `destroy` 和 `purge` 会删除。
 - **一个 /24 私网。** `.1` 是宿主，`.2`–`.8` 保留，节点从 `.9` 起。节点名只能用小写字母、数字和连字符。
-- **默认值。** 1.7.0 新建的环境默认使用 Debian 13（`d13`），在 Barn 1.4.0 上可用 `barn init -I d13` 选择它。已有环境沿用保存的默认镜像。每个节点 1 vCPU、2 GiB 内存、64 GiB 根盘，另有 128 GiB 测试盘挂在 `/data`，登录用户 `dba`。磁盘都是精简置备。
-- **macOS 是另一套世界。** `barn mac` 管理具名的 macOS 虚拟机，状态在 `~/.barn/mac`，不读清单；Linux 的 `status`、`destroy`、`purge` 不会碰它，反之亦然。
+- **默认值。** 1.8.0 新建的环境默认使用 Debian 13（`d13`）。已有环境沿用保存的默认镜像。每个节点 1 vCPU、2 GiB 内存、64 GiB 根盘，另有 128 GiB 测试盘挂在 `/data`，登录用户 `dba`。磁盘都是精简置备。
+- **macOS 是另一套世界。** `barn mac` 管理具名的 macOS 虚拟机，状态在 `$BARN_HOME/mac`（默认 `~/.barn/mac`），不读清单；Linux 的 `status`、`destroy`、`purge` 不会碰它，反之亦然。
 
 ## 权威来源
 
-- 文档：<https://barn.pgsty.com/v1.7/docs/>（中文在 `/v1.7/zh/docs/` 下）。在任意页面 URL 后加 `index.md` 可以读取 Markdown；<https://barn.pgsty.com/v1.7/llms.txt>（中文 `/v1.7/zh/llms.txt`）列出了全部页面。
-- 本机版本：`barn version` 和 `barn <command> --help`。文档描述 1.7.0，本机可能更旧；参数以本机帮助为准，缺功能时建议用户升级。
+- 文档：<https://barn.pgsty.com/v1.8/docs/>（中文在 `/v1.8/zh/docs/` 下）。在任意页面 URL 后加 `index.md` 可以读取 Markdown；<https://barn.pgsty.com/v1.8/llms.txt>（中文 `/v1.8/zh/llms.txt`）列出了全部页面。
+- 本机版本：`barn version` 和 `barn <command> --help`。文档描述 1.8.0，本机可能更旧；参数以本机帮助为准，缺功能时建议用户升级。
 - 实际状态：`barn status`、`barn plan`、`barn mac ls`。加 `--json` 得到结构化结果，退出码的含义见 CLI 契约。
-- 源码与发布：<https://github.com/pgsty/barn>，发布说明见 <https://barn.pgsty.com/v1.7/zh/release/>。
+- 源码与发布：<https://github.com/pgsty/barn>，发布说明见 <https://barn.pgsty.com/v1.8/zh/release/>。
 - 目标项目自己的 `AGENTS.md`、`CLAUDE.md`、`README` 和 `Makefile` 对该项目有约束力。
 
-文档目录（路径相对于 `https://barn.pgsty.com/v1.7/zh/docs/`）：
+文档目录（路径相对于 `https://barn.pgsty.com/v1.8/zh/docs/`）：
 
 | 页面 | 内容 |
 |---|---|
@@ -58,7 +58,7 @@ Barn 只负责把机器准备好。机器上装什么，比如 Pigsty、数据�
 | `about/status/` | 平台与限制 |
 | `about/security/` | 权限、凭据与信任边界 |
 
-设计取舍和验收记录在 <https://barn.pgsty.com/v1.7/zh/blog/design/>。想知道某个行为为什么这样设计、某项能力是否存在时去那里查，并分清已发布、未发布和提案。
+设计取舍和验收记录在 <https://barn.pgsty.com/v1.8/zh/blog/design/>。想知道某个行为为什么这样设计、某项能力是否存在时去那里查，并分清已发布、未发布和提案。
 
 ## 动手之前
 
@@ -100,7 +100,7 @@ barn up -f pigsty.yml -I d13
 
 机器就绪后，登录控制节点，按 Pigsty 文档安装：[安装](https://pigsty.io/docs/deploy/install/)、[沙箱](https://pigsty.io/docs/deploy/sandbox/)。截至本快照，Pigsty `Makefile` 里的 `make full` 等目标仍调用 Vagrant，先看仓库里有没有现成的 Barn 入口。
 
-几个容易踩的地方：显式传 `-f`，免得同目录的 `barn.yml` 抢先；Barn 的默认规格比旧 Vagrant 模板小，跑重负载时提高 `vm_cpu`、`vm_mem` 或 `vm_scale`；落在 `.2`–`.8` 的 L2 VIP 与 Barn 的保留段冲突；带点的 `nodename` 不合法，改用短名，把域名放进 `vm_alias`。参考 `start/automation/#pair-the-lab-with-pigsty` 和设计文[《Pigsty 用 Barn 替换 Vagrant》](https://barn.pgsty.com/v1.7/zh/blog/design/pigsty-barn-migration/)。
+几个容易踩的地方：显式传 `-f`，免得同目录的 `barn.yml` 抢先；Barn 的默认规格比旧 Vagrant 模板小，跑重负载时提高 `vm_cpu`、`vm_mem` 或 `vm_scale`；落在 `.2`–`.8` 的 L2 VIP 与 Barn 的保留段冲突；带点的 `nodename` 不合法，改用短名，把域名放进 `vm_alias`。参考 `start/automation/#pair-the-lab-with-pigsty` 和设计文[《Pigsty 用 Barn 替换 Vagrant》](https://barn.pgsty.com/v1.8/zh/blog/design/pigsty-barn-migration/)。
 
 ### 替换 Vagrant
 
@@ -119,7 +119,7 @@ barn up -f pigsty.yml -I d13
 
 用 `barn snapshot restore baseline --dry-run` 查看恢复范围。恢复会原地替换原节点的磁盘，持久盘须额外确认。恢复前不要运行 `purge` 或 `nuke`。需要偏移客机时间做测试时，先运行 `barn time auto disable meta` 并检查客机 NTP。测试结束后运行 `barn time auto enable meta`。
 
-没有对应物的：suspend/resume、Windows 宿主、强制断电，以及同时运行多套 Linux 环境。遇到这些要如实告诉用户，给出替代方案或保留旧路径，而不是假装等价。设计文[《Barn 可以向 Vagrant 学什么》](https://barn.pgsty.com/v1.7/zh/blog/design/vagrant-workflow-boundary/)列出了已有能力和缺口。
+没有对应物的：suspend/resume、Windows 宿主、强制断电，以及完全隔离地同时运行多套 Linux 环境。不同的 `BARN_HOME` 仍共享宿主网络和 SSH 别名空间。遇到这些要如实告诉用户，给出替代方案或保留旧路径，而不是假装等价。设计文[《Barn 可以向 Vagrant 学什么》](https://barn.pgsty.com/v1.8/zh/blog/design/vagrant-workflow-boundary/)列出了已有能力和缺口。
 
 ### 多发行版与多架构
 

@@ -9,7 +9,7 @@ tags: [CLI, QEMU, Configuration]
 icon: fa-solid fa-tags
 ---
 
-As of December 26, 2026, the local `main` working tree supports in-place alias updates for Linux nodes. This change is unreleased. [Barn 1.7.0](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/diff.go) still classifies a change to `vm_alias` as requiring recreation.
+As of December 26, 2026, Barn 1.8.0 supports in-place alias updates for Linux nodes. The [1.8.0 change classifier](https://github.com/pgsty/barn/blob/637bec036c89300590899e25416ccb90aaae791e/internal/linuxvm/diff.go) treats an alias-only edit as a non-destructive converge.
 
 ## Applying an alias edit {#apply}
 
@@ -22,7 +22,7 @@ barn up -f pigsty.yml meta
 
 For an alias-only change, the plan reports `action` as `converge`, sets `destructive` to `false`, and lists affected **node names** in `aliases`. You can add, remove, replace or clear aliases. Reordering the list has no effect. Keep using `meta` as the selector. When moving an alias between VMs, select both nodes together to avoid a conflict with an unselected peer's existing alias.
 
-`up` keeps running QEMU processes alive and starts selected nodes that are stopped. After a successful run, Barn updates the host SSH configuration, the managed `/etc/hosts` entries on every running guest, and the control node's SSH configuration. Stopped peers catch up at the next start. After `--no-wait` or a guest refresh failure, a normal `barn up` retries the refresh even if the plan shows no changes. An explicit `reload` still restarts selected nodes.
+`up` keeps running QEMU processes alive and starts selected nodes that are stopped. After a successful run, Barn best-effort updates the host SSH configuration, the managed `/etc/hosts` entries on every running guest, and the control node's SSH configuration. A refresh warning or timeout leaves the fixed IP, QEMU process, disks and VM identity usable. Stopped peers catch up at the next start. After `--no-wait` or a guest refresh failure, a normal `barn up` retries the refresh even if the plan shows no changes. An explicit `reload` still restarts selected nodes.
 
 Publishing to the host's `/etc/hosts` requires a separate command. Use `barn hosts install` for applied node names and aliases. To include `vm_hosts`, use `barn hosts install -f pigsty.yml`. This reads the entire inventory, including names you have yet to apply.
 

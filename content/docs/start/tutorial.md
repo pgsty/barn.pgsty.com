@@ -75,7 +75,7 @@ meta  10.10.10.10  running  u24@20261017.0.1  1c2g  64 GiB
 
 Both disks are thin-provisioned, so they take host space only as the guest writes data. Treat `/data` as test storage, not a home for files you care about: if `barn up` finds its filesystem corrupted while recovering a node, it reformats it. [Storage and Access](../storage/#what-survives-each-operation) shows what each command keeps.
 
-The lab's state lives in `~/.barn`, not in `~/barn-lab`, so `barn status`, `barn ssh`, and `barn stop` work from any directory. Each user has one Linux lab at a time; `barn up` in another directory without an inventory resumes it rather than starting a second one ([why](/blog/design/one-deployment-no-projects/)).
+The lab's state lives in `~/.barn`, not in `~/barn-lab`, so `barn status`, `barn ssh`, and `barn stop` work from any directory. Each `BARN_HOME` holds one Linux lab. A user can keep multiple registered homes. `barn up` in another directory without an inventory resumes the selected home rather than starting a second deployment ([why](/blog/design/one-deployment-no-projects/)).
 
 ## Grow it into a four-node lab {#scale}
 

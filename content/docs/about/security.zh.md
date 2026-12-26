@@ -82,7 +82,7 @@ Barn 下载的每类对象都有各自的校验：
 
 | 对象 | 校验方式 |
 |---|---|
-| 发布资产 | 1.4.0 的 `checksums.txt` 列出 19 个文件的 SHA-256，涵盖 CLI 归档、Linux 软件包、SPDX 物料清单、Homebrew Formula、安装脚本与发布元数据。安装脚本据此核对选中的归档 |
+| 发布资产 | 正式发布会提供 `checksums.txt`，其中列出归档、软件包、SPDX 物料清单和发布元数据的 SHA-256。安装脚本据此核对选中的归档 |
 | Apple Silicon 二进制 | 正式发布的 CLI、helper 与 `Barn.app` 带有 Developer ID 签名并通过 Apple 公证，App 已装订票据。本地构建原生组件时默认使用 ad-hoc 签名 |
 | 镜像目录 | 官方仓库和明文 HTTP 仓库要求目录签名能用 `barn` 内置公钥验证。每个仓库分别记录已接受的最高修订号，需要回退时须显式运行 `barn image sync --allow-downgrade` |
 | 镜像文件 | 下载文件的字节数、SHA-256 与虚拟容量必须匹配目录。本地导入时计算文件摘要，若指定 `--sha256` 则与之比对。两种途径都会检查镜像是否为独立的 `qcow2` 文件 |
@@ -96,7 +96,7 @@ shasum -a 256 -c checksums.txt --ignore-missing
 
 签名目录用摘要固定了每个镜像，因此镜像源无法替换镜像，修订号检查也让它无法回放旧目录。两个官方镜像仓库 `https://repo.pigsty.io/barn` 与 `https://repo.pigsty.cc/barn` 始终要求有效签名，通过 `--repo` 显式指定时也一样。自定义 HTTPS 仓库或本地目录仓库可以提供未签名目录，但只有在你用 `--repo` 或 `BARN_REPO` 选中它时才会生效，所以只添加你信任的镜像源（见 [Linux 镜像](../../reference/images/)）。
 
-1.4.0 的 `release.json` 将发布元数据标记为 `signed:false, attested:false`。该版本的 Git 标签与校验和清单也没有单独的签名或 attestation。发布资产在公开前如何构建和校验，见[发布门禁](../engineering/#release-outputs-and-gates)。
+发布工作流会先组装未签名的草稿，再在公开前签署校验和清单与发布元数据。发布资产如何构建和校验，见[发布门禁](../engineering/#release-outputs-and-gates)。
 
 ## 报告安全漏洞 {#report-a-vulnerability}
 

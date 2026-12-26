@@ -1,6 +1,6 @@
 ---
 title: Daily Operations
-description: "The normal lifecycle for the one deployment: inspect, access, scale, change, stop, and destroy."
+description: "The normal lifecycle for the selected deployment: inspect, access, scale, change, stop, and destroy."
 weight: 30
 lastmod: 2026-12-13
 icon: fa-solid fa-sliders
@@ -24,7 +24,7 @@ Every `barn up`, including one for a subset of nodes, refreshes the `~/.ssh/barn
 
 Commands that read an inventory (`plan`, `up`, `reload`, `resize`, `recreate`) use `-f`, else the first of `barn.yml`, `barn.yaml`, `pigsty.yml`, `pigsty.yaml` in the current directory, else the applied specification ([Discovery](../../reference/configuration/#discovery)). Pass `-f pigsty.yml` when a directory has both `barn.yml` and `pigsty.yml`.
 
-Running `barn up` again on a healthy lab is safe: it retries unfinished guest setup and updates guest helper scripts without restarting running VMs. Anything it could not set up is listed under `nodes[].warnings`, and anything it repaired, such as a [reset data disk](../storage/#when-barn-resets-a-data-disk), under `nodes[].repairs`.
+Running `barn up` again on a healthy lab is safe: it retries unfinished guest setup and updates guest helper scripts without restarting running VMs. In 1.7.0, changing `vm_alias` is a VM definition change and requires `barn recreate`, so `barn up` does not apply that edit in place. Anything it could not set up is listed under `nodes[].warnings`, and anything it repaired, such as a [reset data disk](../storage/#when-barn-resets-a-data-disk), under `nodes[].repairs`.
 
 ## Stop and start {#stop-and-start}
 
@@ -43,7 +43,7 @@ barn reload -f barn.yml
 | `reload` | Yes | Validates the inventory, stops the selected nodes, then runs `up`; can add new nodes |
 {.wide .expand}
 
-Before stopping anything, `reload` refuses changes to an existing node's definition (CPU, memory, image, disks, shares, addresses); apply those with `resize` or `recreate`.
+Before stopping anything, `reload` refuses changes to an existing node's definition (CPU, memory, image, disks, shares, addresses, or `vm_alias`); apply those with `resize` or `recreate`.
 
 `--no-wait` returns after starting QEMU. It skips readiness checks, guest recovery and guest host and SSH updates. The background clock check still runs when enabled.
 
@@ -64,7 +64,7 @@ barn recreate node-1            # rebuild a node whose definition changed
 |---|---|---|
 | `create` | Node is in the inventory but not provisioned yet | `barn up` |
 | `resize` | Node CPU or memory changed | `barn resize <node>` |
-| `recreate` | Node image, disks, shares, or other VM definition changed | `barn recreate <node>` |
+| `recreate` | Node image, `vm_alias`, disks, shares, or other VM definition changed | `barn recreate <node>` |
 | `missing` | Provisioned node is no longer in the inventory | Restore the YAML entry, or `barn destroy <node>` |
 {.wide .expand}
 
@@ -96,7 +96,7 @@ barn plan node-2 -f barn.yml
 
 With explicit node names, `plan`, `up`, `reload`, `recreate`, and `resize` keep every unselected node's applied definition, even if its YAML entry was edited or removed, and do not resolve images for unselected nodes that do not exist yet. The whole inventory must still parse, and the selected changes must not conflict with applied addresses, aliases, control-node roles, or deployment-wide settings.
 
-Without node names, Barn evaluates the whole inventory: CPU and memory changes need `resize`, other changes to existing VMs need `recreate`, and missing nodes need their entry restored or an explicit `destroy`.
+Without node names, Barn evaluates the whole inventory: CPU and memory changes need `resize`, other changes to existing VMs, including `vm_alias`, need `recreate`, and missing nodes need their entry restored or an explicit `destroy`.
 
 ## Concurrent commands {#concurrent-commands}
 

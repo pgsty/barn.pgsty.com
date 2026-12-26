@@ -17,7 +17,7 @@ icon: fa-solid fa-screwdriver-wrench
 | 官方 Linux 镜像定义与离线归一化规则 | [`pgsty/barn`](https://github.com/pgsty/barn) 中的 `packaging/image-repository/` 与 `packaging/image-pipeline/` |
 {.wide .expand}
 
-有用的缺陷报告应包含 `barn version` 输出、宿主操作系统与架构、执行的完整命令，以及删去私钥和密码后的报错输出。安全问题请[私下报告](../security/#report-a-vulnerability)。代码风格、错误信息规范与提交约定见 [`CONTRIBUTING.md`](https://github.com/pgsty/barn/blob/main/CONTRIBUTING.md)。
+有用的缺陷报告应包含 `barn version` 输出、宿主操作系统与架构、执行的完整命令，以及删去私钥和密码后的报错输出。安全问题请[私下报告](../security/#report-a-vulnerability)。代码风格、错误信息规范与提交约定见 [`CONTRIBUTING.md`](https://github.com/pgsty/barn/blob/v1.7.0/CONTRIBUTING.md)。
 
 ## 保持产品模型 {#product-model}
 
@@ -49,7 +49,7 @@ Barn 刻意保持精简的产品模型，改动应当维持以下约束：
 
 ## 构建与测试 {#build-and-test}
 
-安装 Go 1.27.4，以及 `packaging/toolchain.env` 中锁定版本的静态检查工具；CI 会核对这些确切版本：
+安装 Go 1.27.5，以及 `packaging/toolchain.env` 中锁定版本的静态检查工具；CI 会核对这些确切版本：
 
 ```bash
 go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
@@ -88,9 +88,9 @@ make release-snapshot SNAPSHOT_DIST=.goreleaser-review
 
 | 内容 | 位置 |
 |---|---|
-| 任务指南 | `versions/manuals/1.5/docs/start/`（1.5 专属改动） |
-| 命令与配置参考 | `versions/manuals/1.5/docs/reference/`（1.5 专属改动） |
-| 项目说明（本栏目） | `versions/manuals/1.5/docs/about/`（1.5 专属改动） |
+| 任务指南 | `versions/manuals/1.7/docs/start/`（1.7 专属改动） |
+| 命令与配置参考 | `versions/manuals/1.7/docs/reference/`（1.7 专属改动） |
+| 项目说明（本栏目） | `versions/manuals/1.7/docs/about/`（1.7 专属改动） |
 | 设计决策与研究结论，注明日期和实现状态 | `content/blog/design/` |
 | 发布说明 | `content/release/` |
 {.wide .expand}

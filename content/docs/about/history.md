@@ -6,7 +6,11 @@ icon: fa-solid fa-clock-rotate-left
 ---
 
 > [!NOTE]
-> This page collects documentation, source, packaging, VM, and public-installation checks through 2026-12-13. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/release/).
+> This page collects documentation, source, packaging, VM, and public-installation checks through 2026-12-26. Each entry identifies the source build or release tested. For current host support and release behavior, see [Platforms and Limits](../status/) and the [release notes](/release/).
+
+## Barn 1.8.0 release verification {#release-1-8-0 .update date="2026-12-26"}
+
+Barn 1.8.0 passed the source, packaging, official catalog and documentation build checks. The boot-file preflight change rejects a damaged base image before a running VM is stopped. The [1.8.0 release verification record](/blog/design/release-check-20261226/) lists the source, image, lifecycle and documentation evidence.
 
 ## Barn 1.7.0 {#release-1-7-0 .update date="2026-12-13"}
 

@@ -46,7 +46,7 @@ Deprecated images still run, for compatibility testing, but support for them is 
 
 Limits:
 
-- **One lab per user.** All nodes live on one private `/24`, so a lab can hold as many nodes as that subnet has addresses and your host has memory for.
+- **One lab per `BARN_HOME`.** Each home manages one Linux deployment. A user can register multiple homes. Nodes in one deployment share a private `/24`, so its size is limited by that subnet and the host memory.
 - **One guest architecture per lab.** A guest of the other architecture runs under QEMU's TCG emulation. It works for compatibility testing but is much slower, so do not use it for performance numbers.
 - **Host shares need 9p.** `vm_shares` mounts host directories over Virtio-9p, which needs 9p support in both QEMU and the guest kernel. Where that is missing, copy files over SSH instead ([Storage and Access](../../start/storage/)).
 - **Disk snapshots.** [`barn snapshot`](../../reference/commands/snapshot/) captures running or stopped guests. Restore requires a stop. Suspend, memory snapshots and atomic multi-VM capture are unavailable.

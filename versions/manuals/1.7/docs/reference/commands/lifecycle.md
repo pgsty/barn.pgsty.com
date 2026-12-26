@@ -19,6 +19,7 @@ For a rollback point, use [`barn snapshot save`](../snapshot/#roll-back). Stop o
 | Boot, shut down, or reboot existing nodes as they are | `start`, `stop`, `restart` | Kept |
 | Restart nodes and re-apply the inventory (stop, then `up`) | `reload` | Kept; nodes new in the inventory are created |
 | Change CPU or memory, or grow the root disk | `resize` | Kept |
+| Change `vm_alias` | `recreate` | Root and non-persistent data disks replaced |
 | Change image, architecture, data disks, network, or shares | `recreate` | Root and non-persistent data disks replaced |
 | Remove some nodes, or the whole lab but keep persistent data | `destroy` | Deleted, except persistent data disks |
 | Start over from nothing | `purge` | Everything deleted, persistent data disks included |
@@ -78,7 +79,7 @@ By default `up` verifies the readiness marker over management SSH, rechecks netw
 
 On an interactive first run, `up` prepares missing host dependencies and generates `meta` when no inventory or applied deployment exists. Scripts run [`setup --yes`](../setup/#barn-setup) first.
 
-`up` never applies a changed node definition: use `resize` for CPU, memory, or root growth and `recreate` for anything else. Nodes removed from the inventory stay until you `destroy` them. `--rollback` removes only safe, uncommitted artifacts left by preparation failures in this run.
+`up` never applies a changed node definition: use `resize` for CPU, memory, or root growth and `recreate` for anything else. In 1.7.0, changing `vm_alias` is a node-definition change, so it also requires `recreate` and gives the VM a new identity. Nodes removed from the inventory stay until you `destroy` them. `--rollback` removes only safe, uncommitted artifacts left by preparation failures in this run.
 
 | Option | Meaning / default | Available in |
 |---|---|---|
@@ -204,7 +205,7 @@ Use `resize` to change CPU or memory, or grow the root disk, without losing anyt
 barn resize [node...] [flags]
 ```
 
-Desired resources come from the inventory, environment variables, or CLI overrides; CLI overrides do not rewrite the inventory. Supported CPU and memory increases are hot-plugged; decreases and changes the VM cannot take live fall back to a stop and start. Image, architecture, data-disk, network, and share changes need `recreate`; new nodes need `up`, and removed nodes need `destroy`.
+Desired resources come from the inventory, environment variables, or CLI overrides; CLI overrides do not rewrite the inventory. Supported CPU and memory increases are hot-plugged; decreases and changes the VM cannot take live fall back to a stop and start. `vm_alias`, image, architecture, data-disk, network, and share changes need `recreate`; new nodes need `up`, and removed nodes need `destroy`.
 
 `-D 128GiB` grows the existing root to 128 GiB. Barn stops QEMU, expands the image, boots the guest to grow and verify its last plain ext4/XFS root partition, and returns a VM that was stopped to stopped. The target can only grow the disk and must align to 512 bytes. After an interruption, repeat the same target. Shrinking, LVM, encrypted roots, and roots that are not the last partition are unsupported; see [root growth and recovery](../../cli/#root-disk-growth).
 
@@ -227,7 +228,7 @@ barn --json status meta
 
 ## `barn recreate` {#barn-recreate}
 
-Use `recreate` for changes `resize` cannot make, such as a new image, architecture, data-disk layout, network, or shares: Barn rebuilds the selected VMs from the desired inventory.
+Use `recreate` for changes `resize` cannot make, such as `vm_alias`, a new image, architecture, data-disk layout, network, or shares: Barn rebuilds the selected VMs from the desired inventory.
 
 > [!WARNING]
 > `recreate` deletes the selected nodes' root disks and non-persistent data disks, and everything stored on them. Only compatible persistent data disks are reattached. Run `barn plan` first to see which nodes it replaces; [What survives each operation](../../../start/storage/#what-survives-each-operation) has the full rules.

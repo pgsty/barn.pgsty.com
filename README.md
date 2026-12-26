@@ -11,8 +11,8 @@
 
 <p align="center">
   <a href="https://barn.pgsty.com/">Website</a> ·
-  <a href="https://barn.pgsty.com/v1.7/docs/">Documentation</a> ·
-  <a href="https://barn.pgsty.com/v1.7/blog/">Blog</a> ·
+  <a href="https://barn.pgsty.com/v1.8/docs/">Documentation</a> ·
+  <a href="https://barn.pgsty.com/v1.8/blog/">Blog</a> ·
   <a href="https://github.com/pgsty/barn">Source Code</a> ·
   <a href="https://barn.pgsty.com/zh/">中文</a>
 </p>
@@ -21,7 +21,7 @@ This repository contains the bilingual documentation and blog site for Barn, pub
 
 Paper is the default visual preset. Readers can switch between Paper, Slate, GitHub, Ink, News, and Terminal independently of light or dark mode from the Appearance menu.
 
-The published **Barn 1.4.0** manual stays at `/docs/` and `/zh/docs/`. Its source, home data, layouts and static assets are pinned to site commit `9b230406a930a7d2e33f89021e92653a900ab8bb`. The **Barn 1.5.0** release has its own English and Chinese manuals at `/v1.5/docs/` and `/v1.5/zh/docs/`. That edition is archived at site commit `85dd0c4`. The **Barn 1.6.0** manual at `/v1.6/` is archived at site commit `41a516d`. The home pages open **Barn 1.7.0** in [English](https://barn.pgsty.com/v1.7/) and [Chinese](https://barn.pgsty.com/v1.7/zh/). The version menu opens each manual in the reader’s language. [1.7.0 release notes](content/release/1.7.0.md) · [Acceptance record](content/blog/design/release-check-20261213.md)
+The published **Barn 1.4.0** manual stays at `/docs/` and `/zh/docs/`. Its source, home data, layouts and static assets are pinned to site commit `9b230406a930a7d2e33f89021e92653a900ab8bb`. The **Barn 1.5.0** release has its own English and Chinese manuals at `/v1.5/docs/` and `/v1.5/zh/docs/`. That edition is archived at site commit `85dd0c4`. The **Barn 1.6.0** manual at `/v1.6/` is archived at site commit `41a516d`. The **Barn 1.7.0** manual remains available as an archive under `/v1.7/`. The home pages open the **Barn 1.8.0** stable manual in [English](https://barn.pgsty.com/v1.8/) and [Chinese](https://barn.pgsty.com/v1.8/zh/). The version menu opens each manual in the reader’s language. [1.8.0 release notes](content/release/1.8.0.md) · [Release verification](content/blog/design/release-check-20261226.md)
 
 Earlier release notes and validation records in [content/release/](content/release/) and [content/docs/about/history.md](content/docs/about/history.md) retain their original version numbers and test evidence.
 
@@ -56,17 +56,17 @@ make build
 make check
 ```
 
-Both targets build all four editions with the released OINK module. They clear `HUGO_MODULE_REPLACEMENTS` and set `GOWORK=off` and `HUGO_MODULE_WORKSPACE=off`. `make check` also verifies Go modules, internal links, anchors, assets and the eight language-specific search indexes before replacing `public/`. `make preview` builds and serves all four editions on loopback (`PORT=1313` by default). `make dev` serves the live 1.7 manual at the local root. Set `HUGO=/path/to/hugo` to select a binary.
+Both targets build all five editions with the released OINK module. They clear `HUGO_MODULE_REPLACEMENTS` and set `GOWORK=off` and `HUGO_MODULE_WORKSPACE=off`. `make check` also verifies Go modules, internal links, anchors, assets and the ten language-specific search indexes before replacing `public/`. `make preview` builds and serves all five editions on loopback (`PORT=1313` by default). `make dev` serves the live 1.8 manual at the local root. Set `HUGO=/path/to/hugo` to select a binary.
 
 When auditing CLI behavior or configuration examples against the `v1.4.0` source tag or the source commit named by a release note, point `BARN_HOME` at a temporary directory for `validate` and `plan` so you do not touch an active local lab.
 
-GitHub Actions installs the standard Hugo binary from the `latest` channel. Cloudflare Pages needs the build command `make build` and the output directory `public`. If a shallow checkout lacks the stable commit, the builder fetches that exact commit into a temporary repository. `wrangler.toml` specifies `HUGO_VERSION=0.171.0` and `GO_VERSION=1.27.4` for both production and preview. OINK and the site stylesheet (`assets/css/project.css`) use plain CSS.
+GitHub Actions uses Hugo 0.171.0 to match Cloudflare Pages. Cloudflare Pages needs the build command `make build` and the output directory `public`. If a shallow checkout lacks the stable commit, the builder fetches that exact commit into a temporary repository. `wrangler.toml` specifies `HUGO_VERSION=0.171.0` and `GO_VERSION=1.27.4` for both production and preview. OINK and the site stylesheet (`assets/css/project.css`) use plain CSS.
 
 The site overrides OINK’s `content/render.html` and `print/page-content.html` to preserve literal image selectors such as `d13@20261130.2678.1` in article and print HTML. Both call `content/literal-code.html`, which wraps code elements in Cloudflare’s `email_off` comments. Keep `minify.tdewolff.html.keepComments` enabled, compare both partials with the pinned theme on upgrade, and check a public example after deployment. [Cloudflare email obfuscation](https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/#prevent-cloudflare-from-obfuscating-email)
 
 ## Content policy
 
-For the 1.7 manual, put only changed pages and their translations under `versions/manuals/1.7/docs/`, using the same path as the shared article in `content/docs/`. The 1.7 overlay falls back to 1.6, 1.5 and then to shared pages. Record reader-visible changes in the 1.7 release notes and the dated acceptance record.
+For the 1.8 manual, put only changed pages and their translations under `versions/manuals/1.8/docs/`, using the same path as the shared article in `content/docs/`. The 1.7 overlay is the archived manual for that release. Record reader-visible changes in the 1.8 release notes and the dated release verification record.
 
 Store each English page beside its Simplified Chinese counterpart as `page.md` and `page.zh.md`. Follow [STYLE_GUIDE.md](STYLE_GUIDE.md) for writing style, terminology, and OINK component usage. Place blog articles under `content/blog/article/`, design notes under `content/blog/design/`, and release notes under `content/release/`.
 

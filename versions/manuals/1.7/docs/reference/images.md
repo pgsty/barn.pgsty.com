@@ -37,7 +37,7 @@ Distribution notes:
 - `u22`, `u24`, and `u26` are Ubuntu 22.04, 24.04, and 26.04 LTS; `d12` and `d13` are Debian 12 and 13. Barn's image recipe builds them from the distributions' cloud images: the image ships a `dba` user (UID/GID 88), XFS userspace tools are present, and `en_US.UTF-8` is available while `C.UTF-8` stays the default locale.
 - `el7` is CentOS Linux 7.9 (`amd64` BIOS), and `el8`, `el9`, and `el10` are Rocky Linux (`amd64` and `arm64` UEFI). All three Rocky families go through Barn's recipe (`dba`, UID/GID 88). The current `el10` images also include signed kernel modules required by Docker's default bridge networking, iptables firewall rules, and overlay filesystem. `el7` remains the distribution's unmodified cloud image.
 - `cloud-init` configures accounts and networking on first boot for every image.
-- After a catalog refresh, existing nodes with unchanged definitions use their recorded image, even if the version has left the catalog. New nodes and explicit `barn recreate` operations resolve the selected image against the active catalog. [Catalog rotation tests](https://github.com/pgsty/barn/blob/v1.4.0/internal/linuxvm/catalog_rotation_test.go)
+- After a catalog refresh, existing nodes with unchanged definitions use their recorded image, even if the version has left the catalog. New nodes and explicit `barn recreate` operations resolve the selected image against the active catalog. [Catalog rotation tests](https://github.com/pgsty/barn/blob/v1.7.0/internal/linuxvm/catalog_rotation_test.go)
 
 | Alias | Distribution | Architectures | Boot | Status |
 |---|---|---|---:|---|

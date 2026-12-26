@@ -69,7 +69,7 @@ flowchart LR
 - **Desired state is the inventory.** `barn plan` compares `barn.yml` with what is running; `barn up` creates missing nodes and starts stopped ones. Changes that would replace a disk wait for an explicit `barn recreate`.
 - **Each node has two network interfaces.** The management interface uses QEMU's built-in NAT for internet access and a loopback SSH port, so no firewall rules are needed. The lab interface carries the fixed address on a host bridge (`socket_vmnet` on macOS, `barn0` on Linux), so nodes and your host reach each other directly. VMs run as your user. Host package installation, network configuration and publishing names to `/etc/hosts` can require `sudo`.
 - **Disks are cheap copies.** Each root disk is a thin copy-on-write overlay on a shared, read-only base image, and the default inventory adds a separate data disk at `/data`. A new node costs almost no space until it writes data.
-- **State lives in `~/.barn`.** Each user has one lab, stored under `BARN_HOME` (default `~/.barn`), so `barn status` and `barn ssh` work from any directory.
+- **State lives in `~/.barn`.** Each `BARN_HOME` holds one lab, with `~/.barn` as the default. A user can register multiple homes, while `barn status` and `barn ssh` for the selected home work from any directory.
 
 macOS VMs are managed separately: they use Apple's Virtualization framework, each VM gets its own NAT subnet, and their state lives under `$BARN_HOME/mac` (default `~/.barn/mac`). The [design page](about/design/) explains the reasoning behind each of these choices.
 

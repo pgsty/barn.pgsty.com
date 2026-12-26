@@ -26,7 +26,7 @@ no_list: true
 | **1.7.0** | 快照与校时 | Linux 磁盘快照、`df`、默认后台校时和按节点关闭同步。 |
 {.wide .expand}
 
-从 1.1.0 升级时如需保留旧资源默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`，并检查 `barn plan`。已应用 VM 的资源会保留到显式执行资源变更操作为止。用 `barn version` 和 `barn COMMAND --help` 核对已安装构建；另见[发布说明](/zh/release/1.6.0/)与[发布验收记录](/zh/blog/design/global-ps-and-nuke/)。
+从 1.1.0 升级时如需保留旧资源默认值，请显式设置 `vm_cpu: 2`、`vm_mem: 4GiB`，并检查 `barn plan`。已应用 VM 的资源会保留到显式执行资源变更操作为止。用 `barn version` 和 `barn COMMAND --help` 核对已安装构建；另见[发布说明](/zh/release/1.7.0/)与[发布验收记录](/zh/blog/design/release-check-20261213/)。
 
 ## 命令索引 {#command-index}
 

@@ -19,7 +19,7 @@ cd barn
 
 ## 构建 CLI {#build-the-cli}
 
-需要 Go 1.27.4（在 `go.mod` 中锁定）、Git、Make 与 Bash。编译不需要 QEMU，也不需要配置宿主网络。
+需要 Go 1.27.5（在 `go.mod` 中锁定）、Git、Make 与 Bash。编译不需要 QEMU，也不需要配置宿主网络。
 
 ```bash
 make build

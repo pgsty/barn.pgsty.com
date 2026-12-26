@@ -56,6 +56,12 @@ class PageParser(HTMLParser):
             self.version_menu_depth -= 1
 
 
+ACTION_MANIFEST = re.compile(
+    r"<script type=application/json id=td-action-manifest>(?P<json>.*?)</script>",
+    re.DOTALL,
+)
+
+
 def public_url(path: Path, root: Path) -> str:
     rel = path.relative_to(root).as_posix()
     if rel == "index.html":
@@ -79,7 +85,7 @@ def target_file(path: str, root: Path) -> Path | None:
     return None
 
 
-EDITIONS = ("/v1.5", "/v1.6", "/v1.7")
+EDITIONS = ("/v1.5", "/v1.6", "/v1.7", "/v1.8")
 
 
 def edition_prefix(path: str) -> str:
@@ -110,6 +116,16 @@ def main() -> int:
             continue
         base_url = "https://barn.pgsty.com" + source_url
         refs = list(parsed.references)
+        html = source.read_text(encoding="utf-8", errors="replace")
+        for manifest in ACTION_MANIFEST.finditer(html):
+            try:
+                actions = json.loads(manifest["json"])
+            except json.JSONDecodeError as error:
+                errors.append(f"{source_url}: invalid action manifest: {error}")
+                continue
+            for command in actions.get("commands", []):
+                if command.get("url"):
+                    refs.append((command["url"], False))
         markdown = source.with_suffix(".md")
         if edition_prefix(source_url) and source.name == "index.html" and markdown.is_file():
             refs.extend((url, False) for url in markdown_links(markdown.read_text()))

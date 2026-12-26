@@ -75,7 +75,7 @@ meta  10.10.10.10  running  u24@20261017.0.1  1c2g  64 GiB
 
 两块盘都是精简置备，客机写入多少数据才占用多少宿主空间。`/data` 是测试用存储，不要放重要文件：`barn up` 恢复节点时如果发现其文件系统损坏，会重新格式化。各命令会保留哪些数据，见[存储与访问](../storage/#what-survives-each-operation)。
 
-实验环境的状态保存在 `~/.barn`，而不是 `~/barn-lab`，所以在任何目录都能执行 `barn status`、`barn ssh` 和 `barn stop`。每个用户同一时间只有一套 Linux 实验环境；在没有主机清单的其他目录执行 `barn up`，会继续管理这一套，不会新建第二套（[原因](/zh/blog/design/one-deployment-no-projects/)）。
+实验环境的状态保存在 `BARN_HOME`（默认 `~/.barn`），而不是 `~/barn-lab`，所以在任何目录都能对选中的 home 执行 `barn status`、`barn ssh` 和 `barn stop`。每个 `BARN_HOME` 管理一套 Linux 实验环境，同一用户可以登记多个 home。在没有主机清单的其他目录执行 `barn up`，会继续管理选中的 home，而不会新建第二套部署（[原因](/zh/blog/design/one-deployment-no-projects/)）。
 
 ## 扩成四节点 {#scale}
 

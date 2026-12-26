@@ -22,11 +22,11 @@ Barn 有两套工作流，只共用一个 CLI：
 
 下文只讲 Linux 实验环境，macOS 部分见[原生 Mac 生命周期](/zh/blog/design/native-mac-lifecycle/)。
 
-## 一份清单，每个用户一套实验环境 {#one-linux-lab-per-user}
+## 一份清单，每个 BARN_HOME 一套实验环境 {#one-linux-lab-per-user}
 
 **问题。** Pigsty 或 Ansible 主机清单已经写明了每个节点和它的 IP。如果再叠一层按目录划分的“项目”，就会冒出一堆没有好答案的问题：节点地址以哪份文件为准？移动代码目录会不会生出第二套环境？宿主上唯一的网桥归哪个项目？
 
-**决策。** 主机清单本身就是 Barn 的配置，每个用户只有一套 Linux 实验环境，状态保存在 `BARN_HOME` 下。Barn 只读取主机地址、少数身份字段（`nodename`、`admin_ip`、`pg_cluster`、`pg_seq` 等）和 `vm_*` 变量。`vm_*` 严格校验，其余一概忽略：`vm_mem` 写错会让 `barn validate` 直接报错，而同一文件里的 PostgreSQL 参数可以随意修改。
+**决策。** 主机清单本身就是 Barn 的配置，每个 `BARN_HOME` 保存一套 Linux 实验环境，同一用户可以登记多个 home。Barn 只读取主机地址、少数身份字段（`nodename`、`admin_ip`、`pg_cluster`、`pg_seq` 等）和 `vm_*` 变量。`vm_*` 严格校验，其余一概忽略：`vm_mem` 写错会让 `barn validate` 直接报错，而同一文件里的 PostgreSQL 参数可以随意修改。
 
 **体现在使用上。** `barn status`、`barn ssh`、`barn stop` 在任何目录都能用；在没有主机清单的目录执行 `barn up`，会继续管理同一套环境，而不是新建第二套。[为什么 Barn 没有项目](/zh/blog/design/one-deployment-no-projects/)
 
